@@ -8,6 +8,12 @@ description: Design a fair puzzle, write the clues and test whether the Game Mas
 
 Choose this style when you want the player to work out a particular solution. You write the puzzle in plain language. The AI Game Master can improvise the telling and recognize a clever paraphrase while keeping your solution intact.
 
+Describe what makes the solution possible. Give the player the crucial choice and let the Game Master fill in the details of carrying it out. Here’s how little a module might need for a fight with an armored dragon.
+
+> Bronze plates cover the dragon, even its eyelids. The long sword has a needle point. A leap from the ledge brings the open eye within reach for a single heartbeat. The trick is to drive the point into the eye on the way down. If the sword strikes an armored plate, the blade skids off. The dragon breathes fire and kills the attacker.
+
+The player has to work out where and when to strike. The exact words, whether the attack takes one message or two, and the dragon’s last sound can all vary. Keep examples of player wording in the [playtest](../PLAYTEST.md).
+
 This guide uses the Thinking engine. For rules enforced by code, use [Classic](../classic/README.md). For a Game Master who can accept solutions you haven’t planned, try the [RPG guide](RPG.md).
 
 [Decide how hard the game should be](README.md#how-hard-should-the-game-be) with your writing assistant. Which clue should a beginner spot right away? Which connection should take some thought?
@@ -70,18 +76,13 @@ with it. A scarf pushed through the gap brushes the rim silently.
 
 ## The signal
 
-The player must think of using the wooden spoon. Its handle fits
-through the gap and can strike a clear note. If the player just
-says to ring the bell, leave the spoon alone even if they hold it.
-Accept any clear attempt to strike the bell with the spoon. Fill
-in how the handle fits. The player can take the spoon and use it
-in one command. Describe what failed attempts reveal. Save advice
-for a request for help.
+The trick is to find a replacement for the missing clapper.
+The wooden spoon’s handle slips through the gap in the guard.
+One tap against the rim gives a clear note that carries across
+the water. The ferry’s wake begins to curve.
 
-The first time the bell rings, say exactly this line.
-One clear note. The wake begins to curve.
-The ferry returns and stays alongside.
-Add the gangplank to the exits. Further rings sound the bell again.
+The captain brings the ferry back alongside the pier and lowers
+the gangplank. This time she waits.
 
 ## Ending
 

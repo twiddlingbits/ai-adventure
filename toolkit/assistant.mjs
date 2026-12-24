@@ -36,7 +36,7 @@ function output(request, answer) {
   return { type: "message", role: "assistant", content: [{ type: "output_text", text }] };
 }
 
-export function assistantBridge(projectDir) {
+export function privateDirectory(projectDir) {
   const root = scratch(projectDir);
   mkdirSync(root, { recursive: true, mode: 0o700 });
   try {
@@ -44,6 +44,11 @@ export function assistantBridge(projectDir) {
   } catch (error) {
     if (error.code !== "EEXIST") throw error;
   }
+  return root;
+}
+
+export function assistantBridge(projectDir) {
+  const root = privateDirectory(projectDir);
   const shutdown = new AbortController();
   const pending = new Set();
   function cleanup(folder) {

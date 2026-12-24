@@ -4,7 +4,8 @@ import { playerHandler } from "../game-server/local.mjs";
 
 /**
  * @param {string} projectDir
- * @param {{send:(body:string, signal:AbortSignal)=>Promise<Response>, assistant?:boolean, port?:number, playerDir?:string}} options
+ * @param {{send:(body:string, signal:AbortSignal)=>Promise<Response>, assistant?:boolean, port?:number, playerDir?:string,
+ *   onPlaytest?:(row:object)=>void|Promise<void>}} options
  * @returns {Promise<{url:string, close:()=>Promise<void>}>}
  */
 export async function startPreviewServer(projectDir, { port = 0, ...options }) {

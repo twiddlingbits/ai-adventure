@@ -98,6 +98,8 @@ When a change dominates the scene, make two views from the same angle. Give your
 
 Before asking an AI to paint a location, read the nearby locations, object descriptions and puzzle notes together. Trace the player’s path. Where do they stand? What can they see from there? What can they see only after they bend down, open something or move closer?
 
+Try the same route twice, once empty-handed and once carrying an object. From a high ledge, a distant pile of gold can still be visible in the painting. A sword left in the gold should be out of reach. A sword carried up the path should be in the player’s hand. Check the return trip too. Describe the distances and the objects in the module, then put the [checks for the pictures and controls](../PLAYTEST.md) in the adventure’s tests.
+
 In *Telling the Bees*, the player stoops at the straw hive and looks back across the yard. From that height they can see a way through the hedge. A continuous brick wall would make the discovery hard to believe. Give the artist a direction like this.
 
 > Paint two hives under the cottage eaves, facing across open grass toward a hawthorn hedge. On the far side of the yard, the brick wall gives way to hawthorn that grows down to the ground. Tall grass hides the base of the hedge from this standing view.

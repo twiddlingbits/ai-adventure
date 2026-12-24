@@ -57,7 +57,7 @@ function classicPreview(story, origin, send, assistant, store) {
 }
 
 
-function thinkingPreview(story, send, assistant, store) {
+function thinkingPreview(story, send, assistant, store, onPlaytest) {
   const name = assistant ? "assistant" : defaultModel;
   return thinkingHandler({
     stories: [story], store,
@@ -65,9 +65,11 @@ function thinkingPreview(story, send, assistant, store) {
     leaseMs: assistant ? 31 * 60_000 : undefined,
     provider: {
       name, models: [{ id: name, label: name }],
-      respond(story, _audit, _model, _fast, playerName) {
+      onPlaytest,
+      respond(story, audit, _model, _fast, playerName) {
         return gameMaster(story.module, defaultModel, send, {
           localAssistant: assistant, playerName, images: story.art?.images,
+          playtest: onPlaytest ? notes => { audit.notes = notes; } : undefined,
         });
       },
     },
@@ -88,7 +90,7 @@ export function createLocalGame(projectDir, options) {
 }
 
 // Internal adapter for the desktop protocol and loopback browser preview.
-export function playerHandler(projectDir, {send, assistant = true, playerDir = bundledPlayer, store = memoryStore()}, origin) {
+export function playerHandler(projectDir, {send, assistant = true, playerDir = bundledPlayer, store = memoryStore(), onPlaytest = undefined}, origin) {
   if (typeof send !== "function") throw Error("A Game Master transport is required.");
   const classic = ["adventure.json", "starter.json"].some(file => existsSync(join(projectDir, file)));
   if (classic === existsSync(join(projectDir, "module.md")))
@@ -104,7 +106,7 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     reserveCall: limit => store.reserveCall(limit),
   } : store;
   const handle = classic ? classicPreview(story, origin, send, assistant, sessions)
-    : thinkingPreview(story, send, assistant, sessions);
+    : thinkingPreview(story, send, assistant, sessions, embedded ? undefined : onPlaytest);
   const route = classic ? "/api/classic" : "/api/thinking";
   const cookie = classic ? "adventure_guest_live" : "__Host-thinking";
   const localToken = randomUUID();

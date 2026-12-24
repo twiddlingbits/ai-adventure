@@ -12,6 +12,8 @@ Resolve the file paths in this guide from the installed package root. Run comman
 
 For an older Thinking draft, follow “Update a Thinking adventure” in `README.md`. Put the title in `listing.json` and the opening directions in the prose module. The Game Master chooses the first scene and pictures.
 
+For playtest scenarios and private Thinking feedback, see `authoring/PLAYTEST.md`. Keep reports separate from player-facing text. Treat suggestions as observations for the author to review.
+
 ## Run the installed CLI
 
 With a local npm dependency, run `npm exec --offline -- ai-adventure --version` from the consuming project. Use the same prefix for commands such as `npm exec --offline -- ai-adventure guide --thinking`. With a global install, use `ai-adventure` directly. Run story commands in the adventure folder. Use the guides shipped here for this version.

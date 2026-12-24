@@ -1,6 +1,6 @@
 ---
 title: Publishing your adventure
-order: 13
+order: 14
 description: Choose local play, the Take a Lantern catalog, your own website, a desktop game or a mobile app.
 ---
 

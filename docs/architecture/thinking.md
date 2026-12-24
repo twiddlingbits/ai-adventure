@@ -41,6 +41,8 @@ At startup and on each move the [adapter](../../game-server/thinking/game-master
 | 3 | user | `phase`, optional `playerName`, `notebook`, `scene`, `recent` and, for illustrations, `puzzlesSolved`. Moves include `command` and initially `opening`. | Each request |
 | 4, only on correction | user | `correction` and `rejected` | One repair attempt |
 
+For an opt-in [local playtest](../../authoring/PLAYTEST.md), the first message requests three short lists of private observations in a separate `playtest` field. The adapter removes that field before checking the game response or preparing a correction. Only the final accepted response reaches the local observer after the save. The CLI writes a private report outside the build. Missing observations or report errors never require an extra GM call. The player, notebook and saved game use their ordinary formats.
+
 The sole [cache breakpoint](https://developers.openai.com/api/docs/guides/prompt-caching/) is at the end of message 2. We request the 30-minute option and derive a routing key from the first two messages. Even on a hit, the client sends the full request. A new player can reuse the same story without inheriting anyone's notebook. Undo and recovery read the local session. The service does not depend on a previous response ID.
 
 The API format setting requests a JSON object. The developer message specifies the fields. The player's message contains only the data for this move. A correction repeats the original three messages unchanged and appends the fourth.

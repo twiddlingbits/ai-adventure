@@ -4,6 +4,7 @@ import { readResponses } from "../providers/openai.ts";
 import { TurnError } from "../shared/failure.ts";
 import { validEnvelope, validScene } from "../../engine/thinking/session.mjs";
 import { applyBatch } from "../../engine/thinking/notebook-edits.mjs";
+import { playtestInstructions, readPlaytest } from "./playtest.mjs";
 
 const instructions = readFileSync(new URL("./game-master.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trim();
 
@@ -28,13 +29,13 @@ function checkMarkers(scene,images) {
  * @param {string} model
  * @param {(body: string, signal: AbortSignal) => Promise<Response>} send
  * @param {{images?: object[], playerName?: string, effort?: string, fast?: boolean, localAssistant?: boolean,
- *   observeBatch?: (batch: object) => void, proposal?: (value: object) => void}} [options]
+ *   observeBatch?: (batch: object) => void, proposal?: (value: object) => void, playtest?: (notes: object|null) => void}} [options]
  */
-export function gameMaster(module, model, send, {images, playerName, effort = "low", fast = false, localAssistant = false, observeBatch = () => {}, proposal: record} = {}) {
+export function gameMaster(module, model, send, {images, playerName, effort = "low", fast = false, localAssistant = false, observeBatch = () => {}, proposal: record, playtest} = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   // Only the instructions and complete story are shared across plays.
   const prefix = [
-    {role: "developer", content: images ? illustratedInstructions : instructions},
+    {role: "developer", content: (images ? illustratedInstructions : instructions) + (playtest ? playtestInstructions : "")},
     {role: "user", content: [
       {type: "input_text", text: JSON.stringify({module,images}), prompt_cache_breakpoint: {mode: "explicit"}},
     ]},
@@ -63,6 +64,9 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
       let proposal;
       try { proposal = JSON.parse(parts[0].text); }
       catch { throw new TurnError("invalid_reply"); }
+      // Strip private observations before validation, including any repair prompt.
+      const notes = playtest ? readPlaytest(proposal?.playtest) : null;
+      if (playtest && proposal && typeof proposal === "object") delete proposal.playtest;
       // A bad or missing scene can be corrected just like a rejected notebook edit.
       const optional = images ? {handout:null,newlySolved:[]} : {};
       if (!validEnvelope({...proposal, scene:null, ...optional}, "edits", images)) throw new TurnError("invalid_reply");
@@ -83,6 +87,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
         change = {error:"Use handout null or an exact handout filename for evidence just revealed. newlySolved must be [] or up to four brief, nonblank single lines of at most 80 characters."};
       } else change = applyBatch(memory, edits);
       if (!change.error) {
+        playtest?.(notes);
         observeBatch({operations: edits.map(e => Object.keys(e).find(k => k !== "replace")),
           patterns: edits.filter(e => e.pattern)});
         return {reply, outcome, scene:replacement, ...extras, memory: change.notebook === memory ? null : change.notebook};

@@ -38,6 +38,8 @@ ai-adventure play --assistant
 
 **Running the commands yourself?** The global install makes `ai-adventure` available directly if npm’s executable directory is on your PATH. After starting the preview, ask your assistant to follow the three steps above.
 
+For private Thinking feedback, add `--playtest` to either play command. The [playtest guide](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/PLAYTEST.md) explains how to check the results. The report stays in the draft’s private `.ai-adventure/` folder.
+
 ## Choose a Game Master for local testing
 
 - **Your desktop AI assistant** uses its existing session and service limits. No separate API key is needed. Keep the assistant active while you play. It follows the generated `AGENTS.md` to read and answer each request.

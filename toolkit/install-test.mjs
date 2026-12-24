@@ -18,8 +18,8 @@ const archive = fileURLToPath(new URL("../dist/ai-adventure-" + manifest.version
 const options = { env: { ...process.env, AI_ADVENTURE_CATALOG: join(root,"not-present") }, cwd: root, windowsHide: true, encoding: "utf8", timeout: 60_000 };
 const run = (cwd, ...args) => execFileSync(process.execPath, [bin, ...args], { ...options, cwd });
 
-async function preview(cwd, engine, paid) {
-  const child = spawn(process.execPath, [bin, "play", ...(paid ? ["--openai"] : [])],
+async function preview(cwd, engine, paid, playtest = false) {
+  const child = spawn(process.execPath, [bin, "play", ...(paid ? ["--openai"] : []), ...(playtest ? ["--playtest"] : [])],
     { cwd, windowsHide: true, stdio: ["ignore", "pipe", "inherit"] });
   const done = once(child, "exit");
   try {
@@ -70,6 +70,11 @@ async function preview(cwd, engine, paid) {
         const pending = JSON.parse(run(cwd, "gm", "next"));
         if (!pending) continue;
         if (phase) assert.equal(JSON.parse(pending.input[2].content).phase, phase);
+        if (!classic) {
+          assert.equal(pending.input[0].content.includes("Private playtest notes"), playtest);
+          assert.doesNotMatch(JSON.stringify(pending), /private test suggestion/);
+          if (playtest) response.json.playtest = {issues:[], entertainment:["private test suggestion"], challenge:[]};
+        }
         const input = JSON.stringify({ id: pending.id, ...response });
         assert.ok(JSON.parse(execFileSync(process.execPath, [bin, "gm", "reply"], { ...options, cwd, input })).accepted);
         return;
@@ -83,7 +88,19 @@ async function preview(cwd, engine, paid) {
     } else {
       await answer({ json: { reply: "The river glints.", edits: [], outcome: "playing",
         scene: null } }, "move");
-      assert.equal((await result).game.history[0].reply, "The river glints.");
+      const view = await result;
+      assert.equal(view.game.history[0].reply, "The river glints.");
+      assert.doesNotMatch(JSON.stringify([start,view]), /private test suggestion|playtest/);
+      const reports = readdirSync(join(cwd,".ai-adventure")).filter(f=>f.startsWith("playtest-"));
+      assert.equal(reports.length, playtest ? 1 : 0);
+      if (playtest) {
+        const raw = readFileSync(join(cwd,".ai-adventure",reports[0]),"utf8");
+        assert.doesNotMatch(raw, /river glints|Sunflower seeds/);
+        const rows = raw.trim().split("\n").map(line=>JSON.parse(line));
+        assert.deepEqual(rows.map(r=>[r.phase,r.turn,r.playtest.entertainment[0]]),
+          [["start",0,"private test suggestion"],["move",1,"private test suggestion"]]);
+        assert.equal((await fetch(origin + "/.ai-adventure/" + reports[0])).status,404);
+      }
     }
   } finally {
     child.kill();
@@ -103,6 +120,7 @@ try {
   assert.doesNotMatch(files, /^(?:src|backend|web|examples|tests|scripts\/toolkit)\/|(?<!\.d)\.m?ts$|analytics-us|manifest\.json/m);
   assert.doesNotMatch(files, /^authoring\/.*\.html?$/im);
   assert.ok(files.includes("authoring/README.md"));
+  assert.ok(files.includes("authoring/PLAYTEST.md"));
   const reference = readFileSync(join(pkg, "authoring/classic/LIFECYCLE.md"), "utf8");
   const spec = readFileSync(new URL("../docs/architecture/execution-lifecycle.md", import.meta.url), "utf8");
   assert.equal(reference.slice(reference.indexOf("# Game execution lifecycle")).replaceAll("\r\n","\n"), spec.replaceAll("\r\n","\n"));
@@ -161,6 +179,12 @@ try {
     assert.equal(missing.status, 1);
     assert.match(missing.stderr, /OPENAI_API_KEY/);
     await preview(cwd, engine, false);
+    if (engine === "thinking") await preview(cwd, engine, false, true);
+    else {
+      const rejected = spawnSync(process.execPath, [bin,"play","--playtest"], {...options,cwd,timeout:5000});
+      assert.equal(rejected.status,1);
+      assert.match(rejected.stderr,/Thinking adventures only/);
+    }
     writeFileSync(join(cwd, ".env"), "OPENAI_API_KEY=sample-never-sent");
     await preview(cwd, engine, true);
     run(cwd, "build");

@@ -67,6 +67,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06C | Public package interfaces | Complete | [Plan](06c-package-interfaces/PLAN.md) · [Results](06c-package-interfaces/RESULTS.md) |
 | 06D | Author guides | Complete | [Plan](06d-author-guides/PLAN.md) · [Results](06d-author-guides/RESULTS.md) |
 | 06E | Thinking Game Master opening | Complete locally | [Plan](06e-thinking-opening/PLAN.md) · [Results](06e-thinking-opening/RESULTS.md) |
+| 06F | Private Thinking playtests | In progress | [Plan](06f-thinking-playtests/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

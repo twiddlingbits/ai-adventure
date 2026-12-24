@@ -122,9 +122,20 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
 
     const {command} = result;
     try {
-      const state = await actions.play(p,command);
-      return await store.update(owner, row => row?.claim === claim
+      const audit = provider.onPlaytest ? {} : undefined;
+      const state = await actions.play(p,command,audit);
+      const saved = await store.update(owner, row => row?.claim === claim
         ? accept(row,command,state) : unchanged(row,{error:"stale"}));
+      // Only the loopback author preview supplies this observer. Duplicate
+      // requests and Undo return above, before invoking the GM.
+      if (audit && !saved.error) {
+        try {
+          await provider.onPlaytest({phase:p.action, turn:state.history.length, outcome:state.outcome, playtest:audit.notes});
+        } catch {
+          console.warn("Could not record private playtest notes. Your move was saved.");
+        }
+      }
+      return saved;
     } catch (error) {
       // Never clear a replacement worker's claim. If a save succeeded but its
       // acknowledgement was lost, return the existing receipt instead.

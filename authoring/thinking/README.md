@@ -6,9 +6,11 @@ description: Give an AI Game Master a world to run, illustrate the first scene a
 
 # Write a Thinking adventure
 
-A bell hangs just out of reach. Across the river, the ferryman’s window is lit. In your first illustration, where will you put the rope? Can a player tell why they can’t reach it?
+Write the adventure you’d hand to a friend to run at the table. Describe the places, the people, the objects that matter and how you imagine the player solving the puzzles. Give the Game Master enough to judge an unexpected idea, then leave room for creativity. Be prescriptive only about the things that matter to your plot or story.
 
-In Thinking, you write an **adventure module** in `module.md`. The AI Game Master reads it to introduce the story and judge each move. It keeps a private notebook of what changes. If you supply pictures, tell the Game Master when each one fits. Players can type a plan, click an object or drag one thing onto another.
+In Thinking, you write an **adventure module** in `module.md`. The AI Game Master reads it to introduce the story and judge each move. It keeps a private notebook of what changes. Players can type a plan, click an object or drag one thing onto another.
+
+Imagine a brass bell on a river landing. The rope hangs a foot beyond the player’s reach. A long branch lies on the planks. Across the river, a light burns in the ferryman’s window. What could a player try? Which details would help the Game Master decide whether it works?
 
 ## Make your first scene
 
@@ -59,9 +61,17 @@ Estimate time separately. A short game can be difficult. Playtest the version pl
 
 ## Write for the Game Master
 
-The whole module is private during play. Write in ordinary language. Use headings, lists or a few paragraphs, in whatever order helps you tell the story. The game reads the file as a single piece of text. There are no required headings or fields. Leave JSON out of the module.
+The whole module is private during play. The Game Master reads it as ordinary prose. There are no required headings or fields. Leave JSON out of the module. **Keep specific player commands and their expected results to your [playtests](../PLAYTEST.md).**
 
-The examples use **Running the adventure** for style and rules and **Opening** for the scene to introduce. Both are directions to the Game Master. Put the public title and description in [`listing.json`](#check-the-file-and-play-it). The title inside the module is optional.
+Here’s one way to organize a module. Use the parts that help you tell the story.
+
+- **Opening** gives the player a reason to act. Where are they? What can they see? What do they have with them?
+- **Running the adventure** gives the Game Master a feel for the tone and the few things the story depends on.
+- **Locations** get their own headings. Describe the scene, ways out, objects, characters and what changes on a return visit. A ledge above a cave floor might deserve a separate entry even though both are in the same room.
+- **Puzzles** explain the trick and the clues that make it fair. Describe the route you had in mind and why it works. In an open-ended RPG the Game Master may find other convincing routes.
+- **Endings** explain what resolves the story and what becomes of the people in it.
+
+Put the public title and description in [`listing.json`](#check-the-file-and-play-it). The title inside the module is optional.
 
 Use 1 to 12,000 characters after the game normalizes line endings and trims whitespace at both ends.
 
@@ -75,7 +85,7 @@ Here’s one way to open a delivery adventure.
 
 Check the panel. Does it show the quay, the boat, both exits, the bag with its letters, the lit lantern and the delivery goal? Keep optional goals hidden until the player learns about them. The built-in player turns each known exit into a button. Include visible obstacles, so the player can tell when a door is locked.
 
-**Seeing something and reaching it are separate questions.** From a ledge, a player might see gold on the floor far below. Describe it in the scenery. To keep the controls useful, tell the GM to leave the gold out of the nearby object list until the player returns to the floor. Items the player carried up should stay in their inventory. Try taking the gold from the ledge, then from the floor. The Game Master should judge each attempt from where the player stands.
+**Seeing something and reaching it are separate questions.** The hoard glitters far below the ledge. A purse left among those coins is out of reach. A purse the player carried up is still in their hand. Play the climb both ways and check the pictures and inventory. Come back down and see what’s still there.
 
 The Game Master starts with an empty notebook and can record details it establishes in the introduction. The player has yet to act. No time passes, no puzzle is solved and no handout appears. The game saves this opening separately from the moves. Resume brings it back unchanged. Undoing the first change restores it, including the initial notes. A fresh game may tell it differently.
 
@@ -87,7 +97,7 @@ In your notes for each location, name any puzzle there. Say what the player must
 
 For example, here’s a note for *Telling the Bees*.
 
-> **Kitchen · Lighting the smoker.** The player must choose a source of heat. They can see embers glowing behind the stove grate. If they just ask to light the smoker, leave it cold and ask how. Once they choose the stove or its embers, describe how they work the bellows.
+> **Kitchen · Lighting the smoker.** Embers glow behind the stove grate. One ember and a few squeezes of the bellows will get the smoker going. Finding a source of heat is the player’s puzzle.
 
 If the puzzle spans locations, give it one shared note under a heading such as `### Returning the swarm`. Put the clues where players can find them. The yard might describe the scent of a herb and the orchard the restless bees. Explain what calms the swarm once in the shared note. That way, changing a solution won’t leave two locations with different rules.
 
@@ -103,9 +113,9 @@ Acting, looking around, waiting and making a failed attempt each cost one step. 
 
 A single command can take several steps. Suppose you’ve put down the bag and blown out the lantern. You type “pick up the bag, cross the gangplank and light the lantern.” If the crossing is blocked, you’re still on the quay holding the bag. The lantern stays unlit. The Game Master skips the rest of the command and waits for your next move.
 
-For a timed puzzle, write down **when the clock starts, what costs time, what the player notices and what happens when time runs out**. In *The Dragon’s Small Lair*, arriving on the ledge leaves two actions. Looking around spends one. The warning appears in the words and in the painting. Asking what you’re carrying costs nothing.
+For a timed puzzle, describe **when the danger begins, what the player notices and what happens if they linger**. In *The Dragon’s Small Lair*, the player has two heartbeats on the ledge. After the first the dragon’s nostrils flare. After the second it looks up and breathes fire across the ledge.
 
-Say what happens to the rest of a command when a scene interrupts it. Try “jump and strike” as well as “jump” followed by “strike.” If the leap requires a fresh decision, explain the pause to the player and discard the earlier attack. Test a failed action too. Describe the attempt, the landing and its consequence in that order.
+The leap brings the open eye within reach for one action. That’s the important fact. A player might plan the whole attack from the ledge or decide where to strike in midair. [Try both in playtesting](../PLAYTEST.md). If a precise sequence matters to the plot, explain why.
 
 ## Check the file and play it
 

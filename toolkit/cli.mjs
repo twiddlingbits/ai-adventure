@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { closeSync, cpSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
@@ -15,11 +16,12 @@ const help = `AI Adventure
   ai-adventure check [folder]
   ai-adventure test [folder]
   ai-adventure build [folder] [--out <output-root>]
-  ai-adventure play [folder] [--assistant | --openai] [--port <number>]
+  ai-adventure play [folder] [--assistant | --openai] [--playtest] [--port <number>]
   ai-adventure gm next [--wait]       Run in the adventure folder
   ai-adventure gm reply [file]        Or pipe a JSON answer on stdin
 
 Play defaults to your coding assistant as GM. It must run the gm commands.
+For private Thinking feedback, add --playtest. Reports stay in .ai-adventure/.
 For paid play, put OPENAI_API_KEY in the adventure's .env and use --openai.
 Use a new lowercase folder name for create. The default engine is Classic.`;
 
@@ -67,16 +69,30 @@ async function preview(dir, options) {
     bridge = assistantBridge(dir);
     send = bridge.send;
   }
-  let server;
+  let server, report;
   try {
-    server = await startPreviewServer(dir, { send, port, assistant: !options.openai });
+    let onPlaytest;
+    if (options.playtest) {
+      const { privateDirectory } = await import("./assistant.mjs");
+      const path = join(privateDirectory(dir), "playtest-" + randomUUID() + ".jsonl");
+      // Hold a new file open so another path can never redirect later writes.
+      report = openSync(path, "wx", 0o600);
+      onPlaytest = row => writeFileSync(report, JSON.stringify(row) + "\n");
+      console.error("Private playtest notes:", path);
+    }
+    server = await startPreviewServer(dir, { send, port, assistant: !options.openai, onPlaytest });
   } catch (error) {
     bridge?.close();
+    if (report !== undefined) closeSync(report);
     throw error;
   }
   console.log(server.url, options.openai ? "OpenAI · paid · limit 100 API requests per session" :
     "Assistant GM · no API key. Ask your assistant to follow AGENTS.md and run ai-adventure gm next --wait here.");
-  const stop = async () => { bridge?.close(); await server.close(); };
+  const stop = async () => {
+    bridge?.close();
+    await server.close();
+    if (report !== undefined) closeSync(report);
+  };
   for (const name of ["SIGINT", "SIGTERM"]) process.once(name, stop);
 }
 
@@ -90,7 +106,7 @@ async function main([command, ...args]) {
   const boolean = {type:"boolean"}, string = {type:"string"};
   const engines = { classic:boolean, thinking:boolean };
   const flags = { create:engines, guide:engines, check:{}, test:{}, build:{out:string},
-    play:{assistant:boolean, openai:boolean, port:string} };
+    play:{assistant:boolean, openai:boolean, playtest:boolean, port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
   const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:true });
   if (positionals.length > 1 || (values.assistant && values.openai) || (values.thinking && values.classic))
@@ -104,6 +120,7 @@ async function main([command, ...args]) {
   const dir = realpathSync(positionals[0] ?? ".");
   if (command === "build") return console.log(buildAdventure(dir, resolve(values.out ?? join(dir,"..","dist"))));
   const entry = prepare(dir);
+  if (values.playtest && entry.engine !== "thinking") throw Error("--playtest is for Thinking adventures only.");
   if (command === "play") return preview(dir, values);
   console.log("Valid " + entry.engine + " adventure " + entry.id);
   if (command === "check") return;

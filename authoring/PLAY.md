@@ -29,6 +29,8 @@ Both previews keep progress in memory until you stop the server with Ctrl+C. Kee
 
 ## Test a change
 
+Read [Playtesting your adventure](PLAYTEST.md) to plan a session, collect private Game Master notes in Thinking and check what changed.
+
 Run `ai-adventure check` to catch file problems, then `ai-adventure test`. Leave the preview running only while you play. After an edit, restart it and begin a fresh game.
 
 - **Classic** replays the actions in [your cases](classic/README.md#test-the-draft-locally) against a fresh game. Check the puzzle once with the wrong item and once with the right one. Try a paraphrase with a Game Master too. Replaying engine actions skips the language step.
