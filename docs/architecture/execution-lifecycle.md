@@ -1,5 +1,7 @@
 # Game execution lifecycle
 
+This specification applies to the Classic engine. Both engines use the same conventions for turns and steps. In Thinking, the AI Game Master applies those conventions using the adventure module. Classic’s JSON rules and hooks apply only to Classic.
+
 An adventure author should be able to predict what happens from the adventure file and these rules without reading the engine source.
 
 ## The short version
