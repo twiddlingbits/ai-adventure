@@ -2,34 +2,52 @@ import { el } from '../shared/story-card.js';
 
 // Only references to the current public view go back to the server. No client
 // prose, provider credentials or local preferences are part of a move.
-function pictures({game, back}) {
-  const {scene, reverse, history} = game;
-  const location = back && reverse ? reverse.image : scene?.image;
-  const objects = [...(scene?.visibleObjects ?? []), ...(scene?.inventory ?? [])].map(item => item.image);
-  const handouts = history.map(turn => turn.handout);
-  return {location, objects, all:new Set([location, ...objects, ...handouts].filter(Boolean))};
+function objectImages(scene) {
+  return [...(scene?.visibleObjects ?? []), ...(scene?.inventory ?? [])].map(item => item.image).filter(Boolean);
+}
+
+// The arrival is part of the GM's reply. Only items and handouts have
+// separate readings, even if an older pack includes location pictures.
+function pictures(game) {
+  return new Set([...objectImages(game.scene), ...game.history.map(turn => turn.handout).filter(Boolean)]);
+}
+
+export function speechOptions(game) {
+  const enabled = game?.voice === true;
+  const recordings = game?.recordings;
+  const live = enabled && (!recordings || recordings.live === true);
+  const images = enabled ? pictures(game) : new Set();
+  function canPlay(target) {
+    if (!target || !enabled) return false;
+    const {reply, image, section, index} = target;
+    if (Number.isInteger(reply)) return reply >= 0 && reply <= game.history.length &&
+      (live || recordings.replies.includes(reply));
+    if (image) return images.has(image) && (live || recordings.images.includes(image));
+    const items = section === 'room' ? game.scene?.visibleObjects : section === 'inventory' ? game.scene?.inventory : null;
+    return live && Number.isInteger(index) && !!items?.[index];
+  }
+  return {
+    live, canPlay,
+    replies: live || (enabled && recordings.replies.some(reply => canPlay({reply}))),
+    pictures: live ? !!game.theme : enabled && recordings.images.some(image => images.has(image)),
+  };
 }
 
 export function automaticSpeech(action, previous, current, {replies, pictures:describe}) {
   const {game, revision} = current;
-  if (!game?.voice || !['start', 'move', 'turn'].includes(action)) return [];
-  const turning = action === 'turn';
-  if (!turning && previous?.revision === revision) return [];
-  const read = !turning && replies;
+  if (!game?.voice || !['start', 'move'].includes(action) || previous?.revision === revision) return [];
+  const {canPlay} = speechOptions(game);
+  const read = replies && canPlay({reply:game.history.length});
   const targets = read ? [{reply:game.history.length}] : [];
   if (!describe) return targets;
 
-  const {location, objects} = pictures(current);
-  const seen = action !== 'start' && previous?.game ? pictures(previous).all : new Set();
+  const seen = action !== 'start' && previous?.game ? pictures(previous.game) : new Set();
   if (read) for (const file of game.spokenWithReply ?? []) seen.add(file);
-  function add(image) {
-    if (!image || seen.has(image)) return;
+  for (const image of [game.history.at(-1)?.handout, ...objectImages(game.scene)]) {
+    if (!image || seen.has(image) || !canPlay({image})) continue;
     seen.add(image);
     targets.push({image});
   }
-  if (!turning) add(game.history.at(-1)?.handout);
-  add(location);
-  if (!turning) objects.forEach(add);
   return targets;
 }
 
@@ -123,7 +141,7 @@ export function speechQueue(update, play = playSpeech) {
           resume => {
             if (signal.aborted) return;
             current.resume = resume;
-            update(target, 'Select the speaker to play.');
+            update(target, 'Select Play to continue.');
           });
         if (signal.aborted) return;
       }
@@ -132,8 +150,8 @@ export function speechQueue(update, play = playSpeech) {
       if (signal.aborted) return;
       stop();
       update(null, error.message === 'budget' ? 'Voice limit reached.'
-        : error.name === 'NotAllowedError' ? 'Select a speaker to play audio.'
-        : 'Audio unavailable. Select a speaker to retry.');
+        : error.name === 'NotAllowedError' ? 'Playback blocked. Select Play to try again.'
+        : 'Audio unavailable. Select Play to retry.');
     }
   }
   function toggle(revision, target) {
@@ -146,34 +164,31 @@ export function speechQueue(update, play = playSpeech) {
   return {stop, start, toggle, active: () => current};
 }
 
-function icon() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M3 9h4l5-4v14l-5-4H3z M16 8.5a5 5 0 0 1 0 7 M19 5a10 10 0 0 1 0 14');
-  svg.append(path);
-  return svg;
-}
-
 function preference(name, text) {
   const label = el('label');
   const box = el('input');
   box.type = 'checkbox';
-  const key = 'thinking-voice-' + name;
-  try { box.checked = localStorage.getItem(key) === 'on'; } catch {}
+  let key;
+  function show(available, live) {
+    label.hidden = !available;
+    // A player who chose free recordings hasn't opted in to spending credits.
+    const next = (live ? 'thinking-voice-' : 'thinking-recorded-') + name;
+    if (key === next) return;
+    key = next;
+    try { box.checked = localStorage.getItem(key) === 'on'; } catch { box.checked = false; }
+  }
   box.addEventListener('change', () => {
     try { localStorage.setItem(key, box.checked ? 'on' : 'off'); } catch {}
   });
   label.append(box, text);
-  return label;
+  return {label, show, enabled:() => !label.hidden && box.checked};
 }
 
 export function voiceControls(form, layout) {
   const panel = el('div', 'voice-controls');
-  const replies = preference('replies', 'Read GM replies');
-  const images = preference('pictures', 'Describe new pictures');
+  const replies = preference('replies', 'Autoplay GM replies');
+  const images = preference('pictures', 'Autoplay new items and handouts');
+  const source = el('small');
   const status = el('span', 'voice-status');
   status.setAttribute('role', 'status');
   const viewerControls = el('span', 'viewer-voice');
@@ -183,7 +198,7 @@ export function voiceControls(form, layout) {
   const stop = el('button', 'voice-stop', 'Stop audio');
   resume.type = stop.type = 'button';
   resume.hidden = stop.hidden = true;
-  panel.append(replies, images, el('small', '', 'ElevenLabs · uses credits'), status, resume, stop);
+  panel.append(replies.label, images.label, source, status, resume, stop);
   // Keep the transcript tall on a short desktop screen. On the single-column
   // layout keep Stop beside the command, wherever the scene is on the page.
   const split = matchMedia('(min-width:921px) and (min-height:540px)');
@@ -194,7 +209,7 @@ export function voiceControls(form, layout) {
   function mark(button) {
     const active = !queue.active()?.resume && button.dataset.speech === JSON.stringify(queue.active()?.target);
     button.classList.toggle('speaking', active);
-    button.title = (active ? 'Stop reading ' : 'Read aloud · ') + button.dataset.subject;
+    button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject;
     button.setAttribute('aria-label', button.title);
   }
   const queue = speechQueue((target, message = '') => {
@@ -202,25 +217,27 @@ export function voiceControls(form, layout) {
     viewerStatus.textContent = message;
     stop.hidden = !target;
     resume.hidden = !queue.active()?.resume;
-    for (const button of document.querySelectorAll('.voice-speaker')) mark(button);
+    for (const button of document.querySelectorAll('.voice-play')) mark(button);
   });
   resume.addEventListener('click', () => queue.toggle(revision, queue.active().target));
   stop.addEventListener('click', queue.stop);
   panel.addEventListener('change', event => { if (!event.target.checked) queue.stop(); });
   window.addEventListener('pagehide', queue.stop);
 
-  let revision;
+  let revision, options;
   function attach(parent, target, subject) {
-    const button = el('button', 'voice-speaker');
+    if (!options.canPlay(target)) return;
+    const button = el('button', 'voice-play');
     button.type = 'button';
     button.dataset.subject = subject;
     button.dataset.speech = JSON.stringify(target);
-    button.append(icon());
     mark(button);
     button.addEventListener('click', () => void queue.toggle(revision, target));
     parent.append(button);
   }
   function viewer(title, target, subject) {
+    viewerControls.remove();
+    if (!options.canPlay(target)) return;
     viewerControls.replaceChildren();
     attach(viewerControls, target, subject);
     viewerStatus.textContent = queue.active() ? status.textContent : '';
@@ -228,17 +245,20 @@ export function voiceControls(form, layout) {
     title.after(viewerControls);
   }
   function view(state, locked) {
-    panel.hidden = !state?.game?.voice;
-    images.hidden = !state?.game?.theme;
+    options = speechOptions(state?.game);
+    panel.hidden = !options.replies && !options.pictures;
+    replies.show(options.replies, options.live);
+    images.show(options.pictures, options.live);
+    source.textContent = options.live ? 'Live audio uses ElevenLabs credits' : 'Recorded audio';
     if (revision !== state?.revision || panel.hidden || locked) queue.stop();
     if (panel.hidden || revision !== state?.revision) viewerControls.remove();
     revision = state?.revision;
   }
   function autoplay(action, previous, current) {
     const targets = automaticSpeech(action, previous, current, {
-      replies:replies.firstChild.checked, pictures:images.firstChild.checked,
+      replies:replies.enabled(), pictures:images.enabled(),
     });
     if (targets.length) void queue.start(current.revision, targets);
   }
-  return {view, attach, viewer, autoplay, stop:queue.stop};
+  return {view, attach, viewer, autoplay, canPlay: target => options.canPlay(target)};
 }

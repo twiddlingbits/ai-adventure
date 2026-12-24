@@ -93,6 +93,10 @@ body[data-illustration-theme="storybook"] .turn { border-color:#cbb48d; }
 .carried-items { margin:0; padding-left:20px; font:16px/1.5 Georgia,serif; }
 .carried-items li + li { margin-top:5px; }
 .carried-items li::marker { color:var(--art-accent); }
+.carried-items .item-details {
+  padding:2px 0; background:none; border:0; color:inherit; text-align:left; overflow-wrap:anywhere;
+  text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--art-accent);
+}
 .illustrated-objective { padding-top:16px; }
 .illustrated-objective p,.illustrated-objective li { font:italic 16px/1.5 Georgia,serif; margin:0; }
 .illustrated-objective ul { padding-left:20px; }
@@ -328,30 +332,28 @@ body:not(.dragging-item) :is(:hover:enabled,:focus-visible) > .painting-label { 
 }
 .voice-controls label { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }
 .voice-controls input { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
+body[data-illustration-theme="storybook"] .voice-controls { color-scheme:light; }
 .voice-controls small { font-size:12px; color:var(--art-accent); }
 .voice-controls:has(.voice-status:not(:empty)) small { display:none; }
 .voice-status:empty { display:none; }
 .viewer-voice { margin-right:auto; display:inline-flex; align-items:center; gap:6px; font:13px/1.25 Arial,sans-serif; }
-.viewer-voice .voice-speaker { flex-shrink:0; }
+.viewer-voice .voice-play { flex-shrink:0; }
 .voice-stop { min-height:32px; padding:0; border:0; color:var(--art-accent); background:none; text-decoration:underline; }
-.voice-speaker {
+.voice-play {
   display:inline-grid; place-items:center; vertical-align:middle; width:34px; height:34px; margin-inline-start:8px;
   padding:0; color:var(--art-accent); background:var(--art-field); border:1px solid var(--art-rule); border-radius:50%;
 }
-.voice-speaker svg {
-  width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+.voice-play::after {
+  content:""; width:13px; height:15px; margin-left:3px;
+  background:currentColor; clip-path:polygon(0 0,100% 50%,0 100%);
 }
-.voice-speaker:hover:enabled, .voice-speaker.speaking { color:var(--art-field); background:var(--art-accent); }
-.voice-speaker.speaking svg { display:none; }
-.voice-speaker.speaking::after { content:""; background:currentColor; width:12px; height:12px; border-radius:2px; }
-.voice-speaker:focus-visible { outline:2px solid var(--art-ink); outline-offset:2px; box-shadow:0 0 0 2px var(--art-field); }
-:is(.turn-content, .opening, .item-picture):has(> .voice-speaker) { position:relative; }
-:is(.turn-content, .opening):has(> .voice-speaker) > :is(.scene-label, .player-line) { padding-right:40px; }
-:is(.turn-content, .opening) > .voice-speaker { position:absolute; top:-6px; right:1px; }
-.picture > .voice-speaker { position:absolute; top:8px; right:8px; box-shadow:0 1px 4px #0005; }
-.item-picture > .voice-speaker { width:28px; height:28px; top:0; right:0; }
-.item-picture > .voice-speaker svg { width:16px; height:16px; }
-.dragging-item .picture > .voice-speaker { visibility:hidden; }
+.voice-play:hover:enabled, .voice-play.speaking { color:var(--art-field); background:var(--art-accent); }
+.voice-play.speaking::after { clip-path:none; margin:0; width:12px; height:12px; border-radius:2px; }
+.voice-play:focus-visible { outline:2px solid var(--art-ink); outline-offset:2px; box-shadow:0 0 0 2px var(--art-field); }
+:is(.turn-content, .opening):has(> .voice-play) { position:relative; }
+:is(.turn-content, .opening):has(> .voice-play) > :is(.scene-label, .player-line) { padding-right:44px; }
+:is(.turn-content, .opening) > .voice-play { position:absolute; top:-6px; right:1px; }
+.handout-picture > .voice-play { position:absolute; top:8px; right:8px; box-shadow:0 1px 4px #0005; }
 @media(min-width:921px) and (min-height:540px) {
   body.playing .story-layout:has(> .voice-controls:not([hidden])) {
     grid-template-areas:"art scene" "story scene" "story voice";
@@ -368,6 +370,5 @@ body:not(.dragging-item) :is(:hover:enabled,:focus-visible) > .painting-label { 
 }
 @media(pointer:coarse) {
   .voice-controls label, .voice-stop { min-height:44px; }
-  .voice-speaker { width:40px; height:40px; }
-  .item-picture > .voice-speaker { width:32px; height:32px; }
+  .voice-play { width:40px; height:40px; }
 }

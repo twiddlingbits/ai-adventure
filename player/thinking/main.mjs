@@ -244,19 +244,12 @@ function imageURL(file) {
   if (hosted) return '/api/thinking?' + new URLSearchParams({story: state.game.story, file});
   return '/api/thinking/images/' + encodeURIComponent(state.game.story) + '/' + encodeURIComponent(file);
 }
-function speaker(node, target, subject) {
-  if (state.game.voice === true) voice.attach(node, target, subject);
-}
-function pictureSpeech(file, source) {
-  return file ? {image:file} : {section:source.section, index:itemsIn(source.section).indexOf(source.item)};
-}
 function imageNode(file, name, className = '', source = null) {
   const wrapper = el('div', 'picture ' + className);
   if (!file) {
     const button = el('button', 'picture-button picture-placeholder', '✳'); button.type = 'button';
     button.setAttribute('aria-label', 'View details for ' + name);
     button.addEventListener('click', () => openImage(null, name, source)); wrapper.append(button);
-    speaker(wrapper, pictureSpeech(file, source), name);
     return wrapper;
   }
   const button = el('button', 'picture-button'); button.type = 'button';
@@ -274,13 +267,13 @@ function imageNode(file, name, className = '', source = null) {
   inspect.addEventListener('click', () => openImage(file, name, source));
   fallback.append(inspect);
   button.append(img); wrapper.append(button, fallback);
-  speaker(wrapper, pictureSpeech(file, source), name);
   button.addEventListener('click', () => openImage(file, name, source));
   load(); return wrapper;
 }
 function openImage(file, title, source = null) {
   if (!state?.game || imageDialog.open) return;
-  const canMove = currentItem(source);
+  const textItem = typeof source?.item === 'string';
+  const canMove = !textItem && currentItem(source);
   const examine = $('#image-examine');
   examine.hidden = !canMove;
   examine.textContent = 'EXAMINE ' + title;
@@ -297,8 +290,12 @@ function openImage(file, title, source = null) {
   const zoom = $('#image-zoom'); zoom.hidden = !file; zoom.setAttribute('aria-pressed', 'false'); zoom.textContent = 'Zoom in';
   $('#image-view').classList.remove('zoomed');
   $('#image-title').textContent = title;
-  if (state.game.voice === true) voice.viewer($('#image-title'), pictureSpeech(file, source), title);
-  $('#image-description').textContent = file ? state.game.imageText?.[file] || '' : 'No illustration is available for this object.';
+  const target = file ? {image:file} : {section:source.section, index:source.index ?? itemsIn(source.section).indexOf(source.item)};
+  const subject = file ? 'description of ' + title : 'item name · ' + title;
+  voice?.viewer($('#image-title'), target, source ? subject : 'handout');
+  $('#image-close').setAttribute('aria-label', file ? 'Close illustration' : 'Close details');
+  $('#image-description').textContent = file ? state.game.imageText?.[file] || ''
+    : textItem ? 'You’re carrying this item.' : 'No illustration is available for this object.';
   const view = $('#image-view'); view.replaceChildren();
   const img = document.createElement('img'); img.alt = ''; const error = el('div', 'viewer-error'); error.hidden = true;
   error.append(el('span', '', 'Image unavailable. '));
@@ -582,11 +579,8 @@ function renderPainting(scene) {
     const divider = el('div','view-divider');
     turn.type = 'button';
     turn.addEventListener('click', () => {
-      const previous = {...state, back:facingBack};
-      voice?.stop();
       facingBack = !facingBack;
       paint();
-      voice?.autoplay('turn', previous, {...state, back:facingBack});
     });
     divider.append(turn);
     container.append(divider);
@@ -626,7 +620,6 @@ function renderScene(scene, illustrated) {
     facingBack = false;
   }
   $('#illustrated-location').textContent = scene.location;
-  if (!scene.image) speaker($('#illustrated-location'), {location:true}, scene.location);
   $('#illustrated-description').textContent = scene.description;
   $('#illustrated-exits').replaceChildren(...(scene.exits.length ? scene.exits.map(label => exitControl(label)) : ['No known exits']));
   $('#illustrated-objective').textContent = scene.objective;
@@ -650,7 +643,14 @@ function renderScene(scene, illustrated) {
     const list = el('ul', 'carried-items');
     scene.inventory.forEach((name, index) => {
       const item = el('li', '', name);
-      speaker(item, {section:'inventory', index}, name);
+      if (voice?.canPlay({section:'inventory', index})) {
+        const details = el('button', 'item-details', name);
+        details.type = 'button';
+        details.setAttribute('aria-haspopup', 'dialog');
+        details.setAttribute('aria-label', 'View details for ' + name);
+        details.addEventListener('click', () => openImage(null, name, {section:'inventory', item:name, index}));
+        item.replaceChildren(details);
+      }
       list.append(item);
     });
     inventory.replaceChildren(scene.inventory.length ? list : el('p', 'illustrated-empty', 'Nothing yet'));
@@ -692,12 +692,13 @@ function renderStory() {
   $('#view-latest').textContent = game.history.length ? 'Go to the latest move ↓' : 'Go to the story ↓';
   const transcript = $('#transcript'); transcript.replaceChildren();
   const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
-  speaker(opening, {reply:0}, 'opening');
+  voice?.attach(opening, {reply:0}, 'opening');
   game.history.forEach((turn, index) => {
     const row = turnRow(index, turn.text, narration(turn.reply));
-    speaker(row.lastElementChild, {reply:index + 1}, 'GM reply ' + (index + 1));
+    voice?.attach(row.lastElementChild, {reply:index + 1}, 'GM reply ' + (index + 1));
     if (illustrated && turn.handout) {
       const picture = imageNode(turn.handout, 'Discovery', 'handout-picture');
+      voice?.attach(picture, {image:turn.handout}, 'handout from move ' + (index + 1));
       for (const marker of game.exitMarkers ?? []) {
         if (marker.handout === turn.handout) picture.append(exitControl(marker.exit, marker));
       }
@@ -864,7 +865,7 @@ async function sendNew(action, extra = {}, options = {}) {
 }
 async function sendPending(autoplay = false) {
   if (!pending || busy) return;
-  const previous = {...state, back:facingBack};
+  const previous = state;
   endDrag();
   const starting = pending.action === 'start';
   busy = true;
@@ -913,7 +914,7 @@ async function sendPending(autoplay = false) {
     if (completed && state.game && inStory) {
       if (completedAction !== 'start' && !form.hidden) form.scrollIntoView({block:'nearest'});
       showNewReply(completedAction);
-      if (autoplay) voice?.autoplay(completedAction, previous, {...state, back:facingBack});
+      if (autoplay) voice?.autoplay(completedAction, previous, state);
     }
   }
 }

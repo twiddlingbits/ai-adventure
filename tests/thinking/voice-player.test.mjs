@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate as tick } from 'node:timers/promises';
-import { automaticSpeech, speechQueue } from '../../player/thinking/voice.mjs';
+import { automaticSpeech, speechOptions, speechQueue, voiceControls } from '../../player/thinking/voice.mjs';
 
 const both = {replies:true, pictures:true};
 const start = {
   revision:'start', game:{
-    voice:true, scene:{image:'quay.webp', visibleObjects:[{image:'bell.webp'}], inventory:[]},
+    voice:true, theme:'storybook', scene:{image:'quay.webp', visibleObjects:[{image:'bell.webp'}], inventory:[]},
     reverse:{image:'shore.webp'}, history:[],
   },
 };
 const move = {
   revision:'move', game:{
-    voice:true, scene:{image:'boat.webp', visibleObjects:[], inventory:[{image:'bell.webp'}]},
+    voice:true, theme:'storybook', scene:{image:'boat.webp', visibleObjects:[], inventory:[{image:'bell.webp'}]},
     history:[{handout:'map.webp'}], spokenWithReply:['map.webp'],
   },
 };
@@ -20,25 +20,115 @@ const move = {
 test('autoplay follows accepted moves only, with independent choices and no duplicate pictures', () => {
   assert.deepEqual(automaticSpeech('start', null, start, {}), []);
   assert.deepEqual(automaticSpeech('start', null, start, both),
-    [{reply:0},{image:'quay.webp'},{image:'bell.webp'}]);
+    [{reply:0},{image:'bell.webp'}]);
   assert.deepEqual(automaticSpeech('move', start, move, {replies:true}), [{reply:1}]);
   assert.deepEqual(automaticSpeech('move', start, move, {pictures:true}),
-    [{image:'map.webp'},{image:'boat.webp'}]);
-  assert.deepEqual(automaticSpeech('move', start, move, both), [{reply:1},{image:'boat.webp'}]);
+    [{image:'map.webp'}]);
+  assert.deepEqual(automaticSpeech('move', start, move, both), [{reply:1}]);
   for (const action of ['undo','resume','retry']) assert.deepEqual(automaticSpeech(action, move, start, both), []);
   assert.deepEqual(automaticSpeech('move', move, move, both), []);
   assert.deepEqual(automaticSpeech('move', start, {...move,game:{...move.game,voice:false}}, both), []);
-  assert.deepEqual(automaticSpeech('turn', start, {...start,back:true}, both), [{image:'shore.webp'}]);
+  assert.deepEqual(automaticSpeech('turn', start, {...start,back:true}, both), []);
 });
 
-test('each distinct picture plays once and text openings need no art', () => {
+test('each distinct item plays once and text openings need no art', () => {
   const scene = {image:'room.webp', visibleObjects:[{image:'a.webp'},{image:'b.webp'},{image:null}],
     inventory:[{image:'a.webp'}]};
   const gallery = {revision:'1', game:{voice:true, scene, history:[]}};
   assert.deepEqual(automaticSpeech('start', null, gallery, both),
-    [{reply:0},{image:'room.webp'},{image:'a.webp'},{image:'b.webp'}]);
+    [{reply:0},{image:'a.webp'},{image:'b.webp'}]);
   const text = {revision:'2', game:{voice:true, scene:{inventory:['Bell']}, history:[]}};
   assert.deepEqual(automaticSpeech('start', null, text, both), [{reply:0}]);
+});
+
+test('live speech offers every reply and item, with no separate reading for a location or its reverse', () => {
+  for (const recordings of [undefined, {live:true, images:[], replies:[]}]) {
+    const {canPlay, replies, pictures, live} = speechOptions({...start.game, recordings});
+    assert.ok(replies && pictures && live);
+    assert.ok(canPlay({reply:0}));
+    assert.ok(canPlay({image:'bell.webp'}));
+    assert.ok(!canPlay({image:'quay.webp'}));
+    assert.ok(!canPlay({image:'shore.webp'}));
+    assert.ok(!canPlay({location:true}));
+    const text = speechOptions({voice:true, scene:{inventory:['Cup']}, history:[], recordings});
+    assert.equal(text.pictures, false);
+    assert.ok(text.canPlay({section:'inventory', index:0}));
+    assert.ok(!text.canPlay({location:true}));
+  }
+});
+
+test('recorded-only controls and autoplay require a matching recording for each available subject', () => {
+  const recordings = {live:false, images:['bell.webp','quay.webp','shore.webp','map.webp'], replies:[0,2]};
+  const first = {...start,game:{...start.game, recordings}};
+  const second = {...move,game:{...move.game, recordings}};
+  const {live, canPlay, replies, pictures} = speechOptions(second.game);
+  assert.equal(live, false);
+  assert.ok(replies && pictures);
+  assert.ok(canPlay({reply:0}));
+  assert.ok(!canPlay({reply:1}));
+  assert.ok(!canPlay({reply:2}));
+  assert.ok(canPlay({image:'bell.webp'}));
+  assert.ok(!canPlay({section:'inventory',index:0}));
+  assert.ok(!speechOptions(first.game).canPlay({image:'map.webp'}));
+  assert.deepEqual(automaticSpeech('start', null, first, both), [{reply:0}, {image:'bell.webp'}]);
+  // The unavailable reply can't suppress a handout that it would otherwise cover.
+  assert.deepEqual(automaticSpeech('move', first, second, both), [{image:'map.webp'}]);
+});
+
+test('only relevant autoplay choices appear for partial recording packs', () => {
+  for (const [replies, images, expected] of [
+    [[], ['bell.webp'], [false, true]],
+    [[0], ['quay.webp','shore.webp'], [true, false]],
+    [[1], ['map.webp'], [false, false]],
+  ]) {
+    const game = {...start.game, recordings:{live:false, replies, images}};
+    const options = speechOptions(game);
+    assert.deepEqual([options.replies, options.pictures], expected);
+    assert.ok(!options.canPlay({image:'quay.webp'}));
+    assert.ok(!options.canPlay({image:'shore.webp'}));
+  }
+  assert.deepEqual(automaticSpeech('start', null,
+    {...start,game:{...start.game, recordings:{live:false,images:[],replies:[]}}}, both), []);
+});
+
+test('choosing recorded autoplay never opts the player into live spending', t => {
+  class Element extends EventTarget {
+    children = [];
+    append(...nodes) { this.children.push(...nodes); }
+    setAttribute(name, value) { this[name] = value; }
+    remove() {}
+  }
+  const values = new Map();
+  for (const [name, value] of Object.entries({
+    document:{createElement:() => new Element(), querySelectorAll:() => []},
+    window:new EventTarget(),
+    matchMedia:() => Object.assign(new EventTarget(), {matches:true}),
+    localStorage:{getItem:key => values.get(key), setItem:(key, value) => values.set(key, value)},
+  })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, {value, configurable:true});
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else delete globalThis[name];
+    });
+  }
+  const layout = new Element();
+  const controls = voiceControls(null, layout);
+  const free = {...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}};
+  controls.view(free);
+  const [replies, pictures, label] = layout.children[0].children;
+  const checkbox = replies.children[0];
+  assert.equal(checkbox.checked, false);
+  assert.equal(pictures.hidden, true);
+  assert.equal(label.textContent, 'Recorded audio');
+  checkbox.checked = true;
+  checkbox.dispatchEvent(new Event('change'));
+  controls.view(start);
+  assert.equal(checkbox.checked, false);
+  assert.equal(pictures.hidden, false);
+  assert.match(label.textContent, /ElevenLabs credits/);
+  controls.view(free);
+  assert.equal(checkbox.checked, true);
 });
 
 test('a manual choice interrupts the current clip and skips the rest of its queue', async () => {
@@ -128,11 +218,11 @@ test('fetch sends only the revision and target and feeds MP3 chunks before the r
 test('Blob fallback reuses the same clip when a browser requires another tap', async t => {
   const {input, requests, clips, events} = fakePlayer(t, {blocked:true});
   const queue = speechQueue(() => {});
-  const done = queue.start('rev', [{location:true}]);
+  const done = queue.start('rev', [{reply:0}]);
   input.close();
   await tick();
   assert.ok(queue.active().resume);
-  queue.toggle('rev', {location:true});
+  queue.toggle('rev', {reply:0});
   await tick();
   clips[0].dispatchEvent(new Event('ended'));
   await done;
