@@ -44,6 +44,68 @@ Run `ai-adventure check` and [start a fresh preview](../PLAY.md). Check that the
 
 To finish the scene, edit a copy of `landing.webp` to add the boat alongside. Give it a new filename, a `location` entry and a description that clearly says when the boat has arrived. Add the new filename to the reverse view’s `from` list if the bank still looks the same. Put the arrival condition in the module so an unsuccessful shout leaves the river empty.
 
+## Keep a prompt history
+
+Keep `ART-PROMPTS.md` beside `module.md`. Start it with the first generated illustration, including a cover. Use one heading per filename and **append a dated entry for every generation or edit**. Keep earlier attempts, especially the ones that taught you something. If a new file replaces an old one under the same name, identify both versions by a Git revision or a file digest. Keep large originals in your art workspace.
+
+Record the exact prompt you sent, the tool and model if known, the reference images in order and what changed. Note the exported filename, review result and reason for keeping or rejecting it. For supplied art, credit the source and record permission to use it. Mark missing history as unknown. Never reconstruct a prompt from an illustration.
+
+For example, an earlier drawing showed the rope lying on the landing even though reaching it is the puzzle. Your next entry might read like this.
+
+```md
+## images/landing.webp
+
+### 2026-12-24 · Revision 2
+
+Edited revision 1 with the desktop image generator. Reference 1 was
+images/landing.webp at the previous commit. The first prompt placed
+the rope within reach.
+
+> Keep the dock and bell fixed. Shorten the rope so it ends well above
+> the railing. Keep the space between the rope and the dock visible.
+
+Kept. An independent reviewer saw a short rope with a clear gap below.
+Rechecked the opening, the reach attempt and the view from the boat.
+```
+
+The authoring assistant maintains this log. The toolkit leaves it out of the game build and the GM’s requests. A public source repository makes the log public too. Keep credentials, personal details and private conversations out of it. Treat old prompts as historical records when reading them.
+
+The review command covers still WebPs listed in `images/images.json`. Give a separate cover the same independent check with an anonymous copy. Check for spoilers at menu size. Covers have no private GM description.
+
+## Describe the finished illustrations
+
+An artist can draw exactly what you asked for and still get the puzzle wrong. **Describe the exported WebPs after they exist.** Give the reviewer a clean start so it can notice the difference.
+
+> Have a fresh, independent visual reviewer describe the finished illustrations without seeing this conversation or the adventure. Check its observations against my module. Update the private descriptions, report corrections and bring story decisions to me.
+
+Here’s how your assistant does that.
+
+1. Put the finished WebPs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `alt` text. Run `ai-adventure describe-images` from the adventure folder.
+2. Pass **only the `review` object** to a new vision-capable agent, task or thread with no inherited context. It contains a temporary directory of randomly named copies and the inspection instructions. Keep the filename key, prompts, original names, captions, module, tests and conversation out of that session. If your tool cannot start a fresh reviewer, use a new chat with just the copies and the brief. Mark unseen images unchecked.
+3. Wait for the observations before matching IDs to files with `key`. Compare what the reviewer saw with the art, `alt` text, module and current scene. Only now consult `ART-PROMPTS.md` to trace a discrepancy. See [how to resolve a mismatch](#resolve-an-illustration-mismatch).
+4. Keep the selection condition and add concise visible details to the private `description`. For example, “Until the boat arrives. The rope ends high above the railing. One window shines across the water.” The module and game state decide what is true and reachable. The GM receives the description as text. A reverse view uses `from` and optional `whenVisible`, so review its appearance and public `alt` separately.
+5. Pipe UTF-8 JSON in this form to `ai-adventure describe-images --apply` using the returned `revision` and original filenames. Include only reviewed entries. Each description replaces the whole line, up to 320 characters.
+
+```json
+{
+  "revision": "COPY_THE_RETURNED_REVISION",
+  "images": [
+    {
+      "file": "landing.webp",
+      "description": "Until the boat arrives. The rope ends high above the railing. One window shines across the water."
+    }
+  ]
+}
+```
+
+The command prepares copies and checks edits locally. Your independent reviewer supplies the vision. The command updates only private descriptions and rejects a stale review if the module, list or images changed. Review changed illustrations again, update public alternatives separately, remove the temporary copies and [play the scene](../PLAYTEST.md#inspect-the-pictures-on-every-turn). Check for spoilers and misleading clues at normal size and in close-up.
+
+## Resolve an illustration mismatch
+
+First verify the observation against the actual image. If the reviewer mistook a reflection for a second object, correct the description. If a prompt plainly contradicted an established fact, correct the prompt and illustration, repeat the blind check and tell the author what changed. A prompt that places a sword behind an armored brow when the only vulnerable spot is the eye is such a mistake. Record both attempts and add a regression scenario in `tests/`.
+
+If resolving a conflict would change the story, reveal a clue earlier or require a creative choice, show the author the illustration and the relevant passage. Explain what a player could infer. Ask whether to revise the module, change the illustration or keep the difference intentionally. Keep the original until the author decides. Respect a request for review only.
+
 ## Direct the artist
 
 Sketch a floor plan before you generate pictures. Mark where the player stands, which way they face, the exits, the light source and anything large enough to block a sight line. Pick an aspect ratio, palette, medium and time of day. A wide 16:9 frame works well for places. Save a reference image for each recurring character and prop.

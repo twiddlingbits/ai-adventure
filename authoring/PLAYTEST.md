@@ -36,6 +36,8 @@ Use these questions as examples. Follow the ones that matter to the moment. Afte
 
 ## Inspect the pictures on every turn
 
+For new or changed art, [get an independent description](thinking/ILLUSTRATIONS.md#describe-the-finished-illustrations) before checking it against the module. Keep the [prompt history](thinking/ILLUSTRATIONS.md#keep-a-prompt-history) out of the reviewer’s session. Use it afterward to [trace and resolve mismatches](thinking/ILLUSTRATIONS.md#resolve-an-illustration-mismatch). Test the exact detail again, even if the filename never changed.
+
 Look at the actual artwork from the player’s viewpoint, including the opening, unchanged scenes and endings. Compare each frame with the previous one. Does it read clearly at phone size? Are characters recognizable, their poses plausible and important details visible? Do the light, perspective and state match the narration? If the player is high above a harbor, the next location illustration should still show the boats far below.
 
 Inspect nearby and carried icons, clickable targets and exits. Try close-ups, reverse views and handouts when available. Check that nothing reveals a secret early. Recheck after Undo, resuming and restarting. Mark anything you couldn’t see as **unchecked**. A filename or description alone cannot establish visual quality.

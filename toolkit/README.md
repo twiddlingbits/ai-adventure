@@ -40,6 +40,8 @@ ai-adventure play --assistant
 
 For private Thinking feedback, add `--playtest` to either play command. The [playtest guide](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/PLAYTEST.md) explains how to check the results. The report stays in the draft’s private `.ai-adventure/` folder.
 
+For illustrated adventures, [record each art prompt](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/thinking/ILLUSTRATIONS.md#keep-a-prompt-history) in `ART-PROMPTS.md` beside the module. Run `ai-adventure describe-images` to prepare the finished WebPs for an independent review. The guide explains how to apply the descriptions afterward.
+
 ## Choose a Game Master for local testing
 
 - **Your desktop AI assistant** uses its existing session and service limits. No separate API key is needed. Keep the assistant active while you play. It follows the generated `AGENTS.md` to read and answer each request.

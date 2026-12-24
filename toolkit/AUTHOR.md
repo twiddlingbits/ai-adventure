@@ -13,6 +13,12 @@ For Thinking, put the public ID, single-line title and description in `listing.j
 
 Keep walkthroughs and expected results in `tests/`. After edits, follow “Before sharing” below. For distribution options, read `../PUBLISH.md` relative to the guide path. Use the installed toolkit commands in the guides. Commands for developing the engine require a separate checkout.
 
+## Creating or revising illustrations
+
+Follow “Keep a prompt history” in the Thinking guide’s `ILLUSTRATIONS.md`. Append every generation or edit to `ART-PROMPTS.md` in this folder. Include filename, date, exact prompt, tool, ordered references, revision and review result. Keep prior attempts. Leave personal information out.
+
+After exporting the WebPs, run `ai-adventure describe-images`. Send **only** `review` to an independent vision agent or thread with no inherited context. Withhold this chat, original filenames, prompts, alt text, module and tests. Compare observations afterward. Preserve selection conditions when applying descriptions. Recheck edited art independently. Correct clear prompt mistakes and report them. Ask the author about story or clue changes. A review-only request permits no edits.
+
 ## Choose your Game Master
 
 **Your coding assistant, no API key.** Run `ai-adventure play --assistant` and ask your coding assistant to “Be the Game Master for this preview. Follow AGENTS.md and keep answering requests until I stop.” Open the printed address. The assistant needs terminal access in this folder. Leave the server running in another terminal. The assistant uses its existing session and any limits of that service. It must stay active. The game cannot contact your chat on its own.

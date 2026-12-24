@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { readThinkingFolder } from "../../game-server/thinking/folder.mjs";
+import { describeImages } from "../../toolkit/describe-images.mjs";
+
+function draft(t) {
+  const root = mkdtempSync(join(tmpdir(),"review-test-"));
+  t.after(() => rmSync(root,{recursive:true,force:true}));
+  const dir = join(root,"images");
+  mkdirSync(dir);
+  const module = join(root,"module.md");
+  writeFileSync(module,"Private adventure solution.");
+  writeFileSync(join(root,"listing.json"),JSON.stringify({id:"island",title:"Island",description:"A journey."}));
+  const file = join(dir,"images.json");
+  const images = [
+    {file:"quay.webp",kind:"location",description:"On shore.",alt:"Timbers.",exitMarkers:[{marker:"boat",x:5,y:25}]},
+    {file:"bank.webp",kind:"reverse",from:["quay.webp"],alt:"Across the water."},
+    {file:"raft.webp",kind:"object",description:"When tied up.",alt:"A raft."},
+    {file:"chart.webp",kind:"handout",description:"On inspection.",alt:"The coast."}
+  ];
+  const art = readFileSync(new URL("../../authoring/classic/templates/cover.webp",import.meta.url));
+  for (const image of images) writeFileSync(join(dir,image.file),art);
+  writeFileSync(file,JSON.stringify({theme:"journal",images},null,2)+"\n");
+  const revision = readThinkingFolder(root).hash;
+  const apply = edits => describeImages(root,true,[JSON.stringify({revision,images:edits})]);
+  return {root,dir,module,file,images,art,apply,revision};
+}
+
+test("a fresh reviewer sees anonymous WebPs only, including reverse views", async t => {
+  const {root,images,art,revision} = draft(t);
+  const task = await describeImages(root);
+  t.after(() => rmSync(task.review.directory,{recursive:true,force:true}));
+  assert.equal(task.revision,revision);
+  assert.doesNotMatch(JSON.stringify(task.review), /quay|raft|chart|solution|island|timbers|shore|bank/i);
+  assert.deepEqual(Object.values(task.key).sort(), images.map(i=>i.file).sort());
+  assert.deepEqual(readdirSync(task.review.directory).sort(), Object.keys(task.key).sort());
+  for (const id of Object.keys(task.key)) {
+    assert.match(id,/^[a-f0-9-]{36}\.webp$/);
+    assert.deepEqual(readFileSync(join(task.review.directory,id)),art);
+  }
+});
+
+test("blind review omits embedded captions and prompts without changing the original",async t => {
+  const {dir,root,art} = draft(t);
+  const filename = join(dir,"quay.webp");
+  const chunk = Buffer.from("XMP \x06\x00\x00\x00secretEXIF\x06\x00\x00\x00author","latin1");
+  const marked = Buffer.concat([art,chunk]);
+  marked.writeUInt32LE(marked.length-8,4);
+  writeFileSync(filename,marked);
+  const {review,key} = await describeImages(root);
+  t.after(() => rmSync(review.directory,{recursive:true,force:true}));
+  const id = Object.keys(key).find(name=>key[name]==="quay.webp");
+  assert.deepEqual(readFileSync(join(review.directory,id)),art);
+  assert.deepEqual(readFileSync(filename),marked);
+});
+
+test("only reviewed private descriptions change, leaving public text, layout and controls intact", async t => {
+  const {root,file,apply} = draft(t);
+  const original = readFileSync(file,"utf8");
+  const description = 'On shore. A sign reads "Ferry $1".';
+  await apply([{file:"quay.webp",description},{file:"chart.webp",description:"On inspection. Two islands."}]);
+  assert.equal(readFileSync(file,"utf8"),original.replace('"On shore."',JSON.stringify(description))
+    .replace("On inspection.","On inspection. Two islands."));
+  const {art} = readThinkingFolder(root);
+  assert.equal(art.assets.get("quay.webp").alt,"Timbers.");
+  assert.deepEqual(art.images[0],{kind:"location",file:"quay.webp",description,markers:["boat"]});
+  assert.equal(art.images.length,3);
+  assert.equal(art.images[1].description,"When tied up.");
+  assert.equal(art.reverseViews[0].file,"bank.webp");
+});
+
+test("partial edits preserve original escapes and private permissions",async t => {
+  const {root,file} = draft(t);
+  const escaped = readFileSync(file,"utf8").replace("When tied up.","A caf\\u00e9.");
+  writeFileSync(file,escaped);
+  if (process.platform !== "win32") chmodSync(file,0o600);
+  const revision = readThinkingFolder(root).hash;
+  const images = [{file:"quay.webp",description:"On shore. Planks."}];
+  await describeImages(root,true,[JSON.stringify({revision,images})]);
+  assert.equal(readFileSync(file,"utf8"),escaped.replace("On shore.","On shore. Planks."));
+  if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777,0o600);
+});
+
+test("invalid partial edits and oversized input leave the original untouched", async t => {
+  const {root,dir,file,apply} = draft(t);
+  const old = readFileSync(file);
+  const valid = {file:"raft.webp",description:"When tied up. Three logs."};
+  for (const invalid of [valid,null,{...valid,alt:"spoiler"},{...valid,file:"bank.webp"},
+    {...valid,file:"../module.md"},{...valid,description:"x".repeat(321)},{...valid,description:"two\nlines"}]) {
+    await assert.rejects(apply([valid,invalid]));
+    assert.deepEqual(readFileSync(file),old);
+  }
+  await assert.rejects(describeImages(root,true,["x".repeat(65536),"x"]),/64 KiB/);
+  await assert.rejects(describeImages(root,true,[Buffer.from([255])]),/utf-8/);
+  await assert.rejects(apply([]));
+  assert.equal(readdirSync(dir).length,5);
+});
+
+test("a review expires when the module, manifest or any WebP changes",async t => {
+  for (const change of ["module","manifest","art"]) {
+    const {module,dir,file,art,apply} = draft(t);
+    if (change === "module") writeFileSync(module,"Changed opening.");
+    if (change === "manifest") writeFileSync(file,readFileSync(file,"utf8").replace("Timbers.","Planks."));
+    if (change === "art") {
+      art[art.length-1] ^= 1;
+      writeFileSync(join(dir,"bank.webp"),art);
+    }
+    const before = readFileSync(file);
+    await assert.rejects(apply([{file:"quay.webp",description:"On shore. A pier."}]),/changed/);
+    assert.deepEqual(readFileSync(file),before);
+  }
+});

@@ -39,6 +39,8 @@ Run npx -y ai-adventure create river-crossing --thinking
 
 [Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Design a puzzle with a set solution](thinking/CLASSIC.md) · [Write an open-ended RPG](thinking/RPG.md)
 
+When you create or revise art, [keep a prompt history](thinking/ILLUSTRATIONS.md#keep-a-prompt-history) beside the adventure. Ask a fresh reviewer to [describe the finished illustrations](thinking/ILLUSTRATIONS.md#describe-the-finished-illustrations) before your assistant updates the Game Master’s picture list.
+
 ## Playtest your own adventure
 
 Ask your assistant to open the new folder, read `AGENTS.md` and help you change the sample. If you used a prompt above, your assistant can run each `ai-adventure` command below with `npx -y ai-adventure` in place of `ai-adventure`. Here’s a brief for the Thinking starter.

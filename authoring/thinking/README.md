@@ -16,7 +16,7 @@ Imagine a brass bell on a river landing. The rope hangs a foot beyond the player
 
 1. [Create the Thinking starter](../#playtest-your-own-adventure) and [play it](../PLAY.md). In *The Waiting Boat*, try to reach the bell with your bare hand. Then look for something longer.
 2. Open `module.md`. Change one fact, such as how high the rope hangs. Restart the preview. Does the introduction reflect the change? Does your puzzle still work?
-3. [Illustrate the landing](ILLUSTRATIONS.md). Try looking behind you. Then signal the ferryman. Decide what a player should see when the boat arrives.
+3. [Illustrate the landing](ILLUSTRATIONS.md). [Record each prompt](ILLUSTRATIONS.md#keep-a-prompt-history) in `ART-PROMPTS.md` beside `module.md` and [have a fresh reviewer describe the exported art](ILLUSTRATIONS.md#describe-the-finished-illustrations). Try looking behind you. Then signal the ferryman. Decide what a player should see when the boat arrives.
 4. Start a fresh game. Compare a typed move with the same action using the pictures. What could a player tell from the art that the opening never said?
 
 You can also play with text alone. Leave out the `images/` folder and make sure every clue still works in words.

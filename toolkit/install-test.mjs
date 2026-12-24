@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, realpathSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -129,6 +129,10 @@ try {
   const entry = readFileSync(join(pkg, "AGENTS.md"), "utf8");
   assert.match(entry, /authoring\/README\.md/);
   assert.match(entry, /toolkit\/AUTHOR\.md/);
+  for (const guide of [entry,readFileSync(join(pkg,"authoring/thinking/ILLUSTRATIONS.md"),"utf8")]) {
+    assert.match(guide,/ART-PROMPTS\.md/);
+    assert.match(guide,/describe-images/);
+  }
   for (const [, target] of entry.matchAll(/`((?:authoring\/|toolkit\/)[\w./-]+\.md|README\.md|package\.json)`/g)) {
     assert.ok(existsSync(join(pkg, target)), "Missing installed guide " + target);
   }
@@ -173,6 +177,8 @@ try {
     assert.match(guide, new RegExp("guide --" + engine));
     assert.match(guide, /play --assistant/);
     assert.match(guide, /play --openai/);
+    assert.match(guide,/ART-PROMPTS\.md/);
+    assert.match(guide,/describe-images/);
     assert.match(run(cwd, "check"), new RegExp("Valid " + engine));
     run(cwd, "test");
     const missing = spawnSync(process.execPath, [bin, "play", "--openai"], { ...options, cwd, timeout: 5000 });
@@ -187,10 +193,31 @@ try {
     }
     writeFileSync(join(cwd, ".env"), "OPENAI_API_KEY=sample-never-sent");
     await preview(cwd, engine, true);
+    writeFileSync(join(cwd,"ART-PROMPTS.md"),"Private author history.");
     run(cwd, "build");
     const output = join(root, "dist", engine, engine);
     assert.ok(existsSync(join(output, engine === "classic" ? "adventure.json" : "module.md")));
-    assert.doesNotMatch(readdirSync(output).join(" "), /tests|AGENTS|\.env|\.ai-adventure/);
+    assert.doesNotMatch(readdirSync(output).join(" "), /tests|AGENTS|ART-PROMPTS|\.env|\.ai-adventure/);
+    if (engine === "thinking") {
+      const dir = join(cwd, "images");
+      mkdirSync(dir);
+      const file = "dock.webp";
+      copyFileSync(join(pkg, "authoring/classic/templates/cover.webp"), join(dir, file));
+      const manifest = join(dir, "images.json");
+      writeFileSync(manifest, JSON.stringify({theme:"journal", images:[
+        {file,kind:"location",description:"At the dock.",alt:"A dock."}
+      ]}));
+      const {review,revision,key} = JSON.parse(run(cwd,"describe-images"));
+      const [copy] = readdirSync(review.directory);
+      assert.equal(key[copy],file);
+      assert.deepEqual(readFileSync(join(review.directory,copy)), readFileSync(join(dir,file)));
+      rmSync(review.directory, {recursive:true});
+      const description = "At the dock. Planks lead left.";
+      const input = JSON.stringify({revision,images:[{file,description}]});
+      execFileSync(process.execPath,[bin,"describe-images","--apply"], {...options,cwd,input});
+      assert.equal(JSON.parse(readFileSync(manifest)).images[0].description,description);
+      run(cwd,"check");
+    }
     console.log(engine + " installed authoring, build, assistant turn and paid preview startup passed.");
   }
 } finally {

@@ -34,9 +34,11 @@ function checkObjectTargets(image, objects, here) {
 }
 
 // Choose a folder explicitly. Public names never become filesystem paths at request time.
-export function illustrate(story, directory) {
+export function illustrate(story, directory, candidate) {
   if (!lstatSync(directory).isDirectory()) throw Error("Expected a picture directory");
-  const source = localFile(directory,"images.json",65536);
+  // Author tools can check an edit against the same limits before replacing the file.
+  const source = candidate ?? localFile(directory,"images.json",65536);
+  if (source.length > 65536) throw Error("images.json exceeds 64 KiB");
   const manifest = JSON.parse(source.toString("utf8"));
   if (!fields(manifest, ["theme","images"]) || !["journal","storybook"].includes(manifest.theme))
     throw Error("Expected only theme (journal or storybook) and images in images.json");

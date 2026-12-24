@@ -14,6 +14,7 @@ const help = `AI Adventure
   ai-adventure create <folder> [--classic | --thinking]
   ai-adventure guide [--classic | --thinking]
   ai-adventure check [folder]
+  ai-adventure describe-images [folder] [--apply]   Blind review, then apply JSON on stdin
   ai-adventure test [folder]
   ai-adventure build [folder] [--out <output-root>]
   ai-adventure play [folder] [--assistant | --openai] [--playtest] [--port <number>]
@@ -106,6 +107,7 @@ async function main([command, ...args]) {
   const boolean = {type:"boolean"}, string = {type:"string"};
   const engines = { classic:boolean, thinking:boolean };
   const flags = { create:engines, guide:engines, check:{}, test:{}, build:{out:string},
+    "describe-images":{apply:boolean},
     play:{assistant:boolean, openai:boolean, playtest:boolean, port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
   const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:true });
@@ -118,6 +120,10 @@ async function main([command, ...args]) {
     return create(resolve(positionals[0]), engine);
   }
   const dir = realpathSync(positionals[0] ?? ".");
+  if (command === "describe-images") {
+    const { describeImages } = await import("./describe-images.mjs");
+    return console.log(JSON.stringify(await describeImages(dir, values.apply), null, 2));
+  }
   if (command === "build") return console.log(buildAdventure(dir, resolve(values.out ?? join(dir,"..","dist"))));
   const entry = prepare(dir);
   if (values.playtest && entry.engine !== "thinking") throw Error("--playtest is for Thinking adventures only.");
