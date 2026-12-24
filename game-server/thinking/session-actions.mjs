@@ -3,6 +3,7 @@ import { pictureExitMarkers, pictureObjectTargets, pictureText, reverseView } fr
 import { start, submit, undo } from "../../engine/thinking/session.mjs";
 import { audioView } from "./voice.mjs";
 import { castBrief } from "./casting.mjs";
+import { effectBrief, effectView } from "./effects.mjs";
 
 export const digest = text => createHash("sha256").update(text).digest("hex");
 export const uuid = s => typeof s === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s);
@@ -38,6 +39,7 @@ export function browserActions(stories, provider) {
     const imageText = story?.art ? pictureText(story,state,reverse) : {};
     return {revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
       ...audioView(story,saved,imageText,!!provider.speech),
+      ...effectView(story,saved),
       ...(story.art ? {theme:story.art.theme,imageText,reverse,
         exitMarkers:pictureExitMarkers(story,state.scene,state.history),
         objectTargets:pictureObjectTargets(story,state.scene)} : {}),
@@ -71,16 +73,23 @@ export function browserActions(stories, provider) {
       if (state.history.length >= 100) return {error:"limit"};
     }
     const cast = provider.speech && castBrief(story,starting ? undefined : saved.performance,provider.speech.casting);
-    return {model,fast,starting,playerName,story,state,cast};
+    const ambience = story.effects ? effectBrief(starting ? undefined : saved) : undefined;
+    return {model,fast,starting,playerName,story,state,cast,ambience};
   }
 
   function play(p, command, audit) {
     const {state,story,model,fast,playerName} = command;
     if (p.action === "undo") return undo(state);
-    const capture = provider.speech ? directions => { command.performance = directions; } : undefined;
+    const capture = provider.speech || story.effects ? (directions,sounds) => {
+      if (provider.speech) command.performance = directions;
+      if (story.effects) command.sounds = sounds;
+    } : undefined;
     if (capture) {
+      capture.live = !!provider.speech;
+      capture.effects = story.effects?.list;
+      capture.ambience = command.ambience;
       capture.cast = command.cast;
-      command.casting = provider.speech.casting;
+      command.casting = provider.speech?.casting;
     }
     const respond = provider.respond(story,audit,model,fast,playerName,capture);
     if (p.action === "start") return start(respond,story.art?.images);

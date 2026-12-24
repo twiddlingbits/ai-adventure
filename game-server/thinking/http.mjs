@@ -10,6 +10,7 @@ const assets = new Map([
   ["/", ["../../player/thinking/index.html","text/html"]],
   ["/main.mjs", ["../../player/thinking/main.mjs","text/javascript"]],
   ["/voice.mjs", ["../../player/thinking/voice.mjs","text/javascript"]],
+  ["/effects.mjs", ["../../player/thinking/effects.mjs","text/javascript"]],
   ["/style.css", ["../../player/thinking/style.css","text/css"]],
   ["/shared/style.css", ["../../player/shared/style.css","text/css"]],
   ["/shared/story-card.js", ["../../player/shared/story-card.js","text/javascript"]],
@@ -28,7 +29,7 @@ export function thinkingServer(directory,provider,stories = browserStories()) {
 // The combined local preview mounts these same routes alongside the Classic client.
 export function thinkingApp(directory,provider,stories = browserStories(),classic) {
   const games = localGames(directory,stories,provider);
-  const audio = !!provider.speech || stories.some(s=>s.recordings?.size);
+  const audio = !!provider.speech || stories.some(s=>s.recordings?.size || s.effects);
   const classicCovers = classic && Object.fromEntries(classic.map(({adventure,cover})=>[adventure.id,cover]));
   // Classify by engine and identity. Local drafts can have the same title.
   const selected = (engine,file,ids) => {

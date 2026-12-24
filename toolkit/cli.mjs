@@ -18,6 +18,7 @@ const help = `AI Adventure
   ai-adventure build [folder] [--out <output-root>]
   ai-adventure play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
   ai-adventure prepare-voice [folder] [--image file.webp | --line 1] [--generate] [--export]
+  ai-adventure prepare-effect [folder] --name <name> --text <description> --duration <seconds> [--loop] [--generate]
   ai-adventure voices [folder] --search <words> [--shared] [--page <token>]
   ai-adventure voices [folder] --sync
   ai-adventure voices [folder] --role <name> --bind <id> [--owner <id> --add]
@@ -30,7 +31,7 @@ Play defaults to your coding assistant as GM. It must run the gm commands.
 For private Thinking feedback, add --playtest. One file per run in .ai-adventure/playtests/.
 For paid play, put OPENAI_API_KEY in the adventure's .env and use --openai.
 For optional paid Thinking speech, supply ELEVENLABS_API_KEY and use --voice.
-For management supply ELEVENLABS_VOICE_KEY. Add --allow-voice-design to play --voice only to authorize up to two paid designs and saves.
+Use the same private key for authoring. Add --allow-voice-design to play --voice only to authorize up to two paid designs and saves.
 Use a new lowercase folder name for create. The default engine is Classic.`;
 
 function create(dir, engine) {
@@ -109,6 +110,7 @@ async function main([command, ...args]) {
     voices:{search:string,shared:boolean,page:string,sync:boolean,role:string,bind:string,owner:string,add:boolean,
       audition:boolean,sample:string,seed:string,generate:boolean,select:string,save:boolean},
     "prepare-voice":{generate:boolean, image:string, line:string,export:boolean},
+    "prepare-effect":{name:string,text:string,duration:string,loop:boolean,generate:boolean},
     play:{assistant:boolean, openai:boolean, playtest:boolean, voice:boolean, "allow-voice-design":boolean,port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
   const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:true });
@@ -126,6 +128,10 @@ async function main([command, ...args]) {
     return console.log(JSON.stringify(await describeImages(dir, values.apply), null, 2));
   }
   if (command === "build") return console.log(buildAdventure(dir, resolve(values.out ?? join(dir,"..","dist"))));
+  if (command==="prepare-effect") {
+    const {prepareEffect} = await import("./effects.mjs");
+    return prepareEffect(dir,values);
+  }
   const entry = prepare(dir);
   if (values["allow-voice-design"] && !values.voice) throw Error("Voice Design during play requires --voice.");
   if ((values.voice || command==="prepare-voice" || command==="voices") && entry.engine!=="thinking")

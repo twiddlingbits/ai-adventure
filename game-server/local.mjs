@@ -149,7 +149,7 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
     response.headers.set("Content-Security-Policy",
       "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" +
-      ((speech || story.recordings?.size) && !classic ? "; media-src 'self' blob:" : ""));
+      ((speech || story.recordings?.size || story.effects) && !classic ? "; media-src 'self' blob:" : ""));
     return response;
   };
 }

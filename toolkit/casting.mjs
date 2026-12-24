@@ -11,14 +11,15 @@ import { readThinkingFolder } from "../game-server/thinking/folder.mjs";
 import { privateDirectory } from "./assistant.mjs";
 
 export const voiceHome = dir => privateDirectory(process.env.AI_ADVENTURE_VOICE_HOME || dir);
-export function key(dir,name) {
+export function key(dir) {
+  const name = "ELEVENLABS_API_KEY";
   if (process.env[name]?.trim()) return process.env[name].trim();
   try { return parseEnv(sourceFile(dir,".env").toString("utf8"))[name]?.trim(); }
   catch { return undefined; }
 }
 function management(dir,callLimit=25) {
-  const apiKey = key(dir,"ELEVENLABS_VOICE_KEY");
-  if (!apiKey) throw Error("Set ELEVENLABS_VOICE_KEY privately for voice management.");
+  const apiKey = key(dir);
+  if (!apiKey) throw Error("Set ELEVENLABS_API_KEY privately for voice management.");
   return createVoiceLibrary({apiKey,callLimit});
 }
 

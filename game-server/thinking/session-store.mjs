@@ -4,6 +4,7 @@ import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
 import { savedPerformance, speechResponse } from "./voice.mjs";
+import { savedEffects } from "./effects.mjs";
 
 // Single game per browser. Receipts live outside the rewindable game.
 // The private audit is durable even when the disposable review copy is unavailable.
@@ -86,6 +87,7 @@ export function localGames(directory, stories, provider) {
     let game = row.game;
     if (ok) game = JSON.stringify({
       ...savedPerformance(saved,command,next,!!provider.speech),
+      ...savedEffects(saved,command,next),
       run,id:story.id,hash:story.hash,playerName,state:next, paused:!starting && !!saved.paused,
     });
     else if (unverified && !starting) game = JSON.stringify({...saved,paused:true});

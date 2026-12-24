@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { pictureText } from "./illustrations.mjs";
 import { cues, readingList } from "./cast.mjs";
 import { directors, narrator, performanceHistory, performer, resolveVoice } from "./casting.mjs";
+import { effectClip } from "./effects.mjs";
 
 /** @typedef {ReturnType<typeof import("../providers/elevenlabs.mjs").createSpeech> &
  * {casting?:ReturnType<typeof import("./casting.mjs").createCasting>}} Speech */
@@ -78,10 +79,10 @@ export function audioView(story,saved,images,live) {
   const replies = [state.opening,...state.history.map(h=>h.reply)]
     .flatMap((text,i)=>clip(story,"reply:"+text) ? [i] : []);
   const recorded = visible.filter(file=>clip(story,"image:"+file));
-  if (!live && !recorded.length && !replies.length) return {};
+  if (!live && !recorded.length && !replies.length && !story.effects) return {};
   return {voice:true,spokenWithReply:visible.filter(file=>
     currentReply(state).includes(picturePart(saved,file)?.quote ?? images[file])),
-    ...(story.recordings?.size && {recordings:{images:recorded,replies,live}})};
+    ...((story.recordings?.size || story.effects) && {recordings:{images:recorded,replies,live}})};
 }
 
 export function preparedReading(story,row,casting) {
@@ -168,7 +169,8 @@ export async function speechResponse(provider,stories,owner,row,p) {
   const saved = row.game;
   const story = stories.find(s=>s.id===saved.id && s.hash===saved.hash);
   if (!story) return error(404);
-  const input = resolveReading(story,saved,p.target);
+  const effect = effectClip(story,saved,p.target);
+  const input = effect ? {target:{effect:p.target.effect},record:effect} : resolveReading(story,saved,p.target);
   const speech = provider.speech;
   if (!input || (!speech && !input.record)) return error(404);
   const {performance} = saved;
@@ -177,7 +179,9 @@ export async function speechResponse(provider,stories,owner,row,p) {
   function observe(status) {
     if (!provider.onListen) return;
     try {
-      provider.onListen({phase:"listen",turn:saved.state.history.length,voices:{...voices,status,ms:Date.now()-start}},
+      const timing = {status,ms:Date.now()-start};
+      const log = effect ? {effects:{[p.target.effect]:effect.name,...timing}} : {voices:{...voices,...timing}};
+      provider.onListen({phase:"listen",turn:saved.state.history.length,...log},
         {session:owner,revision:row.revision});
     } catch { console.warn("Could not record private playback observation."); }
   }

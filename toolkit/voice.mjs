@@ -12,7 +12,7 @@ function localSpeech(dir,apiKey,design) {
 
 // One provider per host, shared across all sessions and revisions.
 export function openSpeech(dir,design=false) {
-  const apiKey = key(dir,"ELEVENLABS_API_KEY");
+  const apiKey = key(dir);
   if (!apiKey) throw Error("Set ELEVENLABS_API_KEY in the server environment or the adventure's private .env to enable speech.");
   console.error("Speech enabled. ElevenLabs receives spoken text and acting cues. Limit 10,000 input characters and 100 requests per run.");
   return localSpeech(dir,apiKey,design);

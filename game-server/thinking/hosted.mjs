@@ -4,6 +4,7 @@ import { gameMaster } from "./game-master.mjs";
 import { playtestPictures } from "./playtest.mjs";
 import { choices } from "./model-choices.mjs";
 import { savedPerformance, speechResponse, playtestVoices } from "./voice.mjs";
+import { savedEffects,effectNotes } from "./effects.mjs";
 import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
 
 const cookie = "__Host-thinking";
@@ -102,12 +103,13 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       const value = {
         revision: randomUUID(),
         game: {id:story.id, hash:story.hash, playerName, state,
+          ...savedEffects(row.game,command,state),
           ...savedPerformance(row.game,command,state,!!provider.speech)},
         // Undo must not undo a receipt. Older retries still fail the revision check.
         receipts: [...row.receipts.slice(-127), {id:p.id, hash}],
       };
       if (provider.onPlaytest) accepted = {session:owner, story:story.id, storyHash:story.hash, model:command.model,
-        revision:value.revision, audio:playtestVoices(story,value.game,!!provider.speech)};
+        revision:value.revision, audio:{...playtestVoices(story,value.game,!!provider.speech),...effectNotes(value.game)}};
       return {value, result:view(value)};
     }
 
@@ -173,7 +175,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       if (request.method !== "POST") return json({error:"invalid"}, 405, {Allow:"GET, POST"});
       if (!token) return json({error:"expired"}, 409);
       const p = await payload(request);
-      if (!url.search && p?.action==="speak" && (provider.speech || stories.some(s=>s.recordings?.size))) {
+      if (!url.search && p?.action==="speak" && (provider.speech || stories.some(s=>s.recordings?.size || s.effects))) {
         const owner = key(token);
         const row = await store.update(owner,value=>unchanged(value,value));
         return speechResponse(provider,stories,owner,row,p);

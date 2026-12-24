@@ -6,6 +6,7 @@ import { validEnvelope, validScene } from "../../engine/thinking/session.mjs";
 import { applyBatch } from "../../engine/thinking/notebook-edits.mjs";
 import { playtestInstructions, readPlaytest } from "./playtest.mjs";
 import { voiceInstructions } from "./voice.mjs";
+import { effectInstructions } from "./effects.mjs";
 
 const instructions = readFileSync(new URL("./game-master.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trim();
 
@@ -31,15 +32,18 @@ function checkMarkers(scene,images) {
  * @param {(body: string, signal: AbortSignal) => Promise<Response>} send
  * @param {{images?: object[], playerName?: string, effort?: string, fast?: boolean, localAssistant?: boolean,
  *   observeBatch?: (batch: object) => void, proposal?: (value: object) => void, playtest?: (notes: object|null) => void,
- *   performance?: (directions: unknown) => void}} [options]
+ *   performance?: (directions: unknown,sounds?:unknown) => void}} [options]
  */
 export function gameMaster(module, model, send, {images, playerName, effort = "low", fast = false, localAssistant = false, observeBatch = () => {}, proposal: record, playtest, performance} = {}) {
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   // Only the instructions and complete story are shared across plays.
+  const effects = performance?.effects;
+  const live = performance && performance.live!==false;
   const prefix = [
-    {role: "developer", content: (images ? illustratedInstructions : instructions) + (playtest ? playtestInstructions : "") + (performance ? voiceInstructions : "")},
+    {role: "developer", content: (images ? illustratedInstructions : instructions) + (playtest ? playtestInstructions : "") +
+      (live ? voiceInstructions : "") + (effects ? effectInstructions : "")},
     {role: "user", content: [
-      {type: "input_text", text: JSON.stringify({module,images}), prompt_cache_breakpoint: {mode: "explicit"}},
+      {type: "input_text", text: JSON.stringify({module,images,effects}), prompt_cache_breakpoint: {mode: "explicit"}},
     ]},
   ];
   const cacheKey = "thinking-" + createHash("sha256").update(JSON.stringify(prefix)).digest("hex").slice(0, 32);
@@ -47,7 +51,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
   return async ({ phase, opening, memory, scene = null, recent, text, puzzlesSolved = [] }) => {
     const starting = phase === "start";
     const progress = images ? {puzzlesSolved} : {};
-    const frame = {phase, playerName, notebook: memory, scene, ...progress, recent,cast:performance?.cast,
+    const frame = {phase, playerName, notebook: memory, scene, ...progress, recent,cast:performance?.cast,ambience:performance?.ambience,
       ...(!starting && {opening, command: text})};
     const input = [...prefix, {role: "user", content: JSON.stringify(frame)}];
     for (let round = 0; round < 2; round++) {
@@ -69,6 +73,8 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
       // Strip private observations before validation, including any repair prompt.
       const notes = playtest ? readPlaytest(proposal?.playtest) : null;
       const directions = proposal?.performance;
+      const sounds = proposal?.sounds;
+      if (effects && proposal && typeof proposal === "object") delete proposal.sounds;
       if (performance && proposal && typeof proposal === "object") delete proposal.performance;
       if (playtest && proposal && typeof proposal === "object") delete proposal.playtest;
       // A bad or missing scene can be corrected just like a rejected notebook edit.
@@ -91,7 +97,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
         change = {error:"Use handout null or an exact handout filename for evidence just revealed. newlySolved must be [] or up to four brief, nonblank single lines of at most 80 characters."};
       } else change = applyBatch(memory, edits);
       if (!change.error) {
-        performance?.(directions);
+        performance?.(directions,sounds);
         playtest?.(notes);
         observeBatch({operations: edits.map(e => Object.keys(e).find(k => k !== "replace")),
           patterns: edits.filter(e => e.pattern)});
