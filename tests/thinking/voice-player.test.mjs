@@ -91,16 +91,47 @@ test('only relevant autoplay choices appear for partial recording packs', () => 
     {...start,game:{...start.game, recordings:{live:false,images:[],replies:[]}}}, both), []);
 });
 
-test('choosing recorded autoplay never opts the player into live spending', t => {
+function fakeControls(t) {
   class Element extends EventTarget {
+    constructor(name = 'div') { super(); this.nodeName = name.toUpperCase(); }
     children = [];
-    append(...nodes) { this.children.push(...nodes); }
+    get childNodes() { return this.children; }
+    get textContent() { return this.children.map(node => node.textContent).join(''); }
+    set textContent(value) { this.replaceChildren(value); }
+    append(...nodes) {
+      this.children.push(...nodes.map(node => typeof node === 'string' ? {textContent:node} : node));
+    }
+    replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+    isConnected = true;
+    dataset = {};
+    classes = new Set();
+    classList = {
+      add:name => this.classes.add(name), remove:name => this.classes.delete(name),
+      contains:name => this.classes.has(name), toggle:(name, on) => on ? this.classes.add(name) : this.classes.delete(name),
+    };
+    getBoundingClientRect() {
+      const top = this === stream ? 0 : (this.offset ?? 0) - stream.scrollTop;
+      return {top, bottom:top + 20, height:20};
+    }
     setAttribute(name, value) { this[name] = value; }
+    click() { this.dispatchEvent(new Event('click')); }
     remove() {}
   }
+  const body = new Element();
+  const stream = Object.assign(new Element(), {scrollTop:0, clientTop:0, clientHeight:80});
+  const follow = Object.assign(new Element('button'), {hidden:true});
+  const opening = new Element('p'), reply = new Element('p'), buttons = new Element();
+  opening.textContent = 'The water stirs. The wind drops. The boat returns.';
+  const thread = new Element('strong');
+  thread.textContent = 'blue thread';
+  reply.append('Collect the ', thread, '.\nWait for the bell. A curtain falls quietly.');
   const values = new Map();
   for (const [name, value] of Object.entries({
-    document:{createElement:() => new Element(), querySelectorAll:() => []},
+    document:{
+      body, createElement:name => new Element(name),
+      querySelector:name => ({'#story-stream':stream, '#follow-narration':follow})[name],
+      querySelectorAll:name => name === '.voice-play' ? buttons.children : [opening, reply],
+    },
     window:new EventTarget(),
     matchMedia:() => Object.assign(new EventTarget(), {matches:true}),
     localStorage:{getItem:key => values.get(key), setItem:(key, value) => values.set(key, value)},
@@ -114,6 +145,12 @@ test('choosing recorded autoplay never opts the player into live spending', t =>
   }
   const layout = new Element();
   const controls = voiceControls(null, layout);
+  return {controls, layout, body, stream, follow, opening, reply, buttons};
+}
+
+test('choosing recorded autoplay never opts the player into live spending', t => {
+  const {controls, layout} = fakeControls(t);
+  assert.equal(controls.panel, layout.children[0]);
   const free = {...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}};
   controls.view(free);
   const [replies, pictures, label] = layout.children[0].children;
@@ -158,6 +195,13 @@ test('a manual choice interrupts the current clip and skips the rest of its queu
 function fakePlayer(t, {stream = false, blocked = false} = {}) {
   const clips = [], requests = [], events = [];
   class FakeAudio extends EventTarget {
+    duration = Infinity;
+    currentTime = 0;
+    advance(time, duration = this.duration) {
+      this.currentTime = time;
+      this.duration = duration;
+      this.dispatchEvent(new Event('timeupdate'));
+    }
     constructor() { super(); clips.push(this); }
     async play() {
       if (blocked) {
@@ -195,6 +239,135 @@ function fakePlayer(t, {stream = false, blocked = false} = {}) {
     return new Response(body, {headers:{'Content-Type':'audio/mpeg'}});
   });
   return {input, clips, requests, events};
+}
+
+async function listening(t, target, mobile = true) {
+  const view = fakeControls(t);
+  const player = fakePlayer(t, {stream:true});
+  const {controls, buttons, body} = view;
+  if (mobile) body.classList.add('mobile-game');
+  controls.view(move);
+  controls.attach(buttons, target, 'reading');
+  const button = buttons.children[0];
+  button.click();
+  player.input.close();
+  await tick();
+  return {...view, button, audio:player.clips[0], requests:player.requests};
+}
+
+const highlighted = line => line.children.find(node => node.classList?.contains('narrating'));
+
+test('mobile narration follows the clock, yields to scrolling and resumes at the current phrase', async t => {
+  const {audio, button, reply, opening, stream, follow, requests} = await listening(t, {reply:1});
+  assert.equal(button.title, 'Stop reading');
+  assert.equal(highlighted(opening), undefined);
+  assert.equal(reply.textContent, 'Collect the blue thread.\nWait for the bell. A curtain falls quietly.');
+  const [first, second, last] = reply.children.filter(node => node.nodeName === 'SPAN');
+  assert.equal(highlighted(reply), first);
+  assert.equal(first.children.find(node => node.nodeName === 'STRONG').textContent, 'blue thread');
+  second.offset = 120;
+  last.offset = 240;
+  audio.advance(2); // No duration yet. About five words into the reading.
+  assert.equal(highlighted(reply), second);
+  assert.equal(stream.scrollTop, 100);
+  stream.dispatchEvent(new Event('scroll'));
+  assert.ok(follow.hidden);
+  stream.scrollTop = 10;
+  stream.dispatchEvent(new Event('scroll'));
+  assert.ok(!follow.hidden);
+  audio.advance(3, 4);
+  assert.equal(highlighted(reply), last);
+  assert.equal(stream.scrollTop, 10);
+  follow.click();
+  assert.equal(stream.scrollTop, 220);
+  assert.ok(follow.hidden);
+  assert.equal(requests.length, 1);
+  audio.dispatchEvent(new Event('ended'));
+  await tick();
+  assert.equal(button.title, 'Play reading');
+  assert.equal(highlighted(reply), undefined);
+  assert.equal(reply.children[1].nodeName, 'STRONG');
+  stream.scrollTop = 0;
+  stream.dispatchEvent(new Event('scroll'));
+  audio.advance(3.5);
+  assert.ok(follow.hidden);
+  assert.equal(stream.scrollTop, 0);
+});
+
+test('a late stream duration never sends the highlight or scroll position backward', async t => {
+  const {audio, reply, stream, button} = await listening(t, {reply:1});
+  const [, second, last] = reply.children.filter(node => node.nodeName === 'SPAN');
+  second.offset = 120;
+  last.offset = 240;
+  audio.advance(3.5);
+  assert.equal(highlighted(reply), last);
+  assert.equal(stream.scrollTop, 220);
+  audio.advance(3.6, 9);
+  assert.equal(highlighted(reply), last);
+  assert.equal(stream.scrollTop, 220);
+  button.click();
+  await tick();
+});
+
+test('the remaining reading time is shared among the words still to come', async t => {
+  const {audio, reply, button} = await listening(t, {reply:1});
+  audio.advance(2); // Five words read, seven left.
+  audio.advance(2.1, 9);
+  assert.equal(highlighted(reply).textContent, 'Wait for the bell.');
+  audio.advance(5.2); // Seven remaining seconds at one word per second.
+  assert.equal(highlighted(reply).textContent, 'A curtain falls quietly.');
+  button.click();
+  await tick();
+});
+
+test('when the keyboard leaves room for one line, a wrapped phrase follows the spoken line', async t => {
+  const {audio, opening, stream, button} = await listening(t, {reply:0});
+  stream.clientHeight = 20;
+  const phrase = highlighted(opening);
+  phrase.getBoundingClientRect = () => ({top:0, height:60, bottom:60});
+  phrase.getClientRects = () => [0, 20, 40].map(top => ({
+    top:top - stream.scrollTop, bottom:top + 20 - stream.scrollTop, height:20,
+  }));
+  audio.advance(2.5, 9);
+  assert.equal(highlighted(opening), phrase);
+  assert.equal(stream.scrollTop, 40);
+  button.click();
+  await tick();
+});
+
+for (const reason of ['stop', 'error', 'new turn', 'disabling autoplay']) {
+  test('the opening releases scrolling and highlighting on ' + reason, async t => {
+    const {audio, button, opening, stream, follow, controls} = await listening(t, {reply:0});
+    audio.advance(9, 10);
+    assert.equal(highlighted(opening).textContent, 'The boat returns.');
+    stream.scrollTop = 50;
+    stream.dispatchEvent(new Event('scroll'));
+    assert.ok(!follow.hidden);
+    if (reason === 'stop') button.click();
+    else if (reason === 'error') audio.dispatchEvent(new Event('error'));
+    else if (reason === 'new turn') controls.view(start);
+    else controls.panel.children[0].dispatchEvent(new Event('change'));
+    await tick();
+    assert.ok(follow.hidden);
+    assert.equal(highlighted(opening), undefined);
+    assert.equal(stream.scrollTop, 50);
+  });
+}
+
+for (const [label, target, mobile] of [['desktop', {reply:1}, false], ['handout', {image:'map.webp'}, true]]) {
+  test(label + ' audio leaves the transcript alone', async t => {
+    const {audio, button, opening, reply, stream, follow} = await listening(t, target, mobile);
+    assert.equal(button.title, 'Stop reading');
+    stream.scrollTop = 50;
+    stream.dispatchEvent(new Event('scroll'));
+    audio.advance(7, 10);
+    assert.ok(follow.hidden);
+    assert.equal(highlighted(opening), undefined);
+    assert.equal(highlighted(reply), undefined);
+    assert.equal(stream.scrollTop, 50);
+    button.click();
+    await tick();
+  });
 }
 
 test('fetch sends only the revision and target and feeds MP3 chunks before the response closes', async t => {
