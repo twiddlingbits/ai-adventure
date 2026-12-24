@@ -30,10 +30,10 @@ export function playtestState({theme, scene, history}, objectiveChanged) {
 }
 
 // Use only the current public view. No prose, hidden pictures or old handouts.
-export function playtestPictures(game) {
+export function playtestImages(game) {
   if (!game.theme) return {};
   const {scene,reverse,history} = game;
-  return {pictures:{
+  return {images:{
     scene:scene.image, reverse:reverse?.image ?? null,
     nearby:scene.visibleObjects.map(item=>item.image),
     inventory:scene.inventory.map(item=>item.image),

@@ -8,8 +8,8 @@ function objectImages(scene) {
 }
 
 // The arrival is part of the GM's reply. Only items and handouts have
-// separate readings, even if an older pack includes location pictures.
-function pictures(game) {
+// separate readings.
+function visibleImages(game) {
   return new Set([...objectImages(game.scene), ...game.history.map(turn => turn.handout).filter(Boolean)]);
 }
 
@@ -17,7 +17,7 @@ export function speechOptions(game) {
   const enabled = game?.voice === true;
   const recordings = game?.recordings;
   const live = enabled && (!recordings || recordings.live === true);
-  const images = enabled ? pictures(game) : new Set();
+  const images = enabled ? visibleImages(game) : new Set();
   function canPlay(target) {
     if (!target || !enabled) return false;
     const {reply, image, section, index} = target;
@@ -30,11 +30,11 @@ export function speechOptions(game) {
   return {
     live, canPlay,
     replies: live || (enabled && recordings.replies.some(reply => canPlay({reply}))),
-    pictures: live ? !!game.theme : enabled && recordings.images.some(image => images.has(image)),
+    images: live ? !!game.theme : enabled && recordings.images.some(image => images.has(image)),
   };
 }
 
-export function automaticSpeech(action, previous, current, {replies, pictures:describe}) {
+export function automaticSpeech(action, previous, current, {replies, images:describe}) {
   const {game, revision} = current;
   if (!game?.voice || !['start', 'move'].includes(action) || previous?.revision === revision) return [];
   const {canPlay} = speechOptions(game);
@@ -42,7 +42,7 @@ export function automaticSpeech(action, previous, current, {replies, pictures:de
   const targets = read ? [{reply:game.history.length}] : [];
   if (!describe) return targets;
 
-  const seen = action !== 'start' && previous?.game ? pictures(previous.game) : new Set();
+  const seen = action !== 'start' && previous?.game ? visibleImages(previous.game) : new Set();
   if (read) for (const file of game.spokenWithReply ?? []) seen.add(file);
   for (const image of [game.history.at(-1)?.handout, ...objectImages(game.scene)]) {
     if (!image || seen.has(image) || !canPlay({image})) continue;
@@ -284,7 +284,7 @@ function preference(name, text) {
 export function voiceControls(form, layout) {
   const panel = el('div', 'voice-controls');
   const replies = preference('replies', 'Autoplay GM replies');
-  const images = preference('pictures', 'Autoplay new items and handouts');
+  const images = preference('images', 'Autoplay new items and handouts');
   const source = el('small');
   const status = el('span', 'voice-status');
   status.setAttribute('role', 'status');
@@ -350,12 +350,12 @@ export function voiceControls(form, layout) {
   }
   function view(state, locked) {
     options = speechOptions(state?.game);
-    const hasEffects = state?.game?.voice === true && !!state.game.effects;
+    const hasEffects = !!state?.game?.effects;
     if (hasEffects) effects ??= effectControls(panel, preference('effects', 'Sound effects'));
     effects?.view(hasEffects ? state : null);
-    panel.hidden = !options.replies && !options.pictures && !hasEffects;
+    panel.hidden = !options.replies && !options.images && !hasEffects;
     replies.show(options.replies, options.live);
-    images.show(options.pictures, options.live);
+    images.show(options.images, options.live);
     source.textContent = options.live ? 'Live narration uses ElevenLabs credits' : 'Recorded audio';
     if (revision !== state?.revision || panel.hidden || locked) queue.stop();
     if (panel.hidden || revision !== state?.revision) viewerControls.remove();
@@ -364,7 +364,7 @@ export function voiceControls(form, layout) {
   function autoplay(action, previous, current) {
     effects?.autoplay(action, previous, current);
     const targets = automaticSpeech(action, previous, current, {
-      replies:replies.enabled(), pictures:images.enabled(),
+      replies:replies.enabled(), images:images.enabled(),
     });
     if (targets.length) void queue.start(current.revision, targets);
   }

@@ -55,7 +55,7 @@ const designLimit = 2;
 export function castBrief(story,previous,casting) {
   const roles = [...rolesOf(previous?.frames ?? []).values()];
   return {
-    narrator:narrator(story),voices:story.cast?.voices.map(({name,description})=>({name,description})) ?? [],
+    narrator:narrator(story),
     characters:roles.map(({name,voice,description})=>({name,voice,description})),
     library:!!casting?.find,designs:casting?.design ? designLimit-(previous?.slots ?? 0) : 0,
   };

@@ -20,10 +20,10 @@ const scene = {location:"Dock",description:"It's cold.",exits:[],objective:"Cros
 const opening = {
   reply:"A bell rings. Wait! The rope is wet.",edits:[],outcome:"playing",scene,handout:null,newlySolved:[],
   performance:{reply:[{voice:"Maisie",cue:"curious"},{from:"Wait!",speaker:"Keeper",voice:"Eldrin",cue:"whispers"}],
-    pictures:[{file:"rope.webp",quote:"The rope is wet.",cue:"softly"},{file:"dock.webp",quote:secret,cue:secret}]}
+    images:[{file:"rope.webp",quote:"The rope is wet.",cue:"softly"},{file:"dock.webp",quote:secret,cue:secret}]}
 };
 const move = {reply:"It reads [six].",edits:[{write:secret}],outcome:"playing",scene:null,handout:"card.webp",newlySolved:[],
-  performance:{reply:[{voice:secret,cue:secret},null],pictures:[{file:"rope.webp",cue:"shouts"},{file:"card.webp",quote:"It reads"}]}};
+  performance:{reply:[{voice:secret,cue:secret},null],images:[{file:"rope.webp",cue:"shouts"},{file:"card.webp",quote:"It reads"}]}};
 const sound = (revision,target) => ({action:"speak",revision,target});
 const jsonReply = value => Response.json({status:"completed",output:[
   {type:"message",role:"assistant",content:[{type:"output_text",text:JSON.stringify(value)}]}]});
@@ -213,7 +213,8 @@ const cast = {narrator:"Guide",voices:[
 ],readings:[{image:"rope.webp",cue:"warmly"},{text:opening.reply,voice:"Dragon",cue:"serious"}]};
 function castProject(t) {
   const dir=project(t);
-  writeFileSync(join(dir,"cast.json"),JSON.stringify(cast));
+  mkdirSync(join(dir,"voices"));
+  writeFileSync(join(dir,"voices","voices.json"),JSON.stringify(cast));
   return dir;
 }
 const records = path=>readFileSync(join(path,readdirSync(path).find(f=>f.endsWith(".jsonl"))),"utf8")
@@ -223,7 +224,7 @@ const quiet = {issues:[],entertainment:[],challenge:[]};
 
 test("narrator surrounds a character and private listens join the same picture history without altering Undo",async t=>{
   const dir=castProject(t);
-  writeFileSync(join(dir,"cast.json"),JSON.stringify({...cast,readings:[]}));
+  writeFileSync(join(dir,"voices","voices.json"),JSON.stringify({...cast,readings:[]}));
   const bindings={dock:{Guide:"privateGuide",Dragon:"privateDragon"}};
   const calls=[];
   const speech={casting:createCasting({bindings}),...createSpeech({apiKey:secret,directory:join(dir,"cache"),fetch:async (url,request)=>{
@@ -237,7 +238,8 @@ test("narrator surrounds a character and private listens join the same picture h
     const current=JSON.parse(request.input.at(-1).content);
     assert.equal(current.cast.narrator,"Guide");
     assert.ok(!body.includes("privateDragon"));
-    assert.equal(current.cast.voices[1].description,cast.voices[1].description);
+    assert.equal(current.cast.voices,undefined);
+    assert.deepEqual(JSON.parse(request.input[1].content[0].text).voices,cast.voices.map(({name,description})=>({name,description})));
     if (count++) {
       assert.equal(current.cast.characters[0].name,"Dragon");
       return jsonReply({...move,playtest:quiet,performance:{reply:[{voice:"Callum",cue:"sad"}]}});
@@ -258,7 +260,7 @@ test("narrator surrounds a character and private listens join the same picture h
   const rows=records(server.playtestDirectory);
   assert.deepEqual(rows.map(row=>[row.phase,row.parent]),[["start",null],["listen",1],["listen",1],["move",1],["listen",4],["undo",4]]);
   assert.equal(rows.at(-1).restored,1);
-  assert.equal(rows[0].pictures.scene,"dock.webp");
+  assert.equal(rows[0].images.scene,"dock.webp");
   assert.equal(rows[0].voices.narrator,"Guide");
   assert.deepEqual(rows[0].voices.reply.map(p=>p.speaker),["narrator","Dragon","narrator"]);
   assert.equal(rows[1].voices.source,"live");
@@ -321,38 +323,46 @@ test("portable narration works without a speech key, follows discoveries and rej
 
 test("author searches, auditions and selects one private voice, then syncs the full paged workspace",async t=>{
   const dir=castProject(t);
+  const prompt="A cavernous growl with a slow, measured delivery.";
   const calls=[];
   const api={
     search:async ({page,shared})=>page ? {voices:[{id:"voice2",name:"two",description:"smoky rasp"}]} :
       {voices:[{id:"voice1",name:"one",description:"singsong"}],nextPage:"cursor"},
     design:async ({description,text,confirm})=>{
       assert.equal(confirm,true);
-      assert.equal(description,cast.voices[1].description);
+      assert.equal(description,prompt);
       assert.ok(text.length>=100);
       calls.push("design");
       return {model:"test",seed:1,previews:[1,2,3].map(i=>({id:"voice"+i,audio:Buffer.from("ID3:sample"+i)}))};
     },
-    save:async ({id,confirm})=>{ assert.equal(confirm,true); calls.push(id); return {id:"privateDragonId"}; },
+    save:async ({id,confirm,description})=>{
+      assert.equal(description,prompt);
+      assert.equal(confirm,true);
+      calls.push(id);
+      return {id:"privateDragonId"};
+    },
   };
   const role="Dragon";
   const invoke=options=>voiceCommand(dir,options,api);
-  await invoke({role,audition:true});
-  await assert.rejects(invoke({role,select:"1"}));
+  for (const text of [undefined,"too short","x".repeat(1001),"A rich low voice.\nAnother line."])
+    await assert.rejects(invoke({name:role,audition:true,text,generate:true}),/--text/);
+  await invoke({name:role,audition:true,text:prompt});
+  await assert.rejects(invoke({name:role,select:"1"}));
   assert.deepEqual(calls,[]);
   assert.equal((await invoke({search:"low"})).nextPage,"cursor");
   assert.equal((await invoke({sync:true})).available,2);
-  const {files}=await invoke({role,audition:true,generate:true});
+  const {files}=await invoke({name:role,audition:true,text:prompt,generate:true});
   assert.equal(files.length,3);
   assert.equal(readFileSync(files[1],"utf8"),"ID3:sample2");
-  for(let i=0;i<2;i++) await invoke({role,select:"2",save:true});
+  for(let i=0;i<2;i++) await invoke({name:role,select:"2",save:true});
   assert.deepEqual(calls,["design","voice2"]);
   const story=readThinkingFolder(dir);
   const casting=localCasting(dir);
   assert.equal(casting.resolve(story,role),"privateDragonId");
   assert.equal(casting.find("rasp"),"voice2");
-  assert.doesNotMatch([...prepare(dir).files.values()].join(""),/privateDragonId|ID3:sample/);
-  await assert.rejects(invoke({role,bind:"voice3",owner:"account"}));
-  await invoke({role,bind:"voice3"});
+  assert.doesNotMatch([...prepare(dir).files.values()].join(""),/privateDragonId|ID3:sample|cavernous growl/);
+  await assert.rejects(invoke({name:role,bind:"voice3",owner:"account"}));
+  await invoke({name:role,bind:"voice3"});
   assert.equal(localCasting(dir).resolve(story,role),"voice3");
 });
 
@@ -401,7 +411,7 @@ test("new characters search the library or request bounded, deduplicated Voice D
 
 test("cast validation rejects undeclared IDs, hidden or ambiguous scripts and malformed audio",async t=>{
   const dir=castProject(t);
-  const file=join(dir,"cast.json");
+  const file=join(dir,"voices","voices.json");
   for(const value of [{...cast,apiKey:secret},{...cast,voices:[...cast.voices,cast.voices[0]]},
     {...cast,readings:[{image:"dock.webp"}]},{...cast,readings:[{text:"a",image:"rope.webp"}]},
     {...cast,narrator:"other"},{...cast,readings:[{text:"foo",cue:"injection"}]}]) {

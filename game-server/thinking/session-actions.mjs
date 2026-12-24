@@ -80,12 +80,13 @@ export function browserActions(stories, provider) {
   function play(p, command, audit) {
     const {state,story,model,fast,playerName} = command;
     if (p.action === "undo") return undo(state);
-    const capture = provider.speech || story.effects ? (directions,sounds) => {
+    const capture = provider.speech || story.effects ? (directions,effects) => {
       if (provider.speech) command.performance = directions;
-      if (story.effects) command.sounds = sounds;
+      if (story.effects) command.effects = effects;
     } : undefined;
     if (capture) {
       capture.live = !!provider.speech;
+      if (provider.speech) capture.voices = story.cast?.voices.map(({name,description})=>({name,description})) ?? [];
       capture.effects = story.effects?.list;
       capture.ambience = command.ambience;
       capture.cast = command.cast;

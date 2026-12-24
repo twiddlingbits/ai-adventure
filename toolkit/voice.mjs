@@ -2,7 +2,8 @@ import { join } from "node:path";
 import { lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { createSpeech } from "../game-server/providers/elevenlabs.mjs";
 import { readThinkingFolder } from "../game-server/thinking/folder.mjs";
-import { checkClip, readingList } from "../game-server/thinking/cast.mjs";
+import { checkClip } from "../game-server/thinking/media.mjs";
+import { readingList } from "../game-server/thinking/cast.mjs";
 import { preparedReading } from "../game-server/thinking/voice.mjs";
 import { key, localCasting, voiceHome } from "./casting.mjs";
 
@@ -24,7 +25,7 @@ export async function prepareVoice(dir,{image,generate,export:publish,line},spee
   if (line!==undefined && (!/^[1-9][0-9]*$/.test(line) || image!==undefined)) throw Error("Choose one --line number or --image.");
   const selected = image!==undefined ? rows.filter(row=>row.image===image) :
     line!==undefined ? rows.filter(r=>!r.image).slice(Number(line)-1,Number(line)) : rows;
-  if (!selected.length) throw Error("Select an object, handout or numbered reply reading from cast.json.");
+  if (!selected.length) throw Error("Select an object, handout or numbered reply reading from voices/voices.json.");
   const provider = speech ?? (generate ? openSpeech(dir) : localSpeech(dir));
   const batch = selected.filter(row=>!story.recordings?.has(row.image ? "image:"+row.image : "reply:"+row.text))
     .map(row=>({row,args:preparedReading(story,row,provider.casting)}));

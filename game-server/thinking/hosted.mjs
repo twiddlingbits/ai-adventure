@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { openAITransport } from "../providers/openai.ts";
 import { gameMaster } from "./game-master.mjs";
-import { playtestPictures, playtestState } from "./playtest.mjs";
+import { playtestImages, playtestState } from "./playtest.mjs";
 import { choices } from "./model-choices.mjs";
 import { savedPerformance, speechResponse, playtestVoices } from "./voice.mjs";
 import { savedEffects,effectNotes } from "./effects.mjs";
@@ -122,7 +122,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
           const {game} = result;
           await provider.onPlaytest({phase:p.action, turn:game.history.length, outcome:game.outcome,
             state:playtestState(game,accepted.objectiveChanged),
-            ...playtestPictures(game), ...accepted.audio,playtest:notes}, accepted);
+            ...playtestImages(game), ...accepted.audio,playtest:notes}, accepted);
         } catch {
           console.warn("Could not record private playtest notes. Your move was saved.");
         }

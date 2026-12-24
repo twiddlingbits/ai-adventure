@@ -141,6 +141,12 @@ An opaque cookie identifies a browser. A random revision identifies the current 
 
 The local store commits each new state and its diagnostic event together. The reviewer reads a separate private copy. A failed copy cannot roll back a committed action. No private story or diagnostic data enters the Classic package. The [comparison runner](../../scripts/shared/compare-modes.mjs) uses the same player commands on the two separate paths. It never supplies the expected outcomes to the Game Master.
 
+## Thinking media
+
+Authoring files, private briefings and playtest reports use [the same collection names](../../authoring/thinking/README.md#images-voices-and-sound-effects). The stable prefix supplies arrays of choices as `images`, `voices` and `effects`. Only live narration requests need voice choices. The changing frame includes `cast` with the narrator, character assignments and host capabilities, and `ambience` with the current loop. A private selection description never grants game permissions.
+
+The response uses the existing scene and handout fields for images, `performance.reply` and `performance.images` for acting directions, and `effects.ambience` and `effects.event` for sound effects. Public state exposes authorized image references, narration availability and opaque effect availability. An effects-only game advertises no speech. Build from the validated data and listed files, never from unchecked JSON text. See [the media decision](../decisions/060-thinking-media.md).
+
 ## Optional speech
 
 Local previews, embedded apps and hosts can enable [spoken performances](../decisions/058-spoken-thinking.md). A [cast](../decisions/059-thinking-cast.md) gives the GM a narrator, optional character voices and descriptions. The current turn supplies private casting context outside the shared prompt prefix. The GM includes acting directions in its ordinary reply. The server saves recognized directions privately alongside the accepted turn. Undo restores the earlier performance history. Design reservations stay spent.
@@ -151,7 +157,7 @@ The [local playtest history](../../toolkit/playtest-history.mjs) appends voice c
 
 ## Optional sound effects
 
-The [effects loader](../../game-server/thinking/effects.mjs) binds approved MP3s and descriptions to the story hash. The GM sees the list and the current ambience alongside its usual request. Its optional `sounds` choice is presentation data. The server saves one frame per accepted turn, restores ambience on Undo and discards the event. An omitted loop continues in the same location. Changing location requires a new selection and an ending clears the loop.
+The [effects loader](../../game-server/thinking/effects.mjs) binds approved MP3s and descriptions to the story hash. The GM sees the list and the current ambience alongside its usual request. Its optional `effects` choice is presentation data. The server saves one frame per accepted turn, restores ambience on Undo and discards the event. An omitted loop continues in the same location. Changing location requires a new selection and an ending clears the loop.
 
 The browser sees an opaque loop identifier and event availability. The same session and revision checks as speech protect requests for the current ambience or event. A request cannot name an arbitrary file. The [player](../../player/thinking/effects.mjs) starts silent, plays an event once on a new turn and lowers effects during speech. Only the [authoring command](../../toolkit/effects.mjs) can request new effects from a provider. See [the author guide](../../authoring/thinking/EFFECTS.md) and [playtest checks](../../authoring/PLAYTEST.md#check-sound-effects).
 

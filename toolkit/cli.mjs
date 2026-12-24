@@ -18,12 +18,12 @@ const help = `AI Adventure
   ai-adventure build [folder] [--out <output-root>]
   ai-adventure play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
   ai-adventure prepare-voice [folder] [--image file.webp | --line 1] [--generate] [--export]
-  ai-adventure prepare-effect [folder] --name <name> --text <description> --duration <seconds> [--loop] [--generate]
+  ai-adventure prepare-effect [folder] --file <file.mp3> --kind <ambience|event> --text <prompt> --duration <seconds> [--generate]
   ai-adventure voices [folder] --search <words> [--shared] [--page <token>]
   ai-adventure voices [folder] --sync
-  ai-adventure voices [folder] --role <name> --bind <id> [--owner <id> --add]
-  ai-adventure voices [folder] --role <name> --audition [--sample <text>] [--seed <number>] [--generate]
-  ai-adventure voices [folder] --role <name> --select <1|2|3> --save
+  ai-adventure voices [folder] --name <name> --bind <id> [--owner <id> --add]
+  ai-adventure voices [folder] --name <name> --audition --text <prompt> [--sample <text>] [--seed <number>] [--generate]
+  ai-adventure voices [folder] --name <name> --select <1|2|3> --save
   ai-adventure gm next [--wait]       Run in the adventure folder
   ai-adventure gm reply [file]        Or pipe a JSON answer on stdin
 
@@ -107,10 +107,10 @@ async function main([command, ...args]) {
   const engines = { classic:boolean, thinking:boolean };
   const flags = { create:engines, guide:engines, check:{}, test:{}, build:{out:string},
     "describe-images":{apply:boolean},
-    voices:{search:string,shared:boolean,page:string,sync:boolean,role:string,bind:string,owner:string,add:boolean,
-      audition:boolean,sample:string,seed:string,generate:boolean,select:string,save:boolean},
+    voices:{search:string,shared:boolean,page:string,sync:boolean,name:string,bind:string,owner:string,add:boolean,
+      audition:boolean,text:string,sample:string,seed:string,generate:boolean,select:string,save:boolean},
     "prepare-voice":{generate:boolean, image:string, line:string,export:boolean},
-    "prepare-effect":{name:string,text:string,duration:string,loop:boolean,generate:boolean},
+    "prepare-effect":{file:string,kind:string,text:string,duration:string,generate:boolean},
     play:{assistant:boolean, openai:boolean, playtest:boolean, voice:boolean, "allow-voice-design":boolean,port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
   const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:true });

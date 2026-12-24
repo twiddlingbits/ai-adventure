@@ -2,16 +2,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { lstatSync } from "node:fs";
 import { join } from "node:path";
 import { sourceFile } from "../shared/adventure-folder.mjs";
-import { checkClip } from "./cast.mjs";
+import { checkClip, mediaLine, mediaFile } from "./media.mjs";
 
 export const effectInstructions = `
 
 ## Sound effects
-The author offers sound effects in "effects". Choose them by name when they bring the module to life. A looping effect is ambience. A short event happens once. Optionally add "sounds" to the usual JSON, for example {"sounds":{"ambience":"wind","event":"clink"}}. Use only supplied names and sounds the player could hear now. Omitted ambience continues in the same location. Use null to stop it. Keep essential clues in the reply. Silence is fine.`;
+Choose sound effects from "effects" when they bring the module to life. Kind "ambience" loops. An "event" plays once. Optionally add "effects" to the usual response, for example {"effects":{"ambience":"wind.mp3","event":"clink.mp3"}}. Use exact filenames of the matching kind and only what the player could hear now. The current "ambience" continues in the same location if omitted. Use null to stop it. Keep essential clues in the reply. Silence is fine.`;
 
-
-export const validEffectName = name => typeof name==="string" && /^[a-z][a-z0-9-]{0,47}$/.test(name)
-  && !/^(con|prn|aux|nul|com\d|lpt\d)$/.test(name);
 const stat = path=>lstatSync(path,{throwIfNoEntry:false});
 
 // The author explicitly lists approved recordings. Unlisted experiments stay out.
@@ -23,27 +20,25 @@ export function withEffects(story,directory) {
   const manifest = stat(join(folder,"effects.json"));
   if (!manifest) return story;
   if (manifest.size>64*1024 || manifest.nlink!==1) throw Error("Invalid effects.json.");
-  const source = sourceFile(folder,"effects.json");
-  const list = JSON.parse(source);
-  if (!Array.isArray(list) || !list.length || list.length>32) throw Error("List 1 to 32 approved sounds in effects.json.");
-  const hash = createHash("sha256").update(story.hash).update(JSON.stringify(list));
+  const source = JSON.parse(sourceFile(folder,"effects.json"));
+  const list = source?.effects;
+  if (!Array.isArray(list) || Object.keys(source).length!==1 || !list.length || list.length>32)
+    throw Error("Use an object with an effects list of 1 to 32 entries in effects/effects.json.");
+  const hash = createHash("sha256").update(story.hash).update("effects\0").update(JSON.stringify(source));
   const clips = new Map();
   let total=0;
   for (const item of list) {
-    const {name,description,loop=false} = item ?? {};
-    if (!validEffectName(name) || clips.has(name) || typeof loop!=="boolean" ||
-        typeof description!=="string" || !description.trim() || !description.isWellFormed() ||
-        description.length>240 || /[\p{Cc}\p{Bidi_Control}]/u.test(description) ||
-        Object.keys(item).some(k=>!["name","description","loop"].includes(k)))
-      throw Error("Each effect needs a unique lowercase name, a short description and an optional boolean loop.");
-    const file = name+".mp3";
+    const {file,kind,description} = item ?? {};
+    if (!mediaFile(file,".mp3") || clips.has(file) ||
+        !["ambience","event"].includes(kind) || !mediaLine(description) || Object.keys(item).length!==3)
+      throw Error("Each sound effect needs a unique lowercase MP3 file, kind ambience or event, and a one-line description up to 320 characters.");
     const data = stat(join(folder,file));
     if (!data?.isFile() || data.nlink!==1 || data.size>1024*1024 || (total+=data.size)>16*1024*1024)
       throw Error("Check effects/"+file+". Use local MP3s up to 1 MiB each and 16 MiB total.");
     const bytes = sourceFile(folder,file);
-    checkClip(bytes);
+    checkClip(bytes,"sound effect");
     hash.update(file).update(bytes);
-    clips.set(name,{file,bytes,loop});
+    clips.set(file,{file,bytes,kind});
   }
   return {...story,hash:hash.digest("hex"),effects:{list,clips}};
 }
@@ -66,11 +61,11 @@ export function savedEffects(saved,command,state) {
     frames[turn]={ambience:frames[turn]?.ambience ?? null,event:null};
     return {soundtrack};
   }
-  const choice = command.sounds;
-  const event = collection.clips.get(choice?.event)?.loop===false ? choice.event : null;
+  const choice = command.effects;
+  const event = collection.clips.get(choice?.event)?.kind==="event" ? choice.event : null;
   const keep = command.state?.scene.location===state.scene.location && choice?.ambience===undefined;
   const ambience = state.outcome!=="playing" ? null : keep ? frames[turn-1]?.ambience ?? null :
-    collection.clips.get(choice?.ambience)?.loop===true ? choice.ambience : null;
+    collection.clips.get(choice?.ambience)?.kind==="ambience" ? choice.ambience : null;
   frames[turn]={ambience,event};
   return {soundtrack};
 }
@@ -95,8 +90,7 @@ export function effectNotes(saved) {
 
 export function effectClip(story,saved,target) {
   if (!target || Object.keys(target).length!==1 || !["ambience","event"].includes(target.effect)) return;
-  const name = current(saved)?.[target.effect];
-  const clip = name && story.effects?.clips.get(name);
-  if (!clip || clip.loop!==(target.effect==="ambience")) return;
-  return {name,bytes:clip.bytes};
+  const file = current(saved)?.[target.effect];
+  const clip = file && story.effects?.clips.get(file);
+  if (clip?.kind===target.effect) return clip;
 }

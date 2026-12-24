@@ -130,7 +130,7 @@ test("private state distinguishes two endings across Undo without copying player
   ]);
   assert.deepEqual(rows[1].state,{objectiveChanged:false,optionalObjectives:1,exits:0,inventory:1,
     nearby:2,puzzlesSolved:1,unpictured:{nearby:[2],inventory:[1]}});
-  assert.deepEqual(rows[1].pictures.nearby,["bell.webp",null]);
+  assert.deepEqual(rows[1].images.nearby,["bell.webp",null]);
   assert.deepEqual(rows[3].state,{objectiveChanged:true,optionalObjectives:0,exits:0,inventory:1,
     nearby:1,puzzlesSolved:1,unpictured:{nearby:[],inventory:[1]}});
   for (const row of [rows[2],rows[4]]) {

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";
 import { join } from "node:path";
 import { sourceFile } from "../shared/adventure-folder.mjs";
+import { mediaLine, checkClip } from "./media.mjs";
 
 export const presets = new Map([
   ["Darian","gOupLcAkjEnguROwi4oS"], ["Talia","OZ0L6eISlOejga3XjDFt"],
@@ -12,57 +13,55 @@ export const cues = new Set(["whispers","shouts","laughs","sighs","exhales","cle
   "curious","nervous","excited","sad","angry","mischievously","softly","warmly","sarcastic","crying","serious","thoughtful"]);
 export const roleName = name => typeof name==="string" && /^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(name)
   && !presets.has(name) && name!=="narrator" && !Object.hasOwn(Object.prototype,name);
-const line = (value,max) => typeof value==="string" && value.trim() && value.isWellFormed() &&
-  !/[\x00-\x1f]/.test(value) && value.length<=max;
 const fields = (value,allowed) => value && typeof value==="object" && !Array.isArray(value) &&
   Object.keys(value).every(k=>allowed.includes(k));
 const stat = path => lstatSync(path,{throwIfNoEntry:false});
 const digest = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 function validate(value,images) {
-  const {narrator="Darian",voices=[],readings=[]} = value ?? {};
+  const {narrator="Darian",voices,readings=[]} = value ?? {};
   if (!fields(value,["narrator","voices","readings"]) || !Array.isArray(voices) || voices.length>64 ||
-      !Array.isArray(readings) || readings.length>128) throw Error("Invalid cast.json. Use up to 64 voices and 128 readings.");
+      !Array.isArray(readings) || readings.length>128) throw Error("Invalid voices/voices.json. Use up to 64 voices and 128 readings.");
   const names = new Set(presets.keys());
   for (const role of voices) {
     if (!fields(role,["name","description","fallback"]) || !roleName(role.name) || names.has(role.name) ||
-        !line(role.description,320) || !presets.has(role.fallback))
-      throw Error("Each cast voice needs a unique name, a description and a preset fallback.");
+        !mediaLine(role.description) || !presets.has(role.fallback))
+      throw Error("Each cast voice needs a unique name, a one-line description up to 320 characters and a preset fallback.");
     names.add(role.name);
   }
-  if (!names.has(narrator)) throw Error("Choose an existing narrator in cast.json.");
+  if (!names.has(narrator)) throw Error("Choose an existing narrator in voices/voices.json.");
   const seen = new Set();
   for (const row of readings) {
     if (!fields(row,["image","text","voice","cue"]) ||
         (Object.hasOwn(row,"image") === Object.hasOwn(row,"text")) ||
-        (row.image!==undefined ? !images.includes(row.image) : !line(row.text,2000)) ||
+        (row.image!==undefined ? !images.includes(row.image) : !mediaLine(row.text,2000)) ||
         (row.voice!==undefined && !names.has(row.voice)) || (row.cue!==undefined && !cues.has(row.cue)))
       throw Error("A reading needs one object or handout image or exact public reply text, with an optional known voice and cue.");
     const key = row.image ? "image:"+row.image : "reply:"+row.text;
-    if (seen.has(key)) throw Error("Duplicate reading in cast.json.");
+    if (seen.has(key)) throw Error("Duplicate reading in voices/voices.json.");
     seen.add(key);
   }
   return {voices,narrator,readings};
 }
 
-export function checkClip(bytes) {
-  if (!bytes || bytes.length<4 || bytes.length>4*1024*1024 ||
-      (bytes.toString("ascii",0,3)!=="ID3" && !(bytes[0]===255 && (bytes[1]&0xe0)===0xe0)))
-    throw Error("Expected MP3 narration of at most 4 MiB.");
-}
-
 // Identify a performance by its portable inputs. Neither account IDs nor
 // private cache filenames belong in a published adventure.
 export function withCast(story,dir) {
-  const source = stat(join(dir,"cast.json"));
+  if (stat(join(dir,"cast.json"))) throw Error("Use voices/voices.json. Remove the obsolete root cast.json.");
+  const directory = join(dir,"voices");
+  const voices = stat(directory);
+  if (voices && !voices.isDirectory()) throw Error("Expected a local voices directory.");
+  const source = stat(join(directory,"voices.json"));
+  if (voices && !source) throw Error("Provide voices/voices.json for the adventure cast.");
   const folder = join(dir,"narration");
   const clips = stat(folder);
   if (!source && !clips) return story;
   if (clips && !clips.isDirectory()) throw Error("Expected a local narration directory.");
-  if (source?.size>512*1024) throw Error("cast.json is too large.");
+  if (source && (source.size>512*1024 || source.nlink!==1)) throw Error("Expected a local voices/voices.json of at most 512 KiB.");
   const images = (story.art?.images ?? []).filter(i=>i.kind!=="location").map(i=>i.file);
-  const cast = validate(source ? JSON.parse(sourceFile(dir,"cast.json")) : {},images);
-  const hash = createHash("sha256").update(story.hash).update(JSON.stringify(cast));
+  const manifest = source ? JSON.parse(sourceFile(directory,"voices.json")) : undefined;
+  const cast = validate(source ? manifest : {voices:[]},images);
+  const hash = createHash("sha256").update(story.hash).update("voices\0").update(JSON.stringify(cast));
   let total = 0;
   const recordings = new Map();
   for (const row of readingList({...story,cast})) {
@@ -70,7 +69,7 @@ export function withCast(story,dir) {
     const info = stat(path);
     if (!info) continue;
     total += info.size;
-    if (info.size>4*1024*1024 || total>64*1024*1024) throw Error("Narration exceeds 4 MiB per clip or 64 MiB total.");
+    if (info.nlink!==1 || info.size>4*1024*1024 || total>64*1024*1024) throw Error("Use local narration files up to 4 MiB per clip or 64 MiB total.");
     const bytes = sourceFile(folder,row.file);
     checkClip(bytes);
     hash.update(row.file).update(bytes);
@@ -80,7 +79,7 @@ export function withCast(story,dir) {
     });
   }
   if (!source && !recordings.size) return story;
-  return {...story,cast,recordings,hash:hash.digest("hex")};
+  return {...story,cast:{...cast,manifest},recordings,hash:hash.digest("hex")};
 }
 
 export function readingList(story) {

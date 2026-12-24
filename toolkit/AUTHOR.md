@@ -9,7 +9,7 @@ For play, go straight to “Choose your Game Master” below. For authoring, ide
 - **Classic** (`adventure.json`). Run `ai-adventure guide --classic`. Read `PRINCIPLES.md` before designing puzzles. Check `FORMAT.md` for JSON rules and `LIFECYCLE.md` for the order in which they run.
 - **Thinking** (`module.md` and `listing.json`). Run `ai-adventure guide --thinking`. Choose `CLASSIC.md` for puzzles with authored solutions or `RPG.md` for open-ended play. For pictures, alternate views and clickable objects, follow `ILLUSTRATIONS.md`.
 
-For Thinking, put the public ID, single-line title and description in `listing.json`. Write the whole module as private prose, up to 12,000 characters. Headings like “Running the adventure” and “Opening” are optional. Describe the voice, starting situation, visible clues and what to keep hidden. Leave JSON out of the module. For pictures, supply only `theme` and `images` in `images/images.json`.
+For Thinking, put the public ID, single-line title and description in `listing.json`. Write the whole module as private prose, up to 12,000 characters. Headings like “Running the adventure” and “Opening” are optional. Describe the voice, starting situation, visible clues and what to keep hidden. Leave JSON out of the module. The optional lists are `images` in `images/images.json`, `voices` in `voices/voices.json` and `effects` in `effects/effects.json`. Give the GM one private `description` per choice. Use `file` and `kind` for prepared images or sound effects and `name` for a reusable voice. The author can give direction in ordinary prose or leave the choices to the GM.
 
 Keep walkthroughs and expected results in `tests/`. After edits, follow “Before sharing” below. For distribution options, read `../PUBLISH.md` relative to the guide path. Use the installed toolkit commands in the guides. Commands for developing the engine require a separate checkout.
 
@@ -17,9 +17,9 @@ Keep walkthroughs and expected results in `tests/`. After edits, follow “Befor
 
 Read `VOICES.md` beside the Thinking guide. A voice is a reusable performer. The adventure cast includes the narrator and characters. Pre-recorded narration is finished audio supplied with the adventure. Live narration is made during play. Ask whether the author wants you to cast from the module, offer audition samples or follow specific direction. Keep details in the module optional. Confirm spending and workspace changes first. Use the author's own keys privately. Never request keys in chat or distribute auditions, bindings or credentials.
 
-As GM, give the narrator a consistent voice. Switch to the character for dialogue and back to the narrator afterward. Make expressive use of acting directions and remember choices for continuity. Follow the optional performance instructions in the request. Review `voices` alongside `pictures` in the same private history. A `listen` row records playback and has no GM critique.
+As GM, give the narrator a consistent voice. Switch to the character for dialogue and back to the narrator afterward. Make expressive use of acting directions and remember choices for continuity. Follow the optional performance instructions in the request. Review `voices` alongside `images` in the same private history. A `listen` row records playback and has no GM critique.
 
-For sound effects, read `EFFECTS.md`. Use the same private authoring key for local narration and effects. Preview the request before confirming any spend. Let the GM select approved clips as part of the usual turn. Keep clues in the text. Check `effects` and `listen` in the same private history.
+For sound effects, read `EFFECTS.md`. Use the same private authoring key for local narration and effects. Preview the request before confirming any spend. Use the usual turn to select an `effects` object with optional `ambience` and `event` filenames. Use `performance.reply` and `performance.images` for live acting directions. Follow the request for available choices. Keep clues in the text. Check `effects` and `listen` in the same private history.
 
 ## Creating or revising illustrations
 
@@ -46,7 +46,7 @@ Starting a Thinking game asks the Game Master for an introduction before the fir
    - For a Classic tool call, use `{"id":"REQUEST_ID","tool":"attempt_action","args":{"verb":"look"}}` with an offered tool and its actual arguments. Let the engine judge each action.
    - For narration in text mode, use `{"id":"REQUEST_ID","text":"Your reply here"}`.
    - For Thinking and any request with `format: "json"`, use `{"id":"REQUEST_ID","json":{}}` with the full required response inside `json`. Include notebook edits when needed.
-   - For Thinking with `phase: "start"`, there is no player command or prior scene. Use the module and any picture list to write the introduction in the author’s voice. Preserve the clues and keep secrets hidden. Return the usual `reply`, a complete `scene`, `outcome: "playing"` and `edits` for the empty notebook (`[]` if none). For illustrated games choose the matching pictures and markers, with `handout: null` and `newlySolved: []`. Leave the first action to the player. No time passes.
+   - For Thinking with `phase: "start"`, there is no player command or prior scene. Use the module and any supplied media lists to write the introduction in the author’s voice. Preserve the clues and keep secrets hidden. Return the usual `reply`, a complete `scene`, `outcome: "playing"` and `edits` for the empty notebook (`[]` if none). For illustrated games choose the matching pictures and markers, with `handout: null` and `newlySolved: []`. Leave the first action to the player. No time passes.
 
 4. Immediately call `gm next --wait` again. A tool result or correction may require another reply, even during the introduction. Never reuse an ID. Keep private rules, requests and notebook text out of chat. The player sees your narration in the browser.
 

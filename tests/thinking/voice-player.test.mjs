@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { setImmediate as tick } from 'node:timers/promises';
 import { automaticSpeech, speechOptions, speechQueue, voiceControls } from '../../player/thinking/voice.mjs';
 
-const both = {replies:true, pictures:true};
+const both = {replies:true, images:true};
 const start = {
   revision:'start', game:{
     voice:true, theme:'storybook', scene:{image:'quay.webp', visibleObjects:[{image:'bell.webp'}], inventory:[]},
@@ -17,12 +17,12 @@ const move = {
   },
 };
 
-test('autoplay follows accepted moves only, with independent choices and no duplicate pictures', () => {
+test('autoplay follows accepted moves only, with independent choices and no duplicate images', () => {
   assert.deepEqual(automaticSpeech('start', null, start, {}), []);
   assert.deepEqual(automaticSpeech('start', null, start, both),
     [{reply:0},{image:'bell.webp'}]);
   assert.deepEqual(automaticSpeech('move', start, move, {replies:true}), [{reply:1}]);
-  assert.deepEqual(automaticSpeech('move', start, move, {pictures:true}),
+  assert.deepEqual(automaticSpeech('move', start, move, {images:true}),
     [{image:'map.webp'}]);
   assert.deepEqual(automaticSpeech('move', start, move, both), [{reply:1}]);
   for (const action of ['undo','resume','retry']) assert.deepEqual(automaticSpeech(action, move, start, both), []);
@@ -43,15 +43,15 @@ test('each distinct item plays once and text openings need no art', () => {
 
 test('live speech offers every reply and item, with no separate reading for a location or its reverse', () => {
   for (const recordings of [undefined, {live:true, images:[], replies:[]}]) {
-    const {canPlay, replies, pictures, live} = speechOptions({...start.game, recordings});
-    assert.ok(replies && pictures && live);
+    const {canPlay, replies, images, live} = speechOptions({...start.game, recordings});
+    assert.ok(replies && images && live);
     assert.ok(canPlay({reply:0}));
     assert.ok(canPlay({image:'bell.webp'}));
     assert.ok(!canPlay({image:'quay.webp'}));
     assert.ok(!canPlay({image:'shore.webp'}));
     assert.ok(!canPlay({location:true}));
     const text = speechOptions({voice:true, scene:{inventory:['Cup']}, history:[], recordings});
-    assert.equal(text.pictures, false);
+    assert.equal(text.images, false);
     assert.ok(text.canPlay({section:'inventory', index:0}));
     assert.ok(!text.canPlay({location:true}));
   }
@@ -61,9 +61,9 @@ test('recorded-only controls and autoplay require a matching recording for each 
   const recordings = {live:false, images:['bell.webp','quay.webp','shore.webp','map.webp'], replies:[0,2]};
   const first = {...start,game:{...start.game, recordings}};
   const second = {...move,game:{...move.game, recordings}};
-  const {live, canPlay, replies, pictures} = speechOptions(second.game);
+  const {live, canPlay, replies, images} = speechOptions(second.game);
   assert.equal(live, false);
-  assert.ok(replies && pictures);
+  assert.ok(replies && images);
   assert.ok(canPlay({reply:0}));
   assert.ok(!canPlay({reply:1}));
   assert.ok(!canPlay({reply:2}));
@@ -83,7 +83,7 @@ test('only relevant autoplay choices appear for partial recording packs', () => 
   ]) {
     const game = {...start.game, recordings:{live:false, replies, images}};
     const options = speechOptions(game);
-    assert.deepEqual([options.replies, options.pictures], expected);
+    assert.deepEqual([options.replies, options.images], expected);
     assert.ok(!options.canPlay({image:'quay.webp'}));
     assert.ok(!options.canPlay({image:'shore.webp'}));
   }
@@ -167,16 +167,16 @@ test('choosing recorded autoplay never opts the player into live spending', t =>
   assert.equal(controls.panel, layout.children[0]);
   const free = {...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}};
   controls.view(free);
-  const [replies, pictures, label] = layout.children[0].children;
+  const [replies, images, label] = layout.children[0].children;
   const checkbox = replies.children[0];
   assert.equal(checkbox.checked, false);
-  assert.equal(pictures.hidden, true);
+  assert.equal(images.hidden, true);
   assert.equal(label.textContent, 'Recorded audio');
   checkbox.checked = true;
   checkbox.dispatchEvent(new Event('change'));
   controls.view(start);
   assert.equal(checkbox.checked, false);
-  assert.equal(pictures.hidden, false);
+  assert.equal(images.hidden, false);
   assert.match(label.textContent, /ElevenLabs credits/);
   controls.view(free);
   assert.equal(checkbox.checked, true);

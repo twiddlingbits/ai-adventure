@@ -5,7 +5,7 @@ import { voiceControls } from '../../player/thinking/voice.mjs';
 
 function scene(revision, ambience = 'loop-a', event = true) {
   return {revision, game:{
-    voice:true, history:[], recordings:{images:[], replies:[], live:false}, effects:{ambience, event},
+    history:[], effects:{ambience, event},
   }};
 }
 
@@ -192,7 +192,7 @@ test('browser refusal keeps the fetched clips available for an explicit tap', as
 test('the same panel moves beside the mobile command, keeping the credit notice and effects independent', async t => {
   const {controls, panel, split, form, requests, retry, toggle} = player(t, {blocked:true});
   const state = scene('1');
-  state.game.recordings.live = true;
+  state.game.voice = true;
   controls.view(state);
   await tick();
   split.matches = false;
@@ -230,7 +230,8 @@ test('effects soften under narration and can be disabled without stopping speech
   const {controls, audio, toggle, storage} = player(t);
   storage.set('thinking-recorded-replies', 'on');
   const state = scene('1');
-  state.game.recordings.replies.push(0);
+  state.game.voice = true;
+  state.game.recordings = {images:[],replies:[0],live:false};
   controls.view(state);
   await tick();
   const normal = audio[0].volume;
@@ -243,7 +244,8 @@ test('effects soften under narration and can be disabled without stopping speech
   await tick();
   assert.equal(audio[0].volume, normal);
   const next = scene('2');
-  next.game.recordings.replies.push(0);
+  next.game.voice = true;
+  next.game.recordings = {images:[],replies:[0],live:false};
   controls.view(next);
   controls.autoplay('move', state, next);
   await tick();
@@ -259,7 +261,8 @@ test('fixed-volume devices keep effects audible until delayed speech actually st
   });
   storage.set('thinking-recorded-replies', 'on');
   const state = scene('1');
-  state.game.recordings.replies.push(0);
+  state.game.voice = true;
+  state.game.recordings = {images:[],replies:[0],live:false};
   controls.view(state);
   controls.autoplay('start', null, state);
   await tick();

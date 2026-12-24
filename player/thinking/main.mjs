@@ -728,7 +728,7 @@ function render() {
   const unchangedWhileWaiting = busy && renderedRevision === state.revision;
   renderedRevision = state.revision;
   syncModel();
-  if (state.game?.voice === true) voice ??= voiceControls(form, $('.story-layout'));
+  if (state.game?.voice || state.game?.effects) voice ??= voiceControls(form, $('.story-layout'));
   voice?.view(inStory ? state : null, busy || !!pending);
   if (!unchangedWhileWaiting) renderStory();
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;

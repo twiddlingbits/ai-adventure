@@ -93,8 +93,8 @@ export async function voiceCommand(dir,options,provider) {
   const story = readThinkingFolder(dir);
   const root = folder(dir);
   const actions = {
-    search:["shared","page"],sync:[],bind:["role","owner","add"],
-    audition:["role","sample","seed","generate"],select:["role","save"],
+    search:["shared","page"],sync:[],bind:["name","owner","add"],
+    audition:["name","text","sample","seed","generate"],select:["name","save"],
   };
   const action = Object.keys(actions).find(k=>options[k]!==undefined);
   if (!action || Object.keys(options).some(k=>k!==action && !actions[action].includes(k)))
@@ -115,8 +115,8 @@ export async function voiceCommand(dir,options,provider) {
     await write(root,"library.json",[...voices.values()]);
     return {available:voices.size};
   }
-  const role = story.cast?.voices.find(v=>v.name===options.role);
-  if (!role) throw Error("Use --role with a named cast.json voice.");
+  const role = story.cast?.voices.find(v=>v.name===options.name);
+  if (!role) throw Error("Use --name with a named voice from voices/voices.json.");
   const base = story.id+"."+role.name;
   const manifest = base+".json";
   const data = read(root,"bindings.json",{});
@@ -132,26 +132,32 @@ export async function voiceCommand(dir,options,provider) {
     return bind(result.id);
   }
   if (action==="audition") {
+    // The GM's private description may contain story context or spoilers.
+    // Only an explicit generation prompt may leave for the voice provider.
+    const prompt = options.text?.trim();
+    if (!prompt || !prompt.isWellFormed() || [...prompt].length<20 || [...prompt].length>1000 ||
+        /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(prompt))
+      throw Error("Use --text for a one-line Voice Design prompt of 20 to 1,000 characters.");
     const text = options.sample ?? passage;
-    if (!options.generate) return {role:role.name,characters:text.length,next:"Add --generate for three paid Voice Design auditions."};
-    const {previews,model,seed} = await api().design({text,description:role.description,
+    if (!options.generate) return {name:role.name,characters:text.length,next:"Add --generate for three paid Voice Design auditions."};
+    const {previews,model,seed} = await api().design({text,description:prompt,
       seed:options.seed===undefined ? undefined : Number(options.seed),confirm:true});
     const files = await Promise.all(previews.map(async ({audio},i)=>{
       const file = base+"."+randomUUID()+"."+(i+1)+".mp3";
       await put(root,file,audio);
       return file;
     }));
-    await write(root,manifest,{description:role.description,model,seed,text,files,ids:previews.map(v=>v.id)});
-    return {role:role.name,model,seed,files:files.map(f=>join(root,f))};
+    await write(root,manifest,{description:role.description,prompt,model,seed,text,files,ids:previews.map(v=>v.id)});
+    return {name:role.name,model,seed,files:files.map(f=>join(root,f))};
   }
   if (!options.save || !/^[123]$/.test(options.select)) throw Error("Choose an audition with --select 1, 2 or 3 and --save.");
   const choice = read(root,manifest);
-  if (!choice || choice.description!==role.description) throw Error("Audition this voice description before selecting.");
+  if (!choice?.prompt || choice.description!==role.description) throw Error("Audition this voice before selecting.");
   if (choice.saved) {
     if (choice.saved.selection!==options.select) throw Error("Already saved. Run a new audition before choosing a different voice.");
     return bind(choice.saved.id);
   }
-  const {id} = await api().save({id:choice.ids[Number(options.select)-1],name:role.name,description:role.description,confirm:true});
+  const {id} = await api().save({id:choice.ids[Number(options.select)-1],name:role.name,description:choice.prompt,confirm:true});
   await write(root,manifest,{...choice,saved:{selection:options.select,id}});
   return bind(id);
 }

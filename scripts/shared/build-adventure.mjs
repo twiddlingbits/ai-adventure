@@ -21,17 +21,17 @@ export function prepare(directory,expected) {
   if (story.coverBytes) files.set("cover.webp",story.coverBytes);
   if (thinking) {
     files.set("module.md",sourceFile(directory,"module.md"));
-    if (story.cast && existsSync(join(directory,"cast.json")))
-      files.set("cast.json",JSON.stringify(story.cast,null,2)+"\n");
+    if (story.cast?.manifest)
+      files.set("voices/voices.json",JSON.stringify(story.cast.manifest));
     for (const {file,bytes} of story.recordings?.values() ?? []) files.set("narration/"+file,bytes);
     if (story.effects) {
-      files.set("effects/effects.json",JSON.stringify(story.effects.list,null,2)+"\n");
+      files.set("effects/effects.json",JSON.stringify({effects:story.effects.list}));
       for (const {file,bytes} of story.effects.clips.values()) files.set("effects/"+file,bytes);
     }
     const {title,description,difficulty,duration} = story;
     files.set("listing.json",JSON.stringify({id,title,description,difficulty,duration},null,2)+"\n");
     if (story.art) {
-      files.set("images/images.json",sourceFile(join(directory,"images"),"images.json"));
+      files.set("images/images.json",JSON.stringify(story.art.manifest));
       for (const [file,{bytes}] of story.art.assets) files.set("images/"+file,bytes);
     }
   } else {
@@ -53,7 +53,7 @@ function generatedFiles(directory,engine,id) {
   if (previous.id !== id) throw Error("Unrelated adventure in "+directory);
   for (const item of entries) {
     if (item.isFile() && previous.files.has(item.name)) continue;
-    if (["images","narration","effects"].includes(item.name) && item.isDirectory() &&
+    if (mediaFolders.includes(item.name) && item.isDirectory() &&
         [...previous.files.keys()].some(file=>file.startsWith(item.name+"/"))) {
       for (const entry of readdirSync(join(directory,item.name),{withFileTypes:true})) {
         if (!entry.isFile() || !previous.files.has(item.name+"/"+entry.name))
@@ -79,18 +79,14 @@ function planBuild({id,engine,files},root,sources) {
   return {destination,previous,files};
 }
 
+const mediaFolders = ["images","voices","narration","effects"];
 function writeBuild({destination,previous,files}) {
-  const images = join(destination,"images");
-  const narration = join(destination,"narration");
-  const effects = join(destination,"effects");
-  if (files.has("effects/effects.json")) mkdirSync(effects,{recursive:true});
-  const audio = [...files.keys()].some(file=>file.startsWith("narration/"));
-  if (audio) mkdirSync(narration,{recursive:true});
-  if (files.has("images/images.json")) mkdirSync(images,{recursive:true});
+  const used = new Set([...files.keys()].map(file=>file.split("/")[0]));
+  for (const folder of mediaFolders)
+    if (used.has(folder)) mkdirSync(join(destination,folder),{recursive:true});
   for (const file of previous) unlinkSync(join(destination,file));
-  if (!files.has("images/images.json") && existsSync(images)) rmdirSync(images);
-  if (!audio && existsSync(narration)) rmdirSync(narration);
-  if (!files.has("effects/effects.json") && existsSync(effects)) rmdirSync(effects);
+  for (const folder of mediaFolders)
+    if (!used.has(folder) && existsSync(join(destination,folder))) rmdirSync(join(destination,folder));
   for (const [file,bytes] of files) writeFileSync(join(destination,file),bytes,{flag:"wx"});
   return destination;
 }

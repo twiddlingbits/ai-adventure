@@ -11,12 +11,12 @@ export const voiceInstructions = `
 
 ## Spoken performance
 Bring the adventure to life through its voices in the spirit of the module. Make expressive use of acting directions, pacing and emotion. Remember casting and other choices that matter for continuity in your notebook.
-A voice is a reusable synthetic performer. The adventure cast lists voices with descriptions of how they sound. The narrator tells what happens. Keep that voice throughout. Give each speaking character a distinctive voice and return to the narrator after dialogue. A performance combines words, voice and acting directions. Pre-recorded narration is finished audio supplied with the adventure. Live narration is made during play. Either can use the same cast.
+A voice is a reusable synthetic performer. The adventure cast lists performers in "voices" with descriptions of how they sound. Use cast.narrator and keep the existing assignments in cast.characters. The narrator tells what happens. Keep that voice throughout. Give each speaking character a distinctive voice and return to the narrator after dialogue. A performance combines words, voice and acting directions. Pre-recorded narration is finished audio supplied with the adventure. Live narration is made during play. Either can use the same cast.
 Optionally add "performance" to the usual JSON. Keep the displayed reply free of tags. Example:
-{"performance":{"reply":[{"cue":"softly"},{"from":"Wait!","speaker":"keeper","voice":"Eldrin","cue":"whispers"},{"from":"The door","speaker":"narrator"}],"pictures":[{"file":"note.webp","speaker":"keeper"}]}}
+{"performance":{"reply":[{"cue":"softly"},{"from":"Wait!","speaker":"keeper","voice":"Eldrin","cue":"whispers"},{"from":"The door","speaker":"narrator"}],"images":[{"file":"note.webp","speaker":"keeper"}]}}
 The first direction starts the reply. For later directions give exact starting words in "from". Use at most eight. Omit speaker for narration. For dialogue use a cast name as speaker, or a stable short character name (letters, digits, underscore or hyphen, start with a letter). On first use choose a voice from the cast or Darian (warm storyteller), Talia (gentle guide), Elowen (upbeat), Eldrin (baritone), Callum (husky) or Maisie (friendly). Optional acting cues are ${[...cues].join(", ")}.
 If cast.library is true you may instead include "find" with a few descriptive keywords to search the wider voice library. If cast.designs is positive, Voice Design can create a new synthetic voice for a special character. Include "design" with 20-320 characters describing only the fictional voice's sound. This goes to an external service. Never include names, secrets, text to read, player input or real-person imitations. Give a fallback voice. Reuse the speaker name thereafter.
-Direct visible objects or handouts only when useful. They normally read their public captions. For objects "quote" may select a short exact description from the accepted reply. Preserve handouts verbatim. Never speak private instructions or undiscovered information.`;
+In performance.images, direct visible objects or handouts by "file" only when useful. They normally read their public captions. For objects "quote" may select a short exact description from the accepted reply. Preserve handouts verbatim. Never speak private instructions or undiscovered information.`;
 
 const currentReply = state => state.history.at(-1)?.reply ?? state.opening;
 const replyAt = (state,i) => i ? state.history[i-1].reply : state.opening;
@@ -34,10 +34,10 @@ function frame(value,story,state,performance,casting) {
       if (offset>=0) reply.push({offset,...direct(part)});
     }
   }
-  const pictures = [];
+  const images = [];
   if (story.art) {
-    const seen = new Set(performance.frames.flatMap(previous=>previous?.pictures.map(p=>p.file) ?? []));
-    const choices = Array.isArray(value?.pictures) ? value.pictures.slice(0,34) : [];
+    const seen = new Set(performance.frames.flatMap(previous=>previous?.images.map(p=>p.file) ?? []));
+    const choices = Array.isArray(value?.images) ? value.images.slice(0,34) : [];
     for (const file of Object.keys(pictureText(story,state))) {
       if (seen.has(file) || clip(story,"image:"+file) || story.cast?.readings.some(r=>r.image===file)) continue;
       const kind = story.art.images.find(i=>i.file===file)?.kind;
@@ -47,10 +47,10 @@ function frame(value,story,state,performance,casting) {
       const quote = part?.quote;
       if (kind==="object" && typeof quote==="string" && quote.length<=1000 && quote.trim() && words.includes(quote))
         item.quote = quote;
-      pictures.push(item);
+      images.push(item);
     }
   }
-  return {reply,pictures,roles};
+  return {reply,images,roles};
 }
 
 export function savedPerformance(saved,command,state,enabled) {
@@ -70,7 +70,7 @@ function segment(words,part,voice) {
 }
 
 function picturePart(saved,file) {
-  return saved.performance?.frames.flatMap(f=>f?.pictures ?? []).find(p=>p.file===file);
+  return saved.performance?.frames.flatMap(f=>f?.images ?? []).find(p=>p.file===file);
 }
 
 export function audioView(story,saved,images,live) {
@@ -79,10 +79,10 @@ export function audioView(story,saved,images,live) {
   const replies = [state.opening,...state.history.map(h=>h.reply)]
     .flatMap((text,i)=>clip(story,"reply:"+text) ? [i] : []);
   const recorded = visible.filter(file=>clip(story,"image:"+file));
-  if (!live && !recorded.length && !replies.length && !story.effects) return {};
+  if (!live && !recorded.length && !replies.length) return {};
   return {voice:true,spokenWithReply:visible.filter(file=>
     currentReply(state).includes(picturePart(saved,file)?.quote ?? images[file])),
-    ...((story.recordings?.size || story.effects) && {recordings:{images:recorded,replies,live}})};
+    ...(story.recordings?.size && {recordings:{images:recorded,replies,live}})};
 }
 
 export function preparedReading(story,row,casting) {
@@ -136,8 +136,10 @@ export function playtestVoices(story,saved,live) {
   const turn = saved.state.history.length;
   const reading = resolveReading(story,saved,{reply:turn});
   if (!live && !story.recordings?.size) return {};
+  // Only log live directions. Quoted story text and host bindings stay out.
+  const images = saved.performance?.frames[turn]?.images.map(({file,speaker="narrator",cue})=>({file,speaker,cue}));
   return {voices:{narrator:narrator(story),reply:reading.record ? labels([reading.record]) :
-    live ? labels(reading.parts) : []}};
+    live ? labels(reading.parts) : [],...(images?.length && {images})}};
 }
 
 // Observe the bytes handed to the local preview. This makes no claim about
@@ -180,7 +182,7 @@ export async function speechResponse(provider,stories,owner,row,p) {
     if (!provider.onListen) return;
     try {
       const timing = {status,ms:Date.now()-start};
-      const log = effect ? {effects:{[p.target.effect]:effect.name,...timing}} : {voices:{...voices,...timing}};
+      const log = effect ? {effects:{[p.target.effect]:effect.file,...timing}} : {voices:{...voices,...timing}};
       provider.onListen({phase:"listen",turn:saved.state.history.length,...log},
         {session:owner,revision:row.revision});
     } catch { console.warn("Could not record private playback observation."); }

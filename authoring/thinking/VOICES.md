@@ -8,6 +8,8 @@ description: Choose a narrator and characters, hear auditions and prepare record
 
 An adventure can have a cast just as it can have a collection of illustrations. You can also leave casting to the Game Master. Your existing `module.md` is enough. If a detail matters, a line such as “The ferryman tells even the worst news with the cheerful calm of a weather announcer” gives the GM a useful lead.
 
+Follow the [same conventions as images and sound effects](README.md#images-voices-and-sound-effects). A performer has a name because you can use it in many recordings. The GM uses the private description to choose a voice. The audience hears the words of the story.
+
 ## Decide how you want to cast
 
 Ask your writing assistant to read the module and offer three ways to work. It can cast the adventure for you, bring you audition samples to choose from or follow your own direction. For a fair comparison, try the same short passage with each candidate. Agree on a budget before generating audio or adding a voice to an account.
@@ -36,7 +38,7 @@ Keep the [assistant GM loop](../PLAY.md#choose-your-game-master) running, or use
 
 ## Name the performers
 
-For a particular cast, add `cast.json` beside `module.md`. This example keeps a consistent narrator and casts one character. The reading is optional.
+For a particular cast, put `voices/voices.json` in your adventure folder. The required `voices` array holds up to 64 performers. Each needs three strings, `name`, `description` and `fallback`. The optional `narrator` string chooses one voice. The optional `readings` array holds up to 128 specific readings. Keep the file within 512 KiB. This example keeps a consistent narrator and casts one character. The reading is optional.
 
 ```json
 {
@@ -51,7 +53,7 @@ For a particular cast, add `cast.json` beside `module.md`. This example keeps a 
 }
 ```
 
-Use distinct names up to 40 characters. Start with an English letter and use letters, digits, hyphens and underscores. Reserve `narrator` for the storytelling role. Give each performer a one-line description up to 320 characters. A fallback selects the voice when the host has no private match. The presets are Darian, Talia, Elowen, Eldrin, Callum and Maisie. Darian is the default narrator. You can choose a preset directly. Account availability can change, so check playback before sharing.
+Use distinct names up to 40 characters. Start with an English letter and use letters, digits, hyphens and underscores. Reserve `narrator` for the storytelling role. Avoid preset names and built-in JavaScript object property names such as `constructor`. Give each performer a one-line description up to 320 characters. A fallback selects the voice when the host has no private match. The presets are Darian, Talia, Elowen, Eldrin, Callum and Maisie. Darian is the default narrator. You can choose a preset directly. Account availability can change, so check playback before sharing.
 
 ## Search or create a voice
 
@@ -60,28 +62,28 @@ Use the same private `ELEVENLABS_API_KEY` on your laptop for narration, voice ma
 ```sh
 ai-adventure voices --search "baritone"
 ai-adventure voices --search "baritone" --shared
-ai-adventure voices --role Ferryman --bind VOICE_ID
-ai-adventure voices --role Ferryman --bind VOICE_ID --owner OWNER_ID --add
+ai-adventure voices --name Ferryman --bind VOICE_ID
+ai-adventure voices --name Ferryman --bind VOICE_ID --owner OWNER_ID --add
 ai-adventure voices --sync
 ```
 
 Choose the binding command that fits. Use the IDs returned by search. A shared result needs the owner and explicit `--add` to join your workspace. Pass `--page` with the returned next page for more results. Sync copies the workspace list privately for the GM. On a new character, it can request a match by descriptive keywords across that list. Run sync again and restart the preview to refresh. Only sync a workspace whose voices you approve for play.
 
-For Voice Design, describe the sound in at least 20 characters. Ask for three auditions and listen before saving your favorite.
+For Voice Design, use `--text` for a separate one-line prompt of 20 to 1,000 characters. Describe only how the performer should sound. The GM’s `description` stays in the adventure. An audition sends the prompt and sample passage to ElevenLabs. Saving the selected voice sends its generated ID, the voice name and the same prompt. Keep story secrets and personal information out of those fields.
 
 ```sh
-ai-adventure voices --role Ferryman --audition
-ai-adventure voices --role Ferryman --audition --generate
-ai-adventure voices --role Ferryman --select 2 --save
+ai-adventure voices --name Ferryman --audition --text "Cheerful baritone with brisk, clipped phrasing and a gentle rasp"
+ai-adventure voices --name Ferryman --audition --text "Cheerful baritone with brisk, clipped phrasing and a gentle rasp" --generate
+ai-adventure voices --name Ferryman --select 2 --save
 ```
 
-The first command previews the job. The second spends credits and prints the paths of three private samples. Supply `--sample` with 100 to 1,000 public characters for a custom reading. The third saves the selected voice to the workspace and connects it to this role. The private record keeps the sample text, model and seed. You can try `--seed` for another audition. A different account may need a new audition and binding. Compare the actual performances before approving a match.
+The first command previews the job. The second spends credits and prints the paths of three private samples. Supply `--sample` with 100 to 1,000 public characters for a custom reading. The third saves the selected voice to the workspace and connects it to this role. The private record keeps the prompt, sample text, model and seed. You can try `--seed` for another audition. A different account may need a new audition and binding. Compare the actual performances before approving a match.
 
 Only if you also want the GM to create new voices during play, add `--allow-voice-design` to `play --voice`. This sends GM voice descriptions to ElevenLabs, spends credits and saves a voice using the first audition. The local preview allows up to two new designs per game and two across the preview process. The first listen triggers the work. A failed attempt can consume an allowance. Undo never refunds it. The GM can keep using existing cast and library voices with design switched off.
 
 ## Prepare and share narration
 
-The toolkit reads the public captions of object and handout images. To cast one differently, add a reading such as `{"image":"letter.webp","voice":"Ferryman","cue":"whispers"}`. A text reading matches a whole reply exactly, including punctuation. Use it for a line that should be spoken verbatim and give the GM that wording in the module. A paraphrase needs live speech. You can omit the cue and let the voice carry the line.
+The toolkit reads the public captions of object and handout images. To cast one differently, add a reading such as `{"image":"letter.webp","voice":"Ferryman","cue":"whispers"}`. Each reading uses either `image` for one filename or `text` for a whole reply on one line of up to 2,000 characters. A text reading matches exactly, including punctuation. Both allow optional `voice` and `cue` strings. Use it for a line that should be spoken verbatim and give the GM that wording in the module. A paraphrase needs live speech. You can omit the cue and let the voice carry the line.
 
 ```sh
 ai-adventure prepare-voice
@@ -91,6 +93,6 @@ ai-adventure check
 ai-adventure build
 ```
 
-Start with the count and character estimate. Select a text reading by number starting at one, use `--image letter.webp` or omit the selector for everything. Generation sends even undiscovered captions to ElevenLabs. Review the private recordings before exporting. Export copies finished MP3s to `narration/`. Matching recordings take priority during play. After a script, direction or cast change, run the count again. Changed inputs can leave unused files behind. Changing a private binding alone leaves the original export intact. To replace one, move the old exported clip outside the adventure before preparing and exporting again.
+Start with the count and character estimate. Select a text reading by number starting at one, use `--image letter.webp` or omit the selector for everything. Generation sends even undiscovered captions to ElevenLabs. Review the private recordings before exporting. Export copies finished MP3s to `narration/` using filenames calculated from the reading. Leave those filenames unchanged. Use at most 4 MiB per recording and 64 MiB together. Matching recordings take priority during play. After a script, direction or cast change, run the count again. Changed inputs can leave unused files behind. Changing a private binding alone leaves the original export intact. To replace one, move the old exported clip outside the adventure before preparing and exporting again.
 
 Test a build without `--voice` and listen again with it. Compare a character in two scenes, replay a handout and check that Undo removes access to it. See [playtest history](../PLAYTEST.md#check-narrator-and-character-voices) for narrator changes. Keep `.env` and `.ai-adventure/` private. Share only reviewed recordings and portable descriptions. Read [who pays for speech](../PUBLISH.md#who-pays-for-speech) before distributing a game.
