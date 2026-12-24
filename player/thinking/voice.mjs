@@ -1,4 +1,5 @@
 import { el } from '../shared/story-card.js';
+import { effectControls } from './effects.mjs';
 
 // Only references to the current public view go back to the server. No client
 // prose, provider credentials or local preferences are part of a move.
@@ -102,7 +103,7 @@ export async function playSpeech(revision, target, signal, started, blocked) {
         blocked(() => resolve(audio.play()));
       });
     }
-    started();
+    started(audio);
   }
   try {
     audio.src = url;
@@ -137,7 +138,7 @@ export function speechQueue(update, play = playSpeech) {
         current = {controller, target};
         update(target, 'Loading audio…');
         await play(revision, target, signal,
-          () => { if (!signal.aborted) update(target, 'Playing'); },
+          audio => { if (!signal.aborted) update(target, 'Playing', audio); },
           resume => {
             if (signal.aborted) return;
             current.resume = resume;
@@ -212,7 +213,9 @@ export function voiceControls(form, layout) {
     button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject;
     button.setAttribute('aria-label', button.title);
   }
-  const queue = speechQueue((target, message = '') => {
+  let effects;
+  const queue = speechQueue((target, message = '', audio) => {
+    effects?.duck(!!audio);
     status.textContent = message;
     viewerStatus.textContent = message;
     stop.hidden = !target;
@@ -221,7 +224,9 @@ export function voiceControls(form, layout) {
   });
   resume.addEventListener('click', () => queue.toggle(revision, queue.active().target));
   stop.addEventListener('click', queue.stop);
-  panel.addEventListener('change', event => { if (!event.target.checked) queue.stop(); });
+  for (const label of [replies.label, images.label]) {
+    label.addEventListener('change', event => { if (!event.target.checked) queue.stop(); });
+  }
   window.addEventListener('pagehide', queue.stop);
 
   let revision, options;
@@ -246,15 +251,19 @@ export function voiceControls(form, layout) {
   }
   function view(state, locked) {
     options = speechOptions(state?.game);
-    panel.hidden = !options.replies && !options.pictures;
+    const hasEffects = state?.game?.voice === true && !!state.game.effects;
+    if (hasEffects) effects ??= effectControls(panel, preference('effects', 'Sound effects'));
+    effects?.view(hasEffects ? state : null);
+    panel.hidden = !options.replies && !options.pictures && !hasEffects;
     replies.show(options.replies, options.live);
     images.show(options.pictures, options.live);
-    source.textContent = options.live ? 'Live audio uses ElevenLabs credits' : 'Recorded audio';
+    source.textContent = options.live ? 'Live narration uses ElevenLabs credits' : 'Recorded audio';
     if (revision !== state?.revision || panel.hidden || locked) queue.stop();
     if (panel.hidden || revision !== state?.revision) viewerControls.remove();
     revision = state?.revision;
   }
   function autoplay(action, previous, current) {
+    effects?.autoplay(action, previous, current);
     const targets = automaticSpeech(action, previous, current, {
       replies:replies.enabled(), pictures:images.enabled(),
     });
