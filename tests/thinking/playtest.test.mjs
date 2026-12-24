@@ -49,8 +49,14 @@ test("playtest prompt has a separate cache key and no notes leak into a repair o
   assert.notEqual(requests[0].prompt_cache_key,requests[1].prompt_cache_key);
   assert.doesNotMatch(JSON.stringify(requests[0]),/playtest/);
   assert.doesNotMatch(JSON.stringify(requests[2]),/Private observation/);
-  assert.match(requests[1].input[0].content,/Private playtest notes/);
-  assert.match(requests[1].input[0].content,/opening and every ending.*entertainment idea AND one challenge idea/);
+  const prompt=requests[1].input[0].content;
+  assert.match(prompt,/Private playtest notes/);
+  assert.match(prompt,/opening and every ending.*entertainment idea AND one challenge idea/);
+  assert.match(prompt,/conflicting directions or a missing fact/);
+  assert.match(prompt,/module ambiguity from your own choice/);
+  assert.match(prompt,/objective.*after play stops/);
+  assert.match(prompt,/cannot see the artwork, controls or screen/);
+  assert.match(prompt,/Use \[\] without evidence/);
 });
 
 test("committed actions include Undo without GM feedback and exclude duplicates and failures",async () => {
@@ -72,7 +78,7 @@ test("committed actions include Undo without GM feedback and exclude duplicates 
     }));
     cookie=res.headers.get("set-cookie")?.split(";")[0]??cookie;
     const value=await res.json();
-    assert.doesNotMatch(JSON.stringify(value),/Private observation|playtest/);
+    assert.doesNotMatch(JSON.stringify(value),/Private observation|playtest|objectiveChanged/);
     return value;
   }
   const start={action:"start",revision:(await request()).revision,story:story.id,id:randomUUID()};
@@ -87,11 +93,12 @@ test("committed actions include Undo without GM feedback and exclude duplicates 
   assert.deepEqual(await request(undo),undone);
   assert.equal(undone.game.history.length,0);
   assert.equal((await request({...move,id:randomUUID(),revision:undone.revision})).error,"failed");
-  assert.deepEqual(rows,[{phase:"start",turn:0,outcome:"playing",playtest:note},
-    {phase:"move",turn:1,outcome:"playing",playtest:null},
-    {phase:"undo",turn:0,outcome:"playing",playtest:null}]);
+  const state={objectiveChanged:false,optionalObjectives:0,exits:1,inventory:0};
+  assert.deepEqual(rows,[{phase:"start",turn:0,outcome:"playing",playtest:note,state:{...state,objectiveChanged:null}},
+    {phase:"move",turn:1,outcome:"playing",playtest:null,state},
+    {phase:"undo",turn:0,outcome:"playing",playtest:null,state}]);
   assert.equal(requests.length,3);
-  assert.doesNotMatch(JSON.stringify(requests),/Private observation/);
+  assert.doesNotMatch(JSON.stringify(requests),/Private observation|objectiveChanged/);
 });
 
 test("a failed asynchronous report does not fail the accepted game or log private content", async t => {

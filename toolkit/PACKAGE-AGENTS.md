@@ -14,7 +14,7 @@ Resolve the file paths in this guide from the installed package root. Run comman
 
 For an older Thinking draft, follow “Update a Thinking adventure” in `README.md`. Put the title in `listing.json` and the opening directions in the prose module. The Game Master chooses the first scene and pictures.
 
-For playtest scenarios and private Thinking feedback, see `authoring/PLAYTEST.md`. Give a fresh player only the preview link and the spoiler-free brief. Inspect the actual art at the opening and every turn. Flag unchecked views. Keep reports separate from player-facing text. Treat suggestions as observations for the author to review.
+For playtest scenarios and private Thinking feedback, see `authoring/PLAYTEST.md`. It includes separate briefs for a fresh module reader, a blind player and an independent reviewer after play. Give the player only the preview link and the spoiler-free brief. Inspect the actual art at the opening and every turn. Flag unchecked views. Record observations by turn and compare them with the module before reading the GM’s critique.
 
 After a story or art change, follow “Check the story against each view” in `authoring/thinking/ILLUSTRATIONS.md`. Include unchanged backgrounds in blind review. Separately compare the expected details with the actual location art for each relevant state. An icon alone cannot pass this check. Report missing, unexpected and unchecked details.
 

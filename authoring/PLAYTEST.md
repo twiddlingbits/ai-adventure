@@ -8,6 +8,14 @@ description: Test the story from a player’s point of view, collect private GM 
 
 You know where the key is. A new player may spend ten minutes trying to lift the door off its hinges. Ask what made them try. A beautifully drawn loose hinge might be the best clue in the room, even if you meant it as decoration.
 
+## Get a fresh reading of a Thinking module
+
+Before play, save the draft you’re testing. Give a fresh reader just `module.md` and this brief. Leave the walkthrough, your explanation and earlier reviews closed. Keep this reader separate from the GM, blind player and [blind art reviewer](thinking/ILLUSTRATIONS.md#describe-the-finished-illustrations).
+
+> Read this as a GM about to run it. What task would you give the player? What actually ends play? Pick a decision and trace the clues available before it. What can the player reach? If two passages conflict or a missing fact forces you to invent a consequence, cite the passage and explain how two plausible rulings would differ. Respect intentional freedom to improvise. Point out a case that works. Give me a short list of things to try. Don’t edit the draft.
+
+Keep these predictions private until the player has tried the story. A question from the reader is a reason to test something.
+
 ## Try the story before explaining it
 
 Start a [local game](PLAY.md). Let a fresh player see the opening without a walkthrough. Ask what they’re trying to do, what caught their attention and what they expect to happen. Give them time to surprise you.
@@ -17,6 +25,20 @@ If your coding assistant is the player, give it the public scene and the same co
 Give a fresh tester just the preview link and this brief.
 
 > Play as a first-time visitor. Use only the player interface. Leave the source, tests, guides and private reports closed. Tell me what you thought the goal was, what clues you noticed, what you tried and where you felt stuck or surprised. Inspect the actual pictures at the opening and after every turn, including failed attempts, Undo and endings. Compare them with the words, controls and previous view. If you can’t see a picture, mark it unchecked. Give me your observations before reading any explanation. Don’t change the adventure.
+
+## Keep brief notes by turn
+
+As the observer, jot down what the tester saw before you explain anything. Try a phone and a larger screen. Which clues were visible at first? Could you find them again by scrolling or opening the scene details, even with the keyboard up? Check the task again at the ending. A successful move alone can’t answer these questions.
+
+Keep a private note like this. Give each run a name, record the draft and GM, then match your notes to `seq` and `turn` in the [history](#read-the-playtest-history) afterward. With feedback off, use your own move numbers and identify the saved draft. For a free action like zooming or refreshing, refer to the last accepted state.
+
+| Run · seq · turn | Scenario and control | Expected | Observed | View and private evidence |
+| --- | --- | --- | --- | --- |
+| A · 1 · 0 | Opening | Signal visible | Found it only after scrolling up | 390 × 844 · opening.png |
+| A · 2 · 1 | Signal boat by typing | Task complete, only bell nearby | Won, task still pending, second item was the distant buoy | 390 × 844 · win.png |
+| A · 4 · 1 | After Undo, signal via Use on… | Same ending | Task complete, only bell nearby | 390 × 844 · retry.png |
+
+Keep screenshots local and crop out private details. Omit identities, player commands and transcripts from the notes. Save repeatable cases with invented commands separately in `tests/`.
 
 ## What to look for
 
@@ -85,6 +107,12 @@ The first line is turn zero. Its `run` tells you which story, toolkit version an
 
 Follow `seq` for the order of play and `turn` for the turn in the story. For example, after the opening, two moves and Undo, line 4 points back to line 2 in `restored`. A different second move on line 5 has `parent` 2. Both attempts are still there. Undo calls no GM and has no critique.
 
+On an opening, move or Undo, `state` describes the accepted panel without copying its words.
+
+- `objectiveChanged` is `null` at the start. Later it compares the exact task text with the previous state on that branch. On Undo it compares the restored task with the one you just left. Check a win with `false` against your notes. A change in wording alone can’t show that the task was fulfilled.
+- `exits`, `inventory` and `optionalObjectives` are counts. Illustrated games add `nearby` and the total `puzzlesSolved` on the current branch.
+- In illustrated games, `state.unpictured.nearby` and `state.unpictured.inventory` give positions starting at one. For example, `[2]` means the second entry has no assigned object picture. Use your note for that turn to identify it. A borrowed hat might need only a name. A distant buoy listed beside you might suggest you can take it. Check the wording and try the action.
+
 On the opening and moves, read the outcome and three lists under `playtest`.
 
 - **Issues** flag friction, errors or confusing wording. Did a gate appear locked after the player opened it?
@@ -107,6 +135,14 @@ Add `--voice` to the playtest command for [live narration](thinking/VOICES.md). 
 - `source` distinguishes bundled `pre-recorded` audio, a `cached` reading, a fresh `live` request or a shared `in-flight` request. Check `status` for `served`, `failed`, `budget` or `cancelled`. Time in `ms` measures server handling. A served response cannot establish what reached the listener’s ears.
 
 Try one reply twice, a character returning after a move, then Undo. Listen in the actual player. The diagnostics omit the script, credentials and provider IDs. Treat the file as private even so.
+
+## Review the run independently
+
+Give a fresh reviewer the tested module, intended outcomes, turn notes and relevant views. Include the matching event details with the `playtest` field omitted. Hold back the earlier reader’s predictions and the GM’s critique until the reviewer has recorded their findings.
+
+> Compare the opening, a failed attempt, recovery, ending and any Undo branches. Cite the run, sequence, turn and relevant passage. Which clues could the player discover before choosing? Does the final task agree with the outcome? Compare the words, art, item lists and controls. Separate what the module left ambiguous, what the GM chose and what the display made hard to find. Include a case that worked. Mark missing evidence unchecked. Suggest the smallest repeatable check for each concern. Don’t edit anything.
+
+Then compare all three accounts. If a clue appears in the reply but only after scrolling on a phone, you have evidence about presentation. If the GM omitted it despite clear directions, try another opening. If the directions disagree about when to reveal it, show the author both passages.
 
 ## Report back after every playtest
 

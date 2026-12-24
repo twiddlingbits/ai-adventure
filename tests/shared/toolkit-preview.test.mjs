@@ -70,7 +70,9 @@ test("Thinking callback receives only the observation and disk history is opt-in
     const route = "/api/thinking";
     const {revision} = await visit(route);
     await visit(route,{action:"start",id:randomUUID(),story:"snow",revision,playerName:"Identity"});
-    assert.deepEqual(events,[[{phase:"start",turn:0,outcome:"playing",playtest:{issues:[],entertainment:[secret],challenge:[]}}]]);
+    assert.deepEqual(events,[[{phase:"start",turn:0,outcome:"playing",
+      state:{objectiveChanged:null,optionalObjectives:0,exits:1,inventory:0},
+      playtest:{issues:[],entertainment:[secret],challenge:[]}}]]);
     assert.equal(readdirSync(join(folder,".ai-adventure")).includes("playtests"),playtest);
     if (playtest) {
       const name = readdirSync(server.playtestDirectory).find(f=>f.endsWith(".jsonl"));
@@ -79,6 +81,64 @@ test("Thinking callback receives only the observation and disk history is opt-in
       assert.match(raw,/private-canary/);
     }
   }
+});
+
+test("private state distinguishes two endings across Undo without copying player words or judging missing art", async t => {
+  const canary = "echo-" + randomUUID().slice(0,8);
+  const folder = project({
+    "module.md":"Signal the boat. The buoy is scenery. " + secret,
+    "listing.json":JSON.stringify({id:"boat",title:"On the pier",description:"A short trip."}),
+    "images/images.json":JSON.stringify({theme:"journal",images:[
+      {kind:"object",file:"bell.webp",alt:"A bell",description:secret},
+    ]}),
+    "images/bell.webp":cover,
+  });
+  const bell = {name:"Bell",image:"bell.webp"};
+  const scene = {location:"Pier",description:canary,objective:"Signal the boat for " + canary,
+    exits:[],inventory:[{name:canary,image:null}],optionalObjectives:[canary],image:null,visibleObjects:[bell]};
+  const answers = [
+    {outcome:"playing",scene,newlySolved:[]},
+    {outcome:"won",scene:{...scene,visibleObjects:[bell,{name:canary + " buoy",image:null}]},newlySolved:[canary,canary]},
+    {outcome:"won",scene:{...scene,objective:"Boat signalled.",optionalObjectives:[]},newlySolved:[canary]},
+  ];
+  const send = async body => {
+    assert.doesNotMatch(body,/objectiveChanged|unpictured/);
+    return reply(JSON.stringify({...answers.shift(),reply:canary,edits:[{append:secret}],handout:null,
+      playtest:{issues:[],entertainment:[],challenge:[]}}));
+  };
+  const server = await startPreviewServer(folder,{playerDir,send,playtest:true});
+  t.after(server.close);
+  const visit = browser(server.url);
+  const route = "/api/thinking";
+  const act = ({revision}, command) => visit(route,{id:randomUUID(),revision,...command});
+  const start = await act(await visit(route),{action:"start",story:"boat",playerName:canary});
+  const first = await act(start,{action:"move",text:canary});
+  const restored = await act(first,{action:"undo"});
+  const second = await act(restored,{action:"move",text:canary});
+  await act(second,{action:"undo"});
+  assert.equal(answers.length,0);
+
+  const path = readdirSync(server.playtestDirectory).find(file=>file.endsWith(".jsonl"));
+  const raw = readFileSync(join(server.playtestDirectory,path),"utf8");
+  assert.ok(!raw.includes(canary));
+  assert.ok(!raw.includes(secret));
+  assert.doesNotMatch(raw,/Signal the boat|Boat signalled|buoy/);
+  const rows = raw.trim().split("\n").map(line=>JSON.parse(line));
+  assert.deepEqual(rows.map(row=>[row.phase,row.parent,row.restored,row.state.objectiveChanged]),[
+    ["start",null,undefined,null],["move",1,undefined,false],["undo",2,1,false],
+    ["move",1,undefined,true],["undo",4,1,true],
+  ]);
+  assert.deepEqual(rows[1].state,{objectiveChanged:false,optionalObjectives:1,exits:0,inventory:1,
+    nearby:2,puzzlesSolved:1,unpictured:{nearby:[2],inventory:[1]}});
+  assert.deepEqual(rows[1].pictures.nearby,["bell.webp",null]);
+  assert.deepEqual(rows[3].state,{objectiveChanged:true,optionalObjectives:0,exits:0,inventory:1,
+    nearby:1,puzzlesSolved:1,unpictured:{nearby:[],inventory:[1]}});
+  for (const row of [rows[2],rows[4]]) {
+    assert.deepEqual(row.state,{...rows[0].state,objectiveChanged:row.state.objectiveChanged});
+    assert.equal(row.playtest,null);
+  }
+  assert.deepEqual(rows[1].playtest.issues,[]);
+  assert.deepEqual(rows[3].playtest.issues,[]);
 });
 
 test("Classic preview runs the draft privately, with one paid adapter call per round and no repeat on retry", async t => {

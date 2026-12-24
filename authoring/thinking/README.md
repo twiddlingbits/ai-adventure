@@ -153,6 +153,8 @@ Create a `tests/` folder next to `module.md`. For example, `tests/crossing.md` m
 
 Use Markdown for a walkthrough or JSON for a scripted rehearsal. Keep only fictional examples here. Leave executable checks in the shared test tools and keep real transcripts and saves private. The build leaves `tests/` out of the playable copy, and the Game Master never sees the walkthrough. Adding a file alone does not run it.
 
-Start twice and compare the facts. Then give a fresh reader the opening without your walkthrough. The first time they see a choice you didn’t expect, ask what gave them the idea.
+Ask a [fresh reader to check the module](../PLAYTEST.md#get-a-fresh-reading-of-a-thinking-module) before play. Start twice and compare the facts. Give a different person the opening without your walkthrough. When they try something you didn’t expect, ask what gave them the idea.
+
+Compare the opening task with the ending. If the task is to deliver two letters, does boarding the mail boat really finish the job? Check the task and the bag after delivery, then Undo and try again. Keep [short notes by turn](../PLAYTEST.md#keep-brief-notes-by-turn) so a [reviewer can compare both attempts](../PLAYTEST.md#review-the-run-independently) before reading the GM’s feedback.
 
 Use `--playtest` for a [private report per game](../PLAYTEST.md#read-the-playtest-history). Compare the story hash and Git revision before drawing conclusions across drafts. Ask your assistant to summarize the GM’s issues, ideas for fun and optional challenges after each run, even when a category is empty. Keep that history away from the GM and fresh players.
