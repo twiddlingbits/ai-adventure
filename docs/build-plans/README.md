@@ -71,6 +71,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06G | Describe finished illustrations | Complete locally | [Plan](06g-illustration-review/PLAN.md) · [Results](06g-illustration-review/RESULTS.md) · `064102d` |
 | 06H | Private Thinking playtest history | Complete locally | [Plan](06h-playtest-history/PLAN.md) · [Results](06h-playtest-history/RESULTS.md) |
 | 06I | Optional speech for Thinking | Complete locally | [Plan](06i-thinking-voice/PLAN.md) · [Results](06i-thinking-voice/RESULTS.md) |
+| 06J | Adventure casts and narration | In progress | [Plan](06j-thinking-cast/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

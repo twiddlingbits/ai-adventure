@@ -75,6 +75,16 @@ The player can inspect a handout again from the turn that revealed it. Supply eq
 
 Prove it in [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/telling-the-bees/module.md) under both themes. See [decision 045](../decisions/045-illustrated-thinking.md) and the [build plan](../build-plans/04g1-illustrated-thinking/PLAN.md).
 
+## Voices and narration
+
+An adventure can have a cast just as it can have a collection of illustrations. A **voice** is a reusable synthetic performer. A **voice description** tells the GM how that performer sounds. The **adventure cast** includes a consistent narrator and optional character voices. A **performance** combines words, voice and acting directions. **Pre-recorded narration** is finished audio supplied with the adventure. **Live narration** is made during play, even when a later listen reuses a cached recording. A voice can do both.
+
+Let authors delegate casting, choose from short audition samples or give their own direction. Search the wider voice library or use Voice Design to create a synthetic performer from a description. Let the GM make interesting performances in the spirit of the module without requiring stage directions in it. Remember the cast across turns, resume and undo. Let an operator offer additional voices and explicitly limit new designs.
+
+Play or stop a reply, a handout or an object in its free close-up. Let the arrival reply speak for the location. Offer separate, initially off choices to read new replies and new object or handout images. Avoid repeating a reading the player just heard. Speech neither spends a turn nor changes the outcome. Keep text fully usable if sound fails.
+
+Prefer authorized pre-recorded narration, including without a speech account. Authors fund preparation. A host funds its own live narration and approves its own voice bindings. A standalone app can play recordings alone, use a publisher service or accept the player's private key. Never distribute credentials, private auditions, provider bindings or saves. See [06J](../build-plans/06j-thinking-cast/PLAN.md).
+
 ## Longer stories and harder tests
 
 The following are tests for later steps, not features of the rehearsal. Treat implementation examples as options. Test whether a notebook and judgment suffice before prescribing a tool. For a constraint a product must guarantee, enforce it outside the model.
