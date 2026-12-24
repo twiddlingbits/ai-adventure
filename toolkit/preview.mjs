@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { createServer } from "node:http";
+import { pipeline } from "node:stream/promises";
 import { join } from "node:path";
 import { playerHandler } from "../game-server/local.mjs";
 import { playtestHistory } from "./playtest-history.mjs";
@@ -8,6 +9,7 @@ import { playtestHistory } from "./playtest-history.mjs";
 /**
  * @param {string} projectDir
  * @param {{send:(body:string, signal:AbortSignal)=>Promise<Response>, assistant?:boolean, port?:number, playerDir?:string,
+ *   speech?: ReturnType<typeof import("../game-server/providers/elevenlabs.mjs").createSpeech>,
  *   playtest?:boolean, onPlaytest?:(row:object)=>void|Promise<void>}} options
  * @returns {Promise<{url:string, close:()=>Promise<void>, playtestDirectory?:string}>}
  */
@@ -23,8 +25,10 @@ export async function startPreviewServer(projectDir, { port = 0, ...options }) {
         ...(["GET","HEAD"].includes(req.method) ? {} : { body: req, duplex: "half" }),
       });
       const response = await handle(request);
+      if (res.destroyed) return await response.body?.cancel();
       res.writeHead(response.status, Object.fromEntries(response.headers));
-      res.end(Buffer.from(await response.arrayBuffer()));
+      if (response.body) await pipeline(response.body,res);
+      else res.end();
     } catch {
       if (!res.headersSent) res.writeHead(500);
       res.end();

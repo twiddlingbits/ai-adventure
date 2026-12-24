@@ -57,7 +57,7 @@ function classicPreview(story, origin, send, assistant, store) {
 }
 
 
-function thinkingPreview(story, send, assistant, store, onPlaytest) {
+function thinkingPreview(story, send, assistant, store, onPlaytest, speech) {
   const name = assistant ? "assistant" : defaultModel;
   return thinkingHandler({
     stories: [story], store,
@@ -65,10 +65,10 @@ function thinkingPreview(story, send, assistant, store, onPlaytest) {
     leaseMs: assistant ? 31 * 60_000 : undefined,
     provider: {
       name, models: [{ id: name, label: name }],
-      onPlaytest,
-      respond(story, audit, _model, _fast, playerName) {
+      onPlaytest, speech,
+      respond(story, audit, _model, _fast, playerName, performance) {
         return gameMaster(story.module, defaultModel, send, {
-          localAssistant: assistant, playerName, images: story.art?.images,
+          localAssistant: assistant, playerName, images: story.art?.images, performance,
           playtest: onPlaytest ? notes => { audit.notes = notes; } : undefined,
         });
       },
@@ -82,7 +82,8 @@ const desktop = "adventure://game";
  * Create one private player for an embedded app. No listener or browser cookies.
  * @param {string} projectDir
  * @param {{send: (body:string, signal:AbortSignal)=>Promise<Response>, assistant?:boolean,
- *   store?: import("./storage/index.ts").Store<any>, playerDir?:string}} options
+ *   store?: import("./storage/index.ts").Store<any>, playerDir?:string,
+ *   speech?: ReturnType<typeof import("./providers/elevenlabs.mjs").createSpeech>}} options
  * @returns {(request: Request) => Promise<Response>}
  */
 export function createLocalGame(projectDir, options) {
@@ -90,7 +91,7 @@ export function createLocalGame(projectDir, options) {
 }
 
 // Internal adapter for the desktop protocol and loopback browser preview.
-export function playerHandler(projectDir, {send, assistant = true, playerDir = bundledPlayer, store = memoryStore(), onPlaytest = undefined}, origin) {
+export function playerHandler(projectDir, {send, assistant = true, playerDir = bundledPlayer, store = memoryStore(), onPlaytest = undefined, speech}, origin) {
   if (typeof send !== "function") throw Error("A Game Master transport is required.");
   const classic = ["adventure.json", "starter.json"].some(file => existsSync(join(projectDir, file)));
   if (classic === existsSync(join(projectDir, "module.md")))
@@ -106,7 +107,7 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     reserveCall: limit => store.reserveCall(limit),
   } : store;
   const handle = classic ? classicPreview(story, origin, send, assistant, sessions)
-    : thinkingPreview(story, send, assistant, sessions, embedded ? undefined : onPlaytest);
+    : thinkingPreview(story, send, assistant, sessions, embedded ? undefined : onPlaytest, speech);
   const route = classic ? "/api/classic" : "/api/thinking";
   const cookie = classic ? "adventure_guest_live" : "__Host-thinking";
   const localToken = randomUUID();
@@ -146,7 +147,8 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     response.headers.set("X-Content-Type-Options", "nosniff");
     response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
     response.headers.set("Content-Security-Policy",
-      "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+      "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" +
+      (speech && !classic ? "; media-src 'self' blob:" : ""));
     return response;
   };
 }

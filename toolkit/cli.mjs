@@ -16,13 +16,15 @@ const help = `AI Adventure
   ai-adventure describe-images [folder] [--apply]   Blind review, then apply JSON on stdin
   ai-adventure test [folder]
   ai-adventure build [folder] [--out <output-root>]
-  ai-adventure play [folder] [--assistant | --openai] [--playtest] [--port <number>]
+  ai-adventure play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
+  ai-adventure prepare-voice [folder] [--image file.webp] [--generate]
   ai-adventure gm next [--wait]       Run in the adventure folder
   ai-adventure gm reply [file]        Or pipe a JSON answer on stdin
 
 Play defaults to your coding assistant as GM. It must run the gm commands.
 For private Thinking feedback, add --playtest. One file per run in .ai-adventure/playtests/.
 For paid play, put OPENAI_API_KEY in the adventure's .env and use --openai.
+For optional paid Thinking speech, supply ELEVENLABS_API_KEY and use --voice.
 Use a new lowercase folder name for create. The default engine is Classic.`;
 
 function create(dir, engine) {
@@ -71,7 +73,8 @@ async function preview(dir, options) {
   }
   let server;
   try {
-    server = await startPreviewServer(dir, { send, port, assistant: !options.openai, playtest:options.playtest });
+    const speech = options.voice ? (await import("./voice.mjs")).openSpeech(dir) : undefined;
+    server = await startPreviewServer(dir, { send, port, assistant: !options.openai, playtest:options.playtest, speech });
     if (server.playtestDirectory) console.error("Private playtest history (one file per game):", server.playtestDirectory);
   } catch (error) {
     bridge?.close();
@@ -97,7 +100,8 @@ async function main([command, ...args]) {
   const engines = { classic:boolean, thinking:boolean };
   const flags = { create:engines, guide:engines, check:{}, test:{}, build:{out:string},
     "describe-images":{apply:boolean},
-    play:{assistant:boolean, openai:boolean, playtest:boolean, port:string} };
+    "prepare-voice":{generate:boolean, image:string},
+    play:{assistant:boolean, openai:boolean, playtest:boolean, voice:boolean, port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
   const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:true });
   if (positionals.length > 1 || (values.assistant && values.openai) || (values.thinking && values.classic))
@@ -115,6 +119,12 @@ async function main([command, ...args]) {
   }
   if (command === "build") return console.log(buildAdventure(dir, resolve(values.out ?? join(dir,"..","dist"))));
   const entry = prepare(dir);
+  if ((values.voice || command==="prepare-voice") && entry.engine!=="thinking")
+    throw Error("Speech is for Thinking adventures only.");
+  if (command==="prepare-voice") {
+    const { prepareVoice } = await import("./voice.mjs");
+    return prepareVoice(dir,values);
+  }
   if (values.playtest && entry.engine !== "thinking") throw Error("--playtest is for Thinking adventures only.");
   if (command === "play") return preview(dir, values);
   console.log("Valid " + entry.engine + " adventure " + entry.id);

@@ -30,7 +30,7 @@ const currentReply = state => state.history.at(-1)?.reply ?? state.opening;
 
 // Optional delivery is never a reason to reject or repair a move. Save only
 // offsets into accepted words, known voice names, cues and authorized files.
-function frame(value,story,state) {
+function frame(value,story,state,frames) {
   const words = currentReply(state);
   const reply = [];
   if (Array.isArray(value?.reply)) {
@@ -42,13 +42,16 @@ function frame(value,story,state) {
     }
   }
   const pictures = [];
-  if (story.art && Array.isArray(value?.pictures)) {
-    const available = pictureText(story,state);
-    for (const part of value.pictures.slice(0,34)) {
-      const file = part?.file;
-      if (typeof file !== "string" || !Object.hasOwn(available,file)) continue;
+  if (story.art) {
+    // Record even a default reading the first time this version of the
+    // illustration appears. A change of scene art has its own filename.
+    const seen = new Set(frames.flatMap(previous=>previous?.pictures.map(p=>p.file) ?? []));
+    const choices = Array.isArray(value?.pictures) ? value.pictures.slice(0,34) : [];
+    for (const file of Object.keys(pictureText(story,state))) {
+      if (seen.has(file)) continue;
+      const part = choices.find(p=>p?.file===file);
       const item = {file,...direction(part)};
-      const quote = part.quote;
+      const quote = part?.quote;
       if (typeof quote === "string" && quote.length <= 1000 && quote.trim() && words.includes(quote) &&
           (state.scene.image === file || [...state.scene.visibleObjects,...state.scene.inventory].some(o=>o.image===file))) {
         item.quote = quote;
@@ -66,7 +69,7 @@ export function savedPerformance(saved,command,state,enabled) {
   if (command.state !== undefined && state.history.length < command.state.history.length) {
     return {performance:{id:previous?.id ?? randomUUID(),frames}};
   }
-  frames[state.history.length] = frame(command.performance,command.story,state);
+  frames[state.history.length] = frame(command.performance,command.story,state,frames);
   return {performance:{id:previous?.id ?? randomUUID(),frames}};
 }
 
@@ -124,7 +127,7 @@ export function resolveReading(story,saved,target,speech,owner) {
   if (!story.art || !file || !Object.hasOwn(pictureText(story,state),file)) return;
   const part = picturePart(saved,file);
   const prepared = preparedReading(story,file);
-  if (!part?.quote && speech.has(...prepared)) return prepared;
+  if (!part?.quote && !part?.cue && (!part?.voice || part.voice==="Darian") && speech.has(...prepared)) return prepared;
   return [scope,[segment(part?.quote ?? story.art.assets.get(file).alt,part)]];
 }
 

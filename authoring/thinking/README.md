@@ -107,6 +107,12 @@ Test a request that names only the goal, then one that supplies the missing idea
 
 [Illustrate a location and its reverse view](ILLUSTRATIONS.md), add clickable objects and exits, then test the changes after a move and after Undo. The [quay example](ILLUSTRATIONS.md#prepare-the-files) uses the opening above.
 
+## Speaking the story
+
+Your existing module is enough. With speech enabled, the GM can cast voices and add acting directions while writing a reply. It can remember a casting choice in its private notebook. If a detail matters, say it in ordinary prose. For example, “The ferryman tells even the worst news with the cheerful calm of a weather announcer.”
+
+Use `ai-adventure play --assistant --voice` with a private ElevenLabs key to try it. Speech uses credits. Listen to the same person in two scenes. Check that their voice still fits when their mood changes. Play a picture again after an unrelated move. The same illustration should keep its first reading. Use a different picture when the visible state changes. Handouts read the public image text, so check any quoted clue word for word.
+
 ## How time passes
 
 Acting, looking around, waiting and making a failed attempt each cost one step. Answering a question from known facts or asking for clarification costs none. The player can read the panel for free.

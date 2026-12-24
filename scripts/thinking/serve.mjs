@@ -4,7 +4,8 @@ import { browserModels } from "../../game-server/thinking/browser-model.mjs";
 
 const port = Number(process.env.ADVENTURE_PORT ?? 5188);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error("Invalid local port");
-const provider = browserModels(process.argv[2]);
+const provider = browserModels(process.argv.slice(2).find(arg=>!arg.startsWith("--")));
+if (process.argv.includes("--voice")) provider.speech = (await import("../../toolkit/voice.mjs")).openSpeech(process.cwd());
 const directory = fileURLToPath(new URL("../../.local-saves/thinking/",import.meta.url));
 const server = thinkingServer(directory,provider);
 server.listen(port,"127.0.0.1",()=>{

@@ -49,6 +49,16 @@ For illustrated adventures, [record each art prompt](https://github.com/twiddlin
 
 Every new Thinking game uses one Game Master request for the introduction and first scene, plus one more if a correction is needed. With OpenAI these count toward the limit. Resuming a saved game reuses the opening.
 
+### Hear a Thinking adventure
+
+Speech is optional and uses a separate ElevenLabs account. Put `ELEVENLABS_API_KEY` in the server environment or the adventure's private `.env`. Limit the key to Text to Speech and set a credit ceiling with the provider. Keep the key and `.ai-adventure/` private.
+
+Run `ai-adventure play --assistant --voice` or `ai-adventure play --openai --voice`. The GM can direct the delivery during ordinary play. Press a speaker to listen or enable **Read GM replies** and **Describe new pictures** independently. Both start off. A browser can require a tap to begin playback.
+
+For illustrated stories, run `ai-adventure prepare-voice` to count missing picture readings and characters without sending anything. Add `--image gate.webp` to select one. Add `--generate` only when ready to pay for rendering those captions. It can include pictures the player has yet to discover. The player still needs to earn access to each one.
+
+ElevenLabs receives the words to perform and delivery cues. This can include a name or other details repeated in the story. Cached recordings live in `.ai-adventure/speech/`. Back up recordings you want to keep and delete private recordings you no longer need. Set `AI_ADVENTURE_VOICE_HOME` to the same private working directory for preparation and play if using the multi-story development menu. Each server or preparation process allows up to 100 new speech requests and 10,000 input characters across its sessions. A restart resets those local limits. Provider limits and charges are separate. An interrupted request can still cost credits.
+
 ## Write your own interactive fiction
 
 | If you want to… | Start here |

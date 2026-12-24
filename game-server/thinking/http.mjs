@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { pipeline } from "node:stream/promises";
 import { readFileSync } from "node:fs";
 import { localGames } from "./session-store.mjs";
 import { browserStories } from "./story-modules.mjs";
@@ -8,6 +9,7 @@ import { catalogFolders, sourceFile } from "../shared/adventure-folder.mjs";
 const assets = new Map([
   ["/", ["../../player/thinking/index.html","text/html"]],
   ["/main.mjs", ["../../player/thinking/main.mjs","text/javascript"]],
+  ["/voice.mjs", ["../../player/thinking/voice.mjs","text/javascript"]],
   ["/style.css", ["../../player/thinking/style.css","text/css"]],
   ["/shared/style.css", ["../../player/shared/style.css","text/css"]],
   ["/shared/story-card.js", ["../../player/shared/story-card.js","text/javascript"]],
@@ -49,7 +51,8 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
     const host = "127.0.0.1:" + req.socket.localPort;
     res.setHeader("Cache-Control","no-store");
     res.setHeader("X-Content-Type-Options","nosniff");
-    res.setHeader("Content-Security-Policy","default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader("Content-Security-Policy","default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" +
+      (provider.speech ? "; media-src 'self' blob:" : ""));
     res.setHeader("Content-Type","application/json; charset=utf-8");
     const send = (status,data) => res.writeHead(status).end(JSON.stringify(data));
     try {
@@ -95,6 +98,13 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
       let payload;
       try { payload=JSON.parse(Buffer.concat(chunks).toString()); }
       catch { return send(400,{error:"invalid"}); }
+      if (provider.speech && payload?.action === "speak") {
+        const response = await games.speak(token,payload);
+        if (res.destroyed) return await response.body.cancel();
+        res.writeHead(response.status,Object.fromEntries(response.headers));
+        await pipeline(response.body,res);
+        return;
+      }
       const result = await games.act(token,payload);
       return send(result.error ? 409 : 200,result);
     } catch {
