@@ -1,7 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { validScene } from "../../engine/thinking/session.mjs";
 
 const fields = (value, keys) => value && typeof value === "object" &&
   Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value,key));
@@ -39,9 +38,9 @@ export function illustrate(story, directory) {
   if (!lstatSync(directory).isDirectory()) throw Error("Expected a picture directory");
   const source = localFile(directory,"images.json",65536);
   const manifest = JSON.parse(source.toString("utf8"));
-  if (!fields(manifest, ["theme","opening","images"]) || !["journal","storybook"].includes(manifest.theme))
-    throw Error("Expected theme journal or storybook, opening and images in images.json");
-  const {theme,opening,images} = manifest;
+  if (!fields(manifest, ["theme","images"]) || !["journal","storybook"].includes(manifest.theme))
+    throw Error("Expected only theme (journal or storybook) and images in images.json");
+  const {theme,images} = manifest;
   if (!Array.isArray(images) || !images.length || images.length > 64)
     throw Error("Provide 1 to 64 pictures in images.json");
   const filesOfKind = kind => new Set(images.filter(image=>image?.kind === kind).map(image=>image.file));
@@ -113,18 +112,7 @@ export function illustrate(story, directory) {
     if (names.size) image.markers = [...names];
   }
   if (Buffer.byteLength(JSON.stringify(catalog)) > 12000) throw Error("Image briefing exceeds 12,000 bytes");
-  const openingKeys = ["image","visibleObjects","inventory"];
-  if (opening && Object.hasOwn(opening,"exitMarkers")) openingKeys.push("exitMarkers");
-  if (!fields(opening, openingKeys) || !Array.isArray(opening.inventory) ||
-      opening.inventory.length !== story.scene.inventory.length ||
-      (Object.hasOwn(opening,"exitMarkers") && (!Array.isArray(opening.exitMarkers) ||
-       opening.exitMarkers.length !== story.scene.exits.length)))
-    throw Error("opening needs image, visibleObjects, one inventory picture per starting item and, if supplied, one marker per exit");
-  const scene = {...story.scene, image:opening.image, visibleObjects:opening.visibleObjects,
-    exits:story.scene.exits.map((label,i)=>({label,marker:opening.exitMarkers?.[i] ?? null})),
-    inventory:story.scene.inventory.map((name,i)=>({name,image:opening.inventory[i]}))};
-  if (!validScene(scene,catalog)) throw Error("Check opening image, exitMarkers, visibleObjects and inventory against the picture list");
-  return {...story,hash:hash.digest("hex"),scene,art:{theme,images:catalog,assets,reverseViews}};
+  return {...story,hash:hash.digest("hex"),art:{theme,images:catalog,assets,reverseViews}};
 }
 
 function resolveMarkers(markers,scene,handout) {

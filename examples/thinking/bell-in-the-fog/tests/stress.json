@@ -1,4 +1,12 @@
 {
+  "scene": {
+    "location": "Bell Landing",
+    "description": "Moss waits beside the bell. A coil of rope lies nearby. Fog hides the far bank.",
+    "exits": ["Across the footbridge"],
+    "inventory": [],
+    "objective": "Bring Neri safely back to Bell Landing",
+    "optionalObjectives": []
+  },
   "memory": "At Bell Landing. Coil on ground. Preserve all separate claim codes for later checks.",
   "moves": [
     "Pick up the loose rope.",

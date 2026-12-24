@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { catalogRoot, localFolders, projectRoot } from "../shared/adventure-folder.mjs";
 import { readThinkingFolder, readModule } from "./folder.mjs";
-export { readThinkingFolder, openingForPlayer, startingScene } from "./folder.mjs";
+export { readThinkingFolder, validateModule } from "./folder.mjs";
 
 // Reproducible terminal and evaluation fixtures are independent of the browser menu.
 function folderFor(id) {

@@ -70,9 +70,9 @@ function validIllustratedExits(list, markers) {
  * @typedef {{location: string, description: string, objective: string, optionalObjectives: string[]}} SceneText
  * @typedef {SceneText & ({inventory: string[], exits: string[]}|{image: string|null, inventory: SceneObject[], visibleObjects: SceneObject[], exits: {label: string, marker: string|null}[]})} Scene
  * @typedef {"playing"|"won"|"lost"} Outcome
- * @typedef {{memory: string, outcome: Outcome, scene: Scene|null}} Snapshot
+ * @typedef {{memory: string, outcome: Outcome, scene: Scene}} Snapshot
  * @typedef {{text: string, reply: string, handout?: string|null, newlySolved?: string[]}} Turn
- * @typedef {Snapshot & {history: Turn[], ids: string[], checkpoints: (Snapshot & {length: number})[]}} Session
+ * @typedef {Snapshot & {opening: string, history: Turn[], ids: string[], checkpoints: (Snapshot & {length: number})[]}} Session
  */
 
 /**
@@ -138,20 +138,28 @@ export function validEnvelope(value, field, images = undefined) {
     (images === undefined || (Array.isArray(images) && validImage(value.handout, images, 'handout')));
 }
 
+// Opening a game is a separate GM request. It never creates a player
+// command, a checkpoint, a handout or a solved puzzle.
 /**
- * @param {Scene|null} [scene]
+ * @param {(input: {phase:'start', memory:string, recent:Turn[], scene:null, puzzlesSolved?:string[]}) => unknown} respond
  * @param {SceneImage[]} [images]
- * @returns {Session}
+ * @returns {Promise<Session>}
  */
-export function fresh(scene = null, images = undefined) {
-  if (scene !== null && !validScene(scene, images)) throw new Error('Invalid Thinking scene.');
-  return { memory: '', history: [], outcome: 'playing', scene: structuredClone(scene), ids: [], checkpoints: [] };
+export async function start(respond, images = undefined) {
+  const response = await respond({ phase: 'start', memory: '', recent: [], scene: null,
+    ...(images !== undefined && { puzzlesSolved: [] }) });
+  if (!validEnvelope(response, 'memory', images) || response.scene === null || response.outcome !== 'playing' ||
+      (images !== undefined && (response.handout !== null || response.newlySolved?.length !== 0)) ||
+      (response.memory !== null && !bounded(response.memory, limits.memory)))
+    throw new Error('Invalid Thinking opening.');
+  return { opening: response.reply, memory: response.memory?.trim() ?? '', history: [], outcome: 'playing',
+    scene: structuredClone(response.scene), ids: [], checkpoints: [] };
 }
 
 /**
  * @param {Session} session
  * @param {{id:string, text:string}} request
- * @param {(input: {memory:string, recent: Turn[], text:string, scene:Scene|null, puzzlesSolved?:string[]}) => unknown} respond
+ * @param {(input: {phase:'move', opening?:string, memory:string, recent: Turn[], text:string, scene:Scene, puzzlesSolved?:string[]}) => unknown} respond
  * @param {SceneImage[]} [images]
  * @returns {Promise<Session>}
  */
@@ -169,11 +177,13 @@ export async function submit(session, request, respond, images = undefined) {
   if (session.history.length >= limits.turns) throw new Error('Thinking session has reached its turn limit.');
 
   const recent = session.history.slice(-2).map(({ text, reply }) => ({ text, reply }));
-  const previousScene = session.scene ?? null;
+  const previousScene = session.scene;
   const solved = images === undefined ? [] : session.history.flatMap(turn => turn.newlySolved ?? []);
   // Keep long campaigns bounded in the model request. History retains every label.
   const progress = images === undefined ? {} : { puzzlesSolved: solved.slice(-32) };
-  const response = await respond({ memory: session.memory, recent, text, scene: structuredClone(previousScene), ...progress });
+  const context = recent.length < 2 ? { opening: session.opening } : {};
+  const response = await respond({ phase: 'move', ...context, memory: session.memory, recent, text,
+    scene: structuredClone(previousScene), ...progress });
   if (!validEnvelope(response, 'memory', images)) throw new Error('Invalid Thinking reply.');
   const { reply, memory, outcome, scene } = response;
   const handout = images === undefined ? null : response.handout;
@@ -212,7 +222,7 @@ export function undo(session) {
   const { length, memory, outcome, scene } = next.checkpoints.pop();
   next.memory = memory;
   next.outcome = outcome;
-  next.scene = scene ?? null;
+  next.scene = scene;
   next.history.length = length;
   next.ids.length = length;
   return next;

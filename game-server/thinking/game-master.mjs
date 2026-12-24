@@ -40,10 +40,13 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
     ]},
   ];
   const cacheKey = "thinking-" + createHash("sha256").update(JSON.stringify(prefix)).digest("hex").slice(0, 32);
-  /** @param {{memory: string, scene?: object | null, recent: object[], text: string, puzzlesSolved?: string[]}} move */
-  return async ({ memory, scene = null, recent, text, puzzlesSolved = [] }) => {
+  /** @param {{phase: "start"|"move", opening?: string, memory: string, scene: object | null, recent: object[], text?: string, puzzlesSolved?: string[]}} move */
+  return async ({ phase, opening, memory, scene = null, recent, text, puzzlesSolved = [] }) => {
+    const starting = phase === "start";
     const progress = images ? {puzzlesSolved} : {};
-    const input = [...prefix, {role: "user", content: JSON.stringify({playerName, notebook: memory, scene, ...progress, recent, command: text})}];
+    const frame = {phase, playerName, notebook: memory, scene, ...progress, recent,
+      ...(!starting && {opening, command: text})};
+    const input = [...prefix, {role: "user", content: JSON.stringify(frame)}];
     for (let round = 0; round < 2; round++) {
       const body = {
         model, store: false, service_tier: fast ? "fast" : "default",
@@ -68,10 +71,14 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
       record?.({edits, reply, outcome, scene:structuredClone(replacement), ...extras});
       if (images) checkMarkers(replacement,images);
       let change;
-      if (replacement !== null && !validScene(replacement,images)) {
+      if (starting && (replacement === null || outcome !== "playing" ||
+          (images && (proposal.handout !== null || !Array.isArray(proposal.newlySolved) || proposal.newlySolved.length)))) {
+        change = {error:"Start with a complete scene and outcome playing." +
+          (images ? " Use handout null and newlySolved []." : "")};
+      } else if (replacement !== null && !validScene(replacement,images)) {
         change = {error: images
-          ? "Return a complete eight-field scene or null. Use a location filename for image, {label,marker} entries for exits and {name,image} entries with object filenames for inventory and visibleObjects. Use null for missing markers or pictures."
-          : "Return scene as the complete six-field public display within the limits, or null if unchanged."};
+          ? "Return a complete eight-field scene. Use a location filename for image, {label,marker} entries for exits and {name,image} entries with object filenames for inventory and visibleObjects. Use null for missing markers or pictures."
+          : "Return scene as the complete six-field public display within the limits."};
       } else if (images && !validEnvelope(proposal,"edits",images)) {
         change = {error:"Use handout null or an exact handout filename for evidence just revealed. newlySolved must be [] or up to four brief, nonblank single lines of at most 80 characters."};
       } else change = applyBatch(memory, edits);
