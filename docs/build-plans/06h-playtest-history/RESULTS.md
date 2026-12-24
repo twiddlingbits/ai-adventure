@@ -14,3 +14,11 @@ The reviewer identified draft-local Git executable lookup, inherited repository 
 - The GM reported no issues, 22 entertainment ideas and 17 optional challenges, including repeats. The missed ending discrepancy illustrates why reviewers should check the images and object lists independently. No additional difficulty changes were made.
 
 No release, deployment or public game change. The private history contains neither the replay transcript nor a copy of the draft. Keep reproducible scenarios in the adventure’s tests.
+
+## Follow-up on scene coverage
+
+The first object-only review missed an absent figure in the location art. The corrected workflow lists expected and absent details from the module before reading the independent report. It accounts for every supplied image and compares unchanged backgrounds, return views and close-ups separately. The toolkit prints distinct instructions for the blind reviewer and the authoring assistant.
+
+An independent review of the final 17 illustrations plus the separate cover identified the figure in both floor views, in the distance from the path, at victory and on the cover. The floor target selected the right object. Two more Terra rehearsals checked 29 image responses. The first lost the dragon target at the bend. With clearer picture descriptions the second showed both targets on the floor and only the dragon on the path and ledge. Undo restored the opening. The GM flagged no issues and gave seven entertainment suggestions and five optional challenge ideas, including repeats. The separate scene checks caught what the GM missed.
+
+Type, guide and installed toolkit checks passed. Both full suites passed 954 tests apiece. The final focused review and illustrated catalog checks passed 32 tests. The catalog passed six validator tests and 22 Classic cases with the local toolkit.

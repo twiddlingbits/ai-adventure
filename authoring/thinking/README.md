@@ -141,6 +141,8 @@ Run `ai-adventure check` in your adventure folder. The free check verifies the l
 
 ## Keep playtests beside your adventure
 
+When you change what the player can see, [review the affected scenes](ILLUSTRATIONS.md#check-the-story-against-each-view) even if the art files didn’t change. Check the main illustration and the object close-ups separately.
+
 Create a `tests/` folder next to `module.md`. For example, `tests/crossing.md` might list a blocked crossing, the clue a player should see, then a second attempt that succeeds. For an illustrated adventure, include which picture should appear and which secrets should stay hidden.
 
 Use Markdown for a walkthrough or JSON for a scripted rehearsal. Keep only fictional examples here. Leave executable checks in the shared test tools and keep real transcripts and saves private. The build leaves `tests/` out of the playable copy, and the Game Master never sees the walkthrough. Adding a file alone does not run it.

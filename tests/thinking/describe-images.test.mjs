@@ -34,6 +34,14 @@ test("a fresh reviewer sees anonymous WebPs only, including reverse views", asyn
   const task = await describeImages(root);
   t.after(() => rmSync(task.review.directory,{recursive:true,force:true}));
   assert.equal(task.revision,revision);
+  assert.match(task.review.task,/every supplied WebP/);
+  assert.match(task.review.task,/one observation per anonymous ID/);
+  assert.match(task.review.task,/foreground.*background/);
+  assert.match(task.review.task,/unchecked/);
+  assert.match(task.coordinator,/unchanged backgrounds/);
+  assert.match(task.coordinator,/account for every ID/);
+  assert.match(task.coordinator,/location illustration itself/);
+  assert.match(task.coordinator,/icons and clickable areas separately/);
   assert.doesNotMatch(JSON.stringify(task.review), /quay|raft|chart|solution|island|timbers|shore|bank/i);
   assert.deepEqual(Object.values(task.key).sort(), images.map(i=>i.file).sort());
   assert.deepEqual(readdirSync(task.review.directory).sort(), Object.keys(task.key).sort());

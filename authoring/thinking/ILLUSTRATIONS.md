@@ -78,11 +78,11 @@ An artist can draw exactly what you asked for and still get the puzzle wrong. **
 
 > Have a fresh, independent visual reviewer describe the finished illustrations without seeing this conversation or the adventure. Check its observations against my module. Update the private descriptions, report corrections and bring story decisions to me.
 
-Here’s how your assistant does that.
+Start a review whenever an illustration changes **or the story changes what the player should see**. A new character, an object moved into the foreground or a different description of a room can make an untouched illustration wrong.
 
-1. Put the finished WebPs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `alt` text. Run `ai-adventure describe-images` from the adventure folder.
+1. First, [list what should be visible or absent in each affected view](#check-the-story-against-each-view). Keep this in `tests/`. Put the finished WebPs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `alt` text. Run `ai-adventure describe-images` from the adventure folder.
 2. Pass **only the `review` object** to a new vision-capable agent, task or thread with no inherited context. It contains a temporary directory of randomly named copies and the inspection instructions. Keep the filename key, prompts, original names, captions, module, tests and conversation out of that session. If your tool cannot start a fresh reviewer, use a new chat with just the copies and the brief. Mark unseen images unchecked.
-3. Wait for the observations before matching IDs to files with `key`. Compare what the reviewer saw with the art, `alt` text, module and current scene. Only now consult `ART-PROMPTS.md` to trace a discrepancy. See [how to resolve a mismatch](#resolve-an-illustration-mismatch).
+3. Match the observations back to `key`. Account for every ID, including unchanged locations. Mark any missing observation **unchecked**. As the authoring assistant, compare each actual view and its blind observations with your list from step 1. Only then consult `ART-PROMPTS.md` to trace a discrepancy.
 4. Keep the selection condition and add concise visible details to the private `description`. For example, “Until the boat arrives. The rope ends high above the railing. One window shines across the water.” The module and game state decide what is true and reachable. The GM receives the description as text. A reverse view uses `from` and optional `whenVisible`, so review its appearance and public `alt` separately.
 5. Pipe UTF-8 JSON in this form to `ai-adventure describe-images --apply` using the returned `revision` and original filenames. Include only reviewed entries. Each description replaces the whole line, up to 320 characters.
 
@@ -99,6 +99,24 @@ Here’s how your assistant does that.
 ```
 
 The command prepares copies and checks edits locally. Your independent reviewer supplies the vision. The command updates only private descriptions and rejects a stale review if the module, list or images changed. Review changed illustrations again, update public alternatives separately, remove the temporary copies and [play the scene](../PLAYTEST.md#inspect-the-pictures-on-every-turn). Check for spoilers and misleading clues at normal size and in close-up.
+
+## Check the story against each view
+
+The blind reviewer can tell you what’s there. Only someone who knows the story can tell you what’s missing. Keep those jobs separate.
+
+Before reading the blind report, use the module to list what the player should see in each affected view. Include the opening, return visits, alternate states, reverse views and endings where the detail would be in frame. Put the expectations in the adventure’s `tests/` folder. Keep them out of the reviewer’s session.
+
+For each detail, check both directions. Can you point to it in the **location illustration itself**? Does the illustration show anything that should be absent, already taken or still secret? Compare the actual image with the blind observations, the narration and the public description. Inspect any uncertainty at full size. An icon, a clickable rectangle or a correct filename alone cannot establish what the scene shows.
+
+For example, a previous adventurer lies half buried in the hoard in *The Dragon’s Small Lair*. A beautiful close-up in the object list could still leave the main scene empty.
+
+| View | What the reviewer should be able to spot | What to check separately |
+| --- | --- | --- |
+| First look at the hoard | A helmet, drooping plume and partly buried ribs in front of the sleeping dragon | The skeleton’s icon and clickable area agree with its position. |
+| Back on the floor | The same figure in the same place. The dragon’s eye is now open. | The close-up still matches. A weapon the player took hasn’t reappeared. |
+| High above the hoard | The floor lies far below. A small detail may be out of frame or too distant to discern. | Floor objects are out of reach. Anything carried remains available. |
+
+Record a pass, mismatch or unchecked view for each expectation, with a reason for any intentional omission. For a movable item, an icon alone may be right. Painting a portable sword permanently into the gold would leave a second sword behind after pickup. Resolve mismatches, then repeat the blind check and [replay the affected scenes](../PLAYTEST.md#inspect-the-pictures-on-every-turn).
 
 ## Resolve an illustration mismatch
 
