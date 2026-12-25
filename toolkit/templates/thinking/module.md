@@ -1,3 +1,8 @@
+---
+id: the-waiting-boat
+title: "The Waiting Boat"
+---
+
 # The Waiting Boat
 
 ## Running the adventure

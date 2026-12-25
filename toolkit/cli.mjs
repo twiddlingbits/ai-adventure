@@ -40,14 +40,16 @@ function create(dir, engine) {
     throw Error("Choose a short lowercase folder name such as lost-city.");
   const template = engine === "classic" ? join(root, "authoring/classic/templates") :
     join(root, "toolkit/templates/thinking");
-  const file = engine === "classic" ? "adventure.json" : "listing.json";
-  const data = JSON.parse(sourceFile(template, engine === "classic" ? "starter.json" : file));
-  data.id = id;
   mkdirSync(dir);
-  writeFileSync(join(dir, file), JSON.stringify(data, null, 2) + "\n");
+  if (engine === "classic") {
+    const data = JSON.parse(sourceFile(template,"starter.json"));
+    writeFileSync(join(dir, "adventure.json"), JSON.stringify({...data,id}, null, 2) + "\n");
+    cpSync(join(template,"cover.webp"),join(dir,"cover.webp"));
+  } else {
+    const module = sourceFile(template,"module.md").toString("utf8");
+    writeFileSync(join(dir,"module.md"),module.replace(/^id: .+$/m,"id: "+id));
+  }
   cpSync(join(template, "tests"), join(dir, "tests"), { recursive: true });
-  const extra = engine === "classic" ? "cover.webp" : "module.md";
-  cpSync(join(template, extra), join(dir, extra));
   writeFileSync(join(dir, ".gitignore"), ".env*\n.ai-adventure/\nnode_modules/\ndist/\n");
   cpSync(join(root, "toolkit/AUTHOR.md"), join(dir, "AGENTS.md"));
   console.log("Created " + engine + " draft in " + dir + "\n" +
@@ -150,7 +152,7 @@ async function main([command, ...args]) {
   console.log("Valid " + entry.engine + " adventure " + entry.id);
   if (command === "check") return;
   if (entry.engine === "thinking") {
-    console.log("Module size, listing and picture references checked. Rehearse the opening and scenarios in tests/ with your GM to test the story.");
+    console.log("Module size, identity and picture references checked. Rehearse the opening and scenarios in tests/ with your GM to test the story.");
     return;
   }
   const result = spawnSync(process.execPath, [join(root,"scripts/classic/try-adventure.mjs"), "--tests", dir],

@@ -3,6 +3,7 @@ import { pipeline } from "node:stream/promises";
 import { readFileSync } from "node:fs";
 import { localGames } from "./session-store.mjs";
 import { browserStories } from "./story-modules.mjs";
+import { parseModule } from "./folder.mjs";
 import { catalogFolders, sourceFile } from "../shared/adventure-folder.mjs";
 
 // Never serve a directory. In particular, modules and saved notebooks are private.
@@ -33,13 +34,16 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
   const classicCovers = classic && Object.fromEntries(classic.map(({adventure,cover})=>[adventure.id,cover]));
   // Classify by engine and identity. Local drafts can have the same title.
   const selected = (engine,file,ids) => {
-    const catalog = new Set(catalogFolders(engine).map(dir=>JSON.parse(sourceFile(dir,file)).id));
+    const catalog = new Set(catalogFolders(engine).map(dir=>{
+      const text = sourceFile(dir,file).toString("utf8");
+      return (engine === "thinking" ? parseModule(text) : JSON.parse(text)).id;
+    }));
     return ids.filter(id=>catalog.has(id));
   };
   const thinkingIds = stories.map(story=>story.id);
   const classicIds = (classic ?? []).map(({adventure})=>adventure.id);
   const published = {
-    thinking: selected("thinking","listing.json",thinkingIds),
+    thinking: selected("thinking","module.md",thinkingIds),
     classic: selected("classic","adventure.json",classicIds),
   };
   const hasTests = published.thinking.length < thinkingIds.length || published.classic.length < classicIds.length;

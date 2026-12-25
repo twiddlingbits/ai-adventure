@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkEstimates } from "../../engine/shared/listing.ts";
 
 export const projectRoot = fileURLToPath(new URL("../../",import.meta.url));
 
@@ -48,6 +49,18 @@ export function sourceFile(directory,name) {
   const path = join(directory,name);
   if (!lstatSync(path).isFile()) throw Error("Expected a regular file: "+path);
   return readFileSync(path);
+}
+
+// A standalone game needs no catalog entry. A supplied listing is public data.
+export function listingFor(directory) {
+  if (!lstatSync(join(directory,"listing.json"),{throwIfNoEntry:false})) return {};
+  const entry = JSON.parse(sourceFile(directory,"listing.json"));
+  const {description,difficulty,duration} = entry ?? {};
+  if (typeof description !== "string" || !description.trim() || !difficulty || !duration ||
+      Object.keys(entry).length !== 3)
+    throw Error("Expected exactly description, difficulty and duration in listing.json");
+  checkEstimates(difficulty,duration);
+  return {description,difficulty,duration};
 }
 
 export function coverFor(directory,engine,id) {

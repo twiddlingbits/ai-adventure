@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { validateAdventure } from "../../engine/classic/format/adventure.ts";
-import { coverFor, sourceFile } from "../shared/adventure-folder.mjs";
+import { coverFor, listingFor, sourceFile } from "../shared/adventure-folder.mjs";
 
 export function readClassicFolder(directory) {
   // The authoring guide's starter is also playable in the local menu.
@@ -9,5 +9,5 @@ export function readClassicFolder(directory) {
     ? "starter.json" : "adventure.json";
   const adventure = JSON.parse(sourceFile(directory,file));
   validateAdventure(adventure);
-  return {adventure,...coverFor(directory,"classic",adventure.id)};
+  return {adventure,...listingFor(directory),...coverFor(directory,"classic",adventure.id)};
 }

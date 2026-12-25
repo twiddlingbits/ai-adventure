@@ -45,7 +45,7 @@ test("the free module check accepts unstructured text and rejects an empty modul
   t.after(() => rmSync(directory, {recursive:true}));
   const file = join(directory, "module.md");
   const check = () => spawnSync(process.execPath, ["scripts/thinking/check-module.mjs", file], {encoding:"utf8"});
-  writeFileSync(file, "Keep the hidden key private.");
+  writeFileSync(file, '---\nid: piers\ntitle: "Piers"\n---\nKeep the hidden key private.');
   const result = check();
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Play the story/);

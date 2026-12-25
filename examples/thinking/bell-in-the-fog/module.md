@@ -1,3 +1,8 @@
+---
+id: bell
+title: "The Bell in the Fog"
+---
+
 # The Bell in the Fog
 
 ## Running the adventure

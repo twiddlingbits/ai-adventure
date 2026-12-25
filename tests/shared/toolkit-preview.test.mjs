@@ -171,6 +171,7 @@ test("Classic preview runs the draft privately, with one paid adapter call per r
     "/assets.json", "/assets/%2e%2e/.env", "/%2e%2e%2f.env", "/player/index.html", "/catalog.json"])
     await visit(path, undefined, 404);
   await visit("/api/game", { action: "catalog" }, 404);
+  await visit("/api/thinking", undefined, 404);
   const sendGame = data => visit("/api/classic", data);
   const { stories } = await sendGame({ action: "catalog" });
   assert.deepEqual(stories.map(s => s.id), ["private-draft"]);

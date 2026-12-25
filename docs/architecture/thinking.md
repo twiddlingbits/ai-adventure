@@ -16,7 +16,7 @@ Keep Classic playable on its own. Two different ways to run a story don't requir
 
 ## Before the first command
 
-The server loads the public title and description from `listing.json`. The complete [module](../../authoring/thinking/README.md) stays on the GM side of the interface. Authors may organize it however they like. The loader checks its size and passes on the prose without interpreting it.
+The loader reads a stable ID and public title from the two-line YAML header in [module.md](../../authoring/thinking/README.md). Only the normalized prose below it reaches the GM and contributes to the module hash. No heading in the prose is required. A Lantern submission supplies a separate public `listing.json`, just like Classic. Standalone play requires no listing.
 
 A new game calls [start](../../engine/thinking/session.mjs) with the same GM used for play. Only the server can select the start phase. The GM sees an empty notebook, no current scene, no recent exchanges and no command. The GM may adapt the introduction and add private notes. The response must include a complete scene and a playing outcome. Illustrated games also start with no handout or solved puzzles.
 

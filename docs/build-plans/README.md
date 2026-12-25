@@ -82,6 +82,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06R | Remember Audio across Thinking adventures | Complete locally | [Plan](06r-thinking-audio-preference/PLAN.md) · [Results](06r-thinking-audio-preference/RESULTS.md) · `81233ea` |
 | 06S | Thinking catalog sound and illustrations | In progress | [Plan](06s-catalog-sound/PLAN.md) |
 | 06T | Optional Thinking tools | In progress | [Plan](06t-thinking-tools/PLAN.md) |
+| 06U | Game identity and catalog listings | In progress | [Plan](06u-adventure-listings/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

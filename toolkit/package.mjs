@@ -25,7 +25,7 @@ const guides = ["README.md", "PLAY.md", "PLAYTEST.md", "PUBLISH.md", "thinking/I
   "classic/tool-loop.svg", "classic/turn-detail.svg", "classic/turn.svg", "thinking/CLASSIC.md",
   "thinking/README.md", "thinking/RPG.md", "thinking/VOICES.md", "thinking/NARRATION.md", "thinking/EFFECTS.md"];
 for (const path of ["LICENSE", ...guides.map(file => "authoring/" + file), "toolkit/AUTHOR.md",
-  ...["listing.json","module.md","tests/rehearsal.md"].map(file => "toolkit/templates/thinking/" + file),
+  ...["module.md","tests/rehearsal.md"].map(file => "toolkit/templates/thinking/" + file),
   "game-server/thinking/game-master.md", "game-server/thinking/illustrated-scene.md"]) {
   const source = join(root, path);
   if (realpathSync(source) !== source || !lstatSync(source).isFile()) throw Error("Expected a local file " + path);

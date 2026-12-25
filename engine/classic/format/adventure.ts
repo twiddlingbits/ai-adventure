@@ -3,7 +3,6 @@ import { isId, isParameterTest, parametersFor, validInput, type Parameter, type 
 import { comparisons, propertyPath, writes, type Value, type SetValue, type BooleanAssignment, type Property, type Comparison } from './properties.ts';
 import { acceptsDeposits, depositsInto, playInteractions } from './containers.ts';
 import { checkBatch, checkSteps, isStepFlag, worldTransfers, type AutoEffect, type AutoMove, type Batch, type MoveAttempt, type Stage } from './steps.ts';
-import { checkEstimates, type Difficulty } from '../../shared/listing.ts';
 
 export const standard = ['look', 'examine', 'take', 'drop', 'move', 'wait'] as const;
 const controls = new Set(['score', 'hint', 'help', 'inventory', 'inv', 'i', 'goals', 'journal', 'exits',
@@ -264,9 +263,6 @@ export interface Adventure {
   contentVersion: number;
   title: string;
   theme?: 'lantern' | 'railway';
-  difficulty?: Difficulty;
-  duration?: string;
-  menuDescription?: string;
   premise: string;
   gmVoice: string;
   gameMasterName?: string;
@@ -489,7 +485,7 @@ export function validateAdventure(a: Adventure) {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme difficulty duration menuDescription premise gmVoice gameMasterName mode startingLocation player world locations objects interactions scoring endings objectives encounter',
+    'formatVersion id contentVersion title theme premise gmVoice gameMasterName mode startingLocation player world locations objects interactions scoring endings objectives encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -501,8 +497,6 @@ export function validateAdventure(a: Adventure) {
   for (const key of ['title', 'gmVoice', 'premise'] as const) text(a[key], key);
   if (a.theme !== undefined)
     check(a.theme === 'lantern' || a.theme === 'railway', 'theme', 'expected lantern or railway');
-  checkEstimates(a.difficulty, a.duration);
-  if (a.menuDescription !== undefined) text(a.menuDescription, 'menuDescription', 280);
   if (a.gameMasterName !== undefined) {
     text(a.gameMasterName, 'gameMasterName', 64);
     check(a.gameMasterName === a.gameMasterName.trim() && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(a.gameMasterName),

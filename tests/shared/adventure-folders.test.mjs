@@ -77,8 +77,12 @@ test("every private menu entry runs from its own build with identical rules, pic
       const source = load(originals[index]);
       const built = load(path);
       assert.deepEqual(built,source);
-      const expected = engine === "classic" ? ["adventure.json"] :
-        ["listing.json","module.md",...(source.art ? ["images"] : [])];
+      const expected = engine === "classic" ? ["adventure.json"] : ["module.md"];
+      if (source.description) expected.push("listing.json");
+      if (source.art) expected.push("images");
+      if (source.cast?.manifest) expected.push("voices");
+      if (source.narration) expected.push("narration");
+      if (source.effects) expected.push("effects");
       if (source.coverBytes) expected.push("cover.webp");
       assert.deepEqual(readdirSync(path).sort(),expected.sort());
       if (source.art) assert.deepEqual(readdirSync(join(path,"images")).sort(),["images.json",...source.art.assets.keys()].sort());
@@ -87,29 +91,44 @@ test("every private menu entry runs from its own build with identical rules, pic
   assert.deepEqual(buildMenu(root),builds);
   assert.throws(()=>buildAdventure(builds.thinking[0],root),/overlaps source/);
   const first = builds.thinking[0];
-  writeFileSync(join(first,"listing.json"),JSON.stringify({id:"other",title:"Second story",description:"Another story"}));
+  writeFileSync(join(first,"module.md"),readFileSync(join(first,"module.md"),"utf8").replace(/^id: .+$/m,"id: other"));
   assert.throws(()=>buildMenu(root,mode=>mode==="thinking" ? [localFolders(mode)[0],first] : []),/overlaps source/);
   assert.equal(readThinkingFolder(first).id,"other");
 });
 
-test("Thinking reads only the listing for a title and keeps the whole brief private",t=>{
+test("Thinking reads only the identity header and keeps its prose private without a listing",t=>{
   const draft = workspace(t);
-  const listing = {id:"bell",description:"A short rescue."};
-  const save = title=>writeFileSync(join(draft,"listing.json"),JSON.stringify({...listing,title}));
-  const module = "# A secret revealed later\n\n## Anything\nKeep the name hidden.";
-  writeFileSync(join(draft,"module.md"),module);
-  for (const title of [undefined," ","two\nlines",42]) {
-    save(title);
-    assert.throws(()=>readThinkingFolder(draft),/title/);
+  const prose = "# A secret revealed later\n\n---\nKeep the name hidden.";
+  const save = header=>writeFileSync(join(draft,"module.md"),"---\r\n"+header+"\r\n---\r\n"+prose);
+  for(const header of ["id: bell","id: bell\nid: foo","title: Test\ntitle: Again",
+    "id: ../escape\ntitle: Test","id: bell\ntitle: \" \"","id: bell\ntitle: \"two\\nlines\"",
+    "id: bell\ntitle: Test\nsecret: x","id: bell\ntitle: [array]"]){
+    save(header);
+    assert.throws(()=>readThinkingFolder(draft),/front matter/);
   }
-  save("The Bell");
+  save('title: "The Bell: Dawn"\nid: bell');
   const story = readThinkingFolder(draft);
-  assert.equal(story.title,"The Bell");
-  assert.equal(story.module,module);
-  assert.equal("scene" in story,false);
+  assert.equal(story.title,"The Bell: Dawn");
+  assert.equal(story.id,"bell");
+  assert.equal(story.description,undefined);
+  assert.equal(story.module,prose);
   assert.equal("opening" in story,false);
-  writeFileSync(join(draft,"module.md"),"Begin at dawn.");
-  assert.equal(readThinkingFolder(draft).module,"Begin at dawn.");
+  save("id: bell\ntitle: 'The Bell''s Toll'");
+  assert.equal(readThinkingFolder(draft).hash,story.hash);
+  assert.equal(readThinkingFolder(draft).title,"The Bell's Toll");
+});
+
+test("Classic can ship alone and uses exactly the same public listing as Thinking",t=>{
+  const draft=workspace(t);
+  cpSync("authoring/classic/templates/starter.json",join(draft,"adventure.json"));
+  const before=readClassicFolder(draft);
+  assert.equal(before.description,undefined);
+  const listing={description:"A kite.\n\nA windy day.",difficulty:"Easy",duration:"5 min"};
+  writeFileSync(join(draft,"listing.json"),JSON.stringify(listing));
+  const after=readClassicFolder(draft);
+  assert.deepEqual(after,{...before,...listing});
+  writeFileSync(join(draft,"listing.json"),JSON.stringify({...listing,title:"Spoiler"}));
+  assert.throws(()=>readClassicFolder(draft),/listing.json/);
 });
 
 test("a change of difficulty or play time updates the listing without changing a Thinking save",t=>{
@@ -117,7 +136,7 @@ test("a change of difficulty or play time updates the listing without changing a
   const draft = join(root,"sample");
   cpSync("examples/thinking/bell-in-the-fog",draft,{recursive:true});
   const previous = readThinkingFolder(draft);
-  const listing = {id:previous.id,title:previous.title,description:previous.description};
+  const listing = {description:previous.description,difficulty:"Easy",duration:"5 min"};
   const write = extra=>writeFileSync(join(draft,"listing.json"),JSON.stringify({...listing,...extra}));
   write({difficulty:"Expert",duration:"1 hour"});
   const copy = readThinkingFolder(buildAdventure(draft,join(root,"out")));
@@ -135,17 +154,21 @@ test("a folder can travel without the menu, unused art, test cases or author not
   const draft = join(root,"scratch");
   const out = join(root,"out");
   cpSync(join(catalogRoot,"thinking/the-dragons-small-lair"),draft,{recursive:true});
+  for(const dir of ["effects","voices","narration"]) rmSync(join(draft,dir),{recursive:true,force:true});
   const expectedArt = JSON.parse(readFileSync(join(draft,"images","images.json"),"utf8")).images.map(i=>i.file).sort();
   mkdirSync(join(draft,"tests"),{recursive:true});
   for (const file of ["walkthrough.md","tests/win.case.json","tests/commands.json","images/secret.webp",".env"])
     writeFileSync(join(draft,file),"private planning");
-  writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"sample",title:"Hidden lair",description:"The cave",notes:"spoiler"}));
+  const card={description:"The cave",difficulty:"Easy",duration:"10 min"};
+  writeFileSync(join(draft,"listing.json"),JSON.stringify({...card,notes:"spoiler"}));
+  assert.throws(()=>buildAdventure(draft,out),/listing.json/);
+  writeFileSync(join(draft,"listing.json"),JSON.stringify(card));
   const game = buildAdventure(draft,out);
   assert.throws(()=>buildMenu(out,engine=>engine==="thinking" ? [draft,draft] : []),/Repeated/);
   assert.throws(()=>buildMenu(out,engine=>engine==="classic" ? [draft] : []),/Expected one/);
   rmSync(draft,{recursive:true});
   assert.deepEqual([...readThinkingFolder(game).art.assets.keys()].sort(),expectedArt);
-  assert.deepEqual(JSON.parse(readFileSync(join(game,"listing.json"))),{id:"sample",title:"Hidden lair",description:"The cave"});
+  assert.deepEqual(JSON.parse(readFileSync(join(game,"listing.json"))),card);
   assert.deepEqual(readdirSync(game).sort(),["cover.webp","images","listing.json","module.md"]);
   assert.ok(!readdirSync(join(game,"images")).includes("secret.webp"));
   cpSync(game,draft,{recursive:true});
@@ -157,7 +180,7 @@ test("a folder can travel without the menu, unused art, test cases or author not
   assert.throws(()=>buildAdventure(draft,out),/Unexpected file/);
   assert.equal(readFileSync(join(game,"notes.md"),"utf8"),"keep");
   writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"../other",title:"Other",description:"Test"}));
-  assert.throws(()=>buildAdventure(draft,out),/Expected id/);
+  assert.throws(()=>buildAdventure(draft,out),/listing.json/);
 });
 
 test("a stray draft at a build destination survives a rebuild",t=>{
@@ -166,6 +189,6 @@ test("a stray draft at a build destination survives a rebuild",t=>{
   mkdirSync(destination,{recursive:true});
   const file = join(destination,"module.md");
   writeFileSync(file,"unfinished story");
-  assert.throws(()=>buildAdventure("examples/thinking/bell-in-the-fog",out),/listing.json/);
+  assert.throws(()=>buildAdventure("examples/thinking/bell-in-the-fog",out),/fresh output folder/);
   assert.equal(readFileSync(file,"utf8"),"unfinished story");
 });

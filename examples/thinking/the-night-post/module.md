@@ -1,3 +1,8 @@
+---
+id: post
+title: "The Night Post"
+---
+
 # The Night Post
 
 ## Running the adventure

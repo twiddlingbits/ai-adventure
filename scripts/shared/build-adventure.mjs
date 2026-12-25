@@ -25,6 +25,10 @@ export function prepare(directory,expected) {
   const story = thinking ? readThinkingFolder(directory) : readClassicFolder(directory);
   const id = thinking ? story.id : story.adventure.id;
   if (story.coverBytes) files.set("cover.webp",story.coverBytes);
+  if (story.description) {
+    const {description,difficulty,duration} = story;
+    files.set("listing.json",JSON.stringify({description,difficulty,duration},null,2)+"\n");
+  }
   if (thinking) {
     files.set("module.md",sourceFile(directory,"module.md"));
     if (story.cast?.manifest)
@@ -37,8 +41,6 @@ export function prepare(directory,expected) {
       files.set("effects/effects.json",JSON.stringify({effects:story.effects.list}));
       for (const {file,bytes} of story.effects.clips.values()) files.set("effects/"+file,bytes);
     }
-    const {title,description,difficulty,duration} = story;
-    files.set("listing.json",JSON.stringify({id,title,description,difficulty,duration},null,2)+"\n");
     if (story.art) {
       files.set("images/images.json",JSON.stringify(story.art.manifest));
       for (const [file,{bytes}] of story.art.assets) files.set("images/"+file,bytes);
@@ -58,7 +60,9 @@ function inside(parent,child) {
 function generatedFiles(directory,engine,id) {
   const entries = readdirSync(directory,{withFileTypes:true});
   if (!entries.length) return [];
-  const previous = prepare(directory,engine);
+  let previous;
+  try { previous = prepare(directory,engine); }
+  catch (cause) { throw Error("Cannot verify previous build. Choose a fresh output folder. " + cause.message,{cause}); }
   if (previous.id !== id) throw Error("Unrelated adventure in "+directory);
   for (const item of entries) {
     if (item.isFile() && previous.files.has(item.name)) continue;
@@ -107,11 +111,11 @@ export function buildAdventure(directory,root = output) {
 
 export function buildMenu(root = output,folders = localFolders) {
   const ready = ["thinking","classic"].flatMap(engine=>folders(engine).map(path=>prepare(path,engine)));
-  const seen = new Set();
-  for (const {id,engine} of ready) {
+  const seen = new Map();
+  for (const {id,engine,source} of ready) {
     const key = engine+"/"+id.toLowerCase();
-    if (seen.has(key)) throw Error("Repeated menu adventure: "+key);
-    seen.add(key);
+    if (seen.has(key)) throw Error("Repeated menu adventure: "+key+" in "+seen.get(key)+" and "+source);
+    seen.set(key,source);
   }
   const menu = {thinking:[],classic:[]};
   const sources = ready.map(item=>item.source);

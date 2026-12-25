@@ -5,8 +5,7 @@ import { withNarration } from "./narration.mjs";
 import { withEffects } from "./effects.mjs";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { checkEstimates } from "../../engine/shared/listing.ts";
-import { coverFor, sourceFile } from "../shared/adventure-folder.mjs";
+import { coverFor, listingFor, sourceFile } from "../shared/adventure-folder.mjs";
 
 // The complete module is a private briefing. Its organization is up to the author.
 export function validateModule(text) {
@@ -15,23 +14,35 @@ export function validateModule(text) {
   return module;
 }
 
-function listing(directory) {
-  const {id,title,description,difficulty,duration} = JSON.parse(sourceFile(directory,"listing.json"));
-  if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(id) ||
-      typeof title !== "string" || !title.trim() || /[\r\n]/.test(title) ||
-      typeof description !== "string" || !description.trim()) throw Error("Expected id, title and description in "+directory);
-  checkEstimates(difficulty,duration);
-  return {id,title,description,difficulty,duration};
+// A deliberately small YAML subset. Nothing below the closing delimiter is metadata.
+export function parseModule(text) {
+  const header = /^\uFEFF?---\n([^\n]+)\n([^\n]+)\n---\n/.exec(text.replaceAll("\r\n","\n"));
+  const bad = () => { throw Error("Expected module.md front matter with id and single-line title between --- lines"); };
+  if (!header) bad();
+  const fields = new Map();
+  for (const line of header.slice(1)) {
+    const match = /^(id|title): +(.+)$/.exec(line);
+    if (!match || fields.has(match[1])) bad();
+    let value = match[2].trim();
+    if (value.startsWith('"')) {
+      try { value = JSON.parse(value); } catch { bad(); }
+    } else if (/^'(?:[^']|'')*'$/.test(value)) value = value.slice(1,-1).replaceAll("''","'");
+    else if (/^['!&*#>|{[\]@%\x60]|:\s|\s#/.test(value)) bad();
+    if (!value.trim() || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(value) || !value.isWellFormed()) bad();
+    fields.set(match[1],value);
+  }
+  const id = fields.get("id"), title = fields.get("title");
+  if (!/^[a-z][a-z0-9-]{0,39}$/.test(id) || !title) bad();
+  return {id,title,module:validateModule(header.input.slice(header[0].length))};
 }
 
 export function readModule(directory) {
-  return validateModule(sourceFile(directory,"module.md").toString("utf8"));
+  return parseModule(sourceFile(directory,"module.md").toString("utf8")).module;
 }
 
 export function readThinkingFolder(directory,withPictures = true,{preparingNarration=false} = {}) {
-  const entry = listing(directory);
-  const module = readModule(directory);
-  const story = {...entry, ...coverFor(directory,"thinking",entry.id),
+  const {id,title,module} = parseModule(sourceFile(directory,"module.md").toString("utf8"));
+  const story = {id,title, ...listingFor(directory), ...coverFor(directory,"thinking",id),
     module, hash:createHash("sha256").update("thinking-gm-start\0").update(module).digest("hex")};
   const pictures = join(directory,"images");
   if (!withPictures) return story;
