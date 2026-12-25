@@ -4,6 +4,8 @@ order: 13
 description: Test the story from a player’s point of view, collect private GM observations and decide what to change.
 ---
 
+Try a near miss, the actual discovery, then a return visit. Compare each handout with the event heard on that move. Check a quiet room and a return journey for gaps in continuous music. Count any taps that carry a clue and repeat with sound off. A selection in the log proves what the GM requested. Listen separately to verify timing, audibility and the mix.
+
 # Playtesting your adventure
 
 You know where the key is. A new player may spend ten minutes trying to lift the door off its hinges. Ask what made them try. A beautifully drawn loose hinge might be the best clue in the room, even if you meant it as decoration.

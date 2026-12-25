@@ -25,7 +25,7 @@ For assistant play, you can paste this into the coding tool you already use.
 
 The assistant needs terminal access and an active session. Its usual usage limits apply. The server cannot start a chat for you. With OpenAI, the server sends the moves and game context directly to the API. Each preview allows up to 100 API calls. A move can take several calls.
 
-**Start the Game Master before you begin a Thinking game.** Each new game needs a request for the introduction and scene, even before you type a move. With OpenAI, this counts toward the limit and costs one call, plus one more if the Game Master needs to correct its answer. Resuming a saved game reuses the opening.
+**Start the Game Master before you begin a Thinking game.** Each new game needs a request for the introduction and scene, even before you type a move. A Thinking opening or move normally uses one model request. Up to three optional tool calls and one correction can raise that to five. Each OpenAI request counts toward your limit. Resuming a saved game reuses the opening.
 
 Both previews keep progress in memory until you stop the server with Ctrl+C. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
 

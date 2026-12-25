@@ -4,6 +4,10 @@ order: 16
 description: Prepare sound effects and instrumental music for the Game Master to use during play.
 ---
 
+## Pair a sound with a discovery
+
+Give the handout and its event the same trigger in their descriptions. A page can rustle when the player actually reads the entry. Merely picking up the book can leave it shut. If a purse spills one coin on the climb, describe the spill as a single event. Reaching the ledge need not spill another. When the number of knocks matters, listen to the finished clip and count them.
+
 # Sound effects in Thinking
 
 What can the player hear at the landing in [The Waiting Boat](README.md#make-your-first-scene)? Water lapping against the pilings is **ambience**, a sound that repeats. A single strike of the bell is an **event**, a sound that plays once. The module decides whether the player can reach the bell. A clip in the collection never makes it ring by itself.

@@ -44,7 +44,7 @@ test("Thinking rehearsal follows an ordinary rescue with the entire module each 
   ];
   let state = await start(() => ({reply:"Fog rolls in.",memory:null,outcome:"playing",scene})), i = 0;
   const respond = master((body, frame) => {
-    assert.equal(body.tools, undefined);
+    assert.deepEqual(body.tools.map(t=>t.name), ["preview_edits","calculate"]);
     assert.equal(body.input.length, 3);
     assert.equal(frame.notebook, example[i-1]?.[0] ?? "");
     assert.equal(frame.command, cases.handhold.moves[i]);

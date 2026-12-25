@@ -1,4 +1,5 @@
-const limits = { id: 128, text: 1000, reply: 4000, memory: 4000, turns: 100 };
+import { notebookLimit } from "./notebook-edits.mjs";
+const limits = { id: 128, text: 1000, reply: 4000, memory: notebookLimit, turns: 100 };
 const outcomes = ['playing', 'won', 'lost'];
 const sceneTextLimits = { location: 100, description: 420, objective: 180 };
 const sceneLists = ['exits', 'inventory', 'optionalObjectives'];

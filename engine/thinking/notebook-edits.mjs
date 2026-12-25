@@ -1,13 +1,13 @@
 import { RE2JS } from 're2js';
 
-const notebookLimit = 4000;
+export const notebookLimit = 8000;
 const fieldLimit = 1000;
 const patternLimit = 240;
 const editLimit = 12;
 const fail = error => ({ error });
 const missing = 'Match one passage. No match found.';
 const repeated = 'Match one passage. More than one match found.';
-const overflow = 'Keep the notebook within 4000 characters.';
+const overflow = `Keep the notebook within ${notebookLimit} characters.`;
 const unsupported = 'Use a simple RE2 pattern without counted repeats, special groups or brace escapes.';
 const unicode = 'Use complete Unicode characters.';
 const complexity = 'Use a simpler pattern with fewer groups or repetitions.';

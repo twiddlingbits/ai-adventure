@@ -38,6 +38,9 @@ function openAIMeter(env, model, directory, openAILimit, trial) {
   const allowFast = trial === "04C-play" || trial === "04G";
   const meter = metered({
     directory, file: "openai.sqlite", limit: openAILimit, trial,
+    // Thinking may carry three full Unicode notebook drafts plus the original.
+    // The meter reserves the actual bytes on every request.
+    maxBytes: trial ? 256 * 1024 : undefined,
     rates: { ...price, input: price.input * 2.5 },
     send: openAITransport(env.OPENAI_API_KEY),
     maxTokens: b => b.model === model && b.store === false &&

@@ -201,6 +201,8 @@ test("a replacement opening locks the save across workers and only commits after
   const begin = request(old,"start",{story:"bees"});
   const pending = post(cookie,begin);
   await started.promise;
+  const pendingSince = Date.now();
+  t.mock.method(Date,"now",()=>pendingSince+156_000);
   assert.deepEqual(await post(cookie,begin,handler()),{error:"busy"});
   assert.deepEqual(await post(cookie,request(old,"undo"),handler()),{error:"busy"});
   assert.deepEqual((await open(cookie)).view.game,old.game);
@@ -284,7 +286,7 @@ test("an expired claim cannot overwrite a restart from another worker",async t =
   const {cookie,first} = await start();
   const pending = post(cookie,request(first,"move",{text:"read"}));
   await started.promise;
-  now += 151000;
+  now += 286000;
   const restart = await post(cookie,request(first,"start",{story:"bees"}),handler());
   assert.notEqual(restart.revision,first.revision);
   finish.resolve();

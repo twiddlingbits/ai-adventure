@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { turnLease } from "./tools.mjs";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
@@ -62,10 +63,10 @@ export function localGames(directory, stories, provider) {
     const {model,fast,starting,playerName,story,state} = command;
 
     // Reserve this revision before a paid call. A crashed process cannot block
-    // a game forever. Two requests of 45 seconds each fit inside this window.
+    // a game forever. Include tool continuations and any correction.
     const claim = randomUUID(), now = Date.now();
     const locked = db.prepare(`UPDATE sessions SET claim=?,untilMs=? WHERE owner=? AND revision=?
-      AND (claim IS NULL OR untilMs < ?)`).run(claim,now+150000,owner,p.revision,now);
+      AND (claim IS NULL OR untilMs < ?)`).run(claim,now+turnLease(false),owner,p.revision,now);
     if (!locked.changes) return {error:"busy"};
     const run = starting ? randomUUID() : saved.run;
     const audit = {run, at:new Date(now).toISOString(), action:p.action, story:story.id, moduleHash:story.hash,

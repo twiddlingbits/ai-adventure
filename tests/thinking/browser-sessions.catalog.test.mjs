@@ -217,6 +217,8 @@ test("browser sessions commit one paid move, recover across restart and do not r
   assert.equal((await games.act("bogus",start)).error,"expired");
   const action=request(ready,"move",{text:"Tell them"});
   const waiting=games.act(token,action);
+  const pendingSince = Date.now();
+  t.mock.method(Date,"now",()=>pendingSince+156_000);
   assert.deepEqual(await games.act(token,action),{error:"busy"});
   assert.deepEqual(await games.act(token,request(ready,"start",{story:"hollow"})),{error:"busy"});
   release();
@@ -381,7 +383,7 @@ test("all paired moves use the same prose and ordered edits with the theatre exa
     const respond=gameMaster(module,"fake",json=>{
         const {tools,input}=JSON.parse(json);
         const instructions=input[0].content;
-        assert.equal(tools,undefined);
+        assert.deepEqual(tools.map(t=>t.name),["preview_edits","calculate"]);
         assert.ok(instructions.includes("each container"));
         assert.ok(instructions.indexOf("## Example notebook") > instructions.indexOf("## Return one response"));
         assert.ok(instructions.includes("Violin case"));

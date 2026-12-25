@@ -4,6 +4,8 @@ order: 8
 description: Give an AI Game Master a world to run, illustrate the first scene and decide how to judge unexpected ideas.
 ---
 
+The GM has an 8,000-character notebook. For complicated moves it can try edits on a private draft and calculate quantities before it answers. For instance, it can check how many ferry trips the remaining fuel permits, record the new fuel level, then update the passenger list. Describe the rules in prose. The GM chooses whether to use these tools, up to three calls combined. It saves the final result once. Test that Undo restores all the quantities together.
+
 # Write a Thinking adventure
 
 Write the adventure you’d hand to a friend to run at the table. Describe the places, the people, the objects that matter and how you imagine the player solving the puzzles. Give the Game Master enough to judge an unexpected idea, then leave room for creativity. Be prescriptive only about the things that matter to your plot or story.

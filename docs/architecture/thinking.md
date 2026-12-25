@@ -27,19 +27,20 @@ Store the introduction, scene and notes as one snapshot. No player action, time,
 1. Give the model its standing role, **the whole original module**, the saved notebook, current public scene, last two complete exchanges and current input, clearly separated. Never silently truncate a module.
 2. The module describes the starting situation. The notebook records changes specific to this run. A rope tied to a beam is no longer in a pack. A claim by a visitor changes what a guard has heard, without making it true.
 3. Respect the [execution lifecycle](execution-lifecycle.md). Resolve each step in order from its starting place, apply consequences, finish the move and check the ending before another step. Stop on refusal, interruption or ending. No timers or additional hooks in this fixture. A tool round trip is never an extra fictional action. Check these behaviors from outside the trial. This rehearsal does not implement arbitrary Classic rules.
-4. Ask the Game Master to return the reply, ending status, notebook edits and public scene together. Every current Thinking game uses an ordered list of edits. The full replacement and separate tool trials live in the milestone history. The editor can only change the current in-memory notebook. It has no shell, paths or access to other sessions.
+4. Ask the Game Master to return the reply, ending status, notebook edits and public scene together. Every current Thinking game uses an ordered list of edits. Optional tool calls share a private draft until the final response. The editor can only change the current in-memory notebook. It has no shell, paths or access to other sessions.
 5. Validate shape and limits, commit the full turn once. A declared win or loss closes play until recovery. Undo restores the prior notebook, scene and outcome, removing later unchanged exchanges as well. An unchanged turn has `edits: []` and `scene: null`. The harness compares text, so a rephrasing can consume an undo point. A JSON round trip in the tests confirms that the same request ID and command cannot commit twice in that snapshot. The terminal does not write saves. The player sees the reply and, when applicable, the victory or defeat label. When unsure the model can ask a question. A failed provider request leaves the prior state retryable.
 
 ## What the model receives
 
-At startup and on each move the [adapter](../../game-server/thinking/game-master.mjs) sends a single request with three messages. The order lets OpenAI reuse the work of reading the first two.
+At startup and on each move the [adapter](../../game-server/thinking/game-master.mjs) starts with three messages. The order lets OpenAI reuse the work of reading the first two.
 
 | Message | Role | Contents | Changes |
 | --- | --- | --- | --- |
 | 1 | developer | [Game Master instructions](../../game-server/thinking/game-master.md), including the JSON response contract | When the prompt changes |
 | 2 | user | `module`, the complete private adventure, plus any offered `images`, `voices`, `narration` and `effects` | When the adventure changes |
 | 3 | user | `phase`, optional `playerName`, `notebook`, `scene`, `recent` and, when relevant, `puzzlesSolved`, `cast` and `ambience`. Moves include `command` and initially `opening`. | Each request |
-| 4, only on correction | user | `correction` and `rejected` | One repair attempt |
+| Optional tool exchanges | function call and output | One notebook batch or a set of arithmetic expressions | Up to three calls combined |
+| Last, only on correction | user | `correction` and `rejected` | One repair attempt |
 
 For an opt-in [local playtest](../../authoring/PLAYTEST.md), the first message requests three short lists of private observations in a separate `playtest` field. The adapter removes that field before checking the game response or preparing a correction. Only the final accepted response reaches the local observer after the save. The CLI writes a private report outside the build. Missing observations or report errors never require an extra GM call. The player, notebook and saved game use their ordinary formats.
 
@@ -122,9 +123,17 @@ The model sends one proposal. It chooses the edits as well as the words the play
 
 The model supplies data. It cannot run code. A search must match one nonempty passage, including when checking for overlapping matches. For example, `aa` occurs twice in `aaa`. Patterns use RE2JS multiline matching with LF line boundaries and no surrounding slashes. Double backslashes in JSON. Use `$1` to `$9` for participating groups and `$$` for a literal dollar. The editor rejects `$10`, absent captures, counted repeats, inline flags, lookaround, pattern backreferences, brace escapes and nested character classes. It permits ordinary captures and `(?:...)`. The guard limits nesting to eight levels, captures to nine, simple quantifiers to sixteen and compiled program size to 256.
 
-A batch holds at most 12 edits. Lengths count UTF-16 units. A pattern can use 240. An append, literal search, replacement template or expanded replacement can use 1,000 each. Every intermediate notebook must fit 4,000. Only the completed batch trims outer whitespace. An untouched notebook can be empty. A changed notebook must end nonblank and contain complete Unicode characters. This catches an accidental deletion of the entire record. An empty edit list preserves the previous notebook. The 4,000-unit limit bounds how much context we resend. The [paired runs](../build-plans/04c-thinking-web/RESULTS.md) peaked at 785 units, so they tell us little about the needs of a long game.
+A batch holds at most 12 edits. Lengths count UTF-16 units. A pattern can use 240. An append, literal search, replacement template or expanded replacement can use 1,000 each. Every intermediate notebook must fit 8,000. Only the completed batch trims outer whitespace. An untouched notebook can be empty. A changed notebook must end nonblank and contain complete Unicode characters. This catches an accidental deletion of the entire record. An empty edit list preserves the previous notebook. The public reply limit remains 4,000.
 
-**When an edit or scene fails validation**, discard the whole draft. [The adapter](../../game-server/thinking/game-master.mjs) sends the original request again with the rejected proposal, a short reason and, for edit errors, the edit number starting at one. Zero marks a problem with the whole list. The model gets one chance to supply a complete corrected response. Only acceptance creates history or a checkpoint. A second rejection, invalid outer reply, missing receipt or lost connection leaves the previous session intact. A paid attempt still counts against the meter. We verify the text operation. Whether a handoff was possible is still the Game Master's judgment.
+**When an edit or scene fails validation**, discard that final batch, retaining the last successful private preview. [The adapter](../../game-server/thinking/game-master.mjs) sends the original request again with the rejected proposal, a short reason and, for edit errors, the edit number starting at one. Zero marks a problem with the whole list. The model gets one chance to supply a complete corrected response. Only acceptance creates history or a checkpoint. A second rejection, invalid outer reply, missing receipt or lost connection leaves the previous session intact. A paid attempt still counts against the meter. We verify the text operation. Whether a handoff was possible is still the Game Master's judgment.
+
+## Optional tools during a Thinking turn
+
+One opening or command permits three serial calls in total. A rejected batch or arithmetic error counts. A preview uses the ordinary editor on a scratch copy. Only successful previews update it. A final empty edit list accepts the draft. Every accepted change commits together and Undo rolls it all back. No draft escapes a failed move. The private audit distinguishes preview operations from the final batch.
+
+The calculator accepts up to eight independent named expressions with at most 64 tokens each. Numbers push values. Binary operators use the older operand on the left. Division by zero, missing operands, extra results and magnitudes above the safe integer bound are errors. Decimal arithmetic uses JavaScript numbers. The calculator changes no state.
+
+After three tools the next response must be final. At most one repair follows, with tools disabled. This bounds one turn at five model requests. Each is reserved separately. Storage leases cover the full round trip, including assistant mode.
 
 ## When to add a tool
 

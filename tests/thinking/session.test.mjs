@@ -128,17 +128,17 @@ test('an invalid response preserves the snapshot and leaves its request retryabl
   for (const response of [
     null, [], { reply: 'Yes.', outcome: 'playing' }, { ...answer(), tool: 'wait' },
     answer(' '), answer('x'.repeat(4001)), answer('Valid reply.', ' '),
-    answer('Valid reply.', 'x'.repeat(4001)), answer('Valid reply.', 'Valid memory.', 'finished'),
+    answer('Valid reply.', 'x'.repeat(8001)), answer('Valid reply.', 'Valid memory.', 'finished'),
     answer('Valid reply.', 2),
   ]) {
     await assert.rejects(submit(session, { id: '2', text: 'Look.' }, () => response), /Invalid Thinking reply/);
     assert.deepEqual(session, original);
   }
   const limit = 'x'.repeat(4000);
-  const result = await write(session, '2', 'x'.repeat(1000), limit, limit);
+  const result = await write(session, '2', 'x'.repeat(1000), limit, limit + limit);
   assert.equal(result.history.length, 2);
   assert.equal(result.history.at(-1).reply, limit);
-  assert.equal(result.memory, limit);
+  assert.equal(result.memory, limit + limit);
   assert.deepEqual(undo(result), original);
 });
 

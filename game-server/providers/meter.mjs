@@ -5,7 +5,7 @@ import { TurnError } from "../shared/failure.ts";
 
 const trials = {"04A":1, "04B":2, "04C":3, "04C-play":4, "04D":5, "04G":6};
 
-export function metered({ directory, file, limit, rates, send, receipt, maxTokens, trial, reserveMultiplier = () => 1 }) {
+export function metered({ directory, file, limit, rates, send, receipt, maxTokens, trial, maxBytes = 80000, reserveMultiplier = () => 1 }) {
   if (trial !== undefined && (typeof trial !== "string" || !Object.hasOwn(trials,trial))) throw Error("Unknown trial");
   const path = join(directory, file);
   if (trial && !existsSync(path)) throw Error("Missing shared trial ledger");
@@ -36,7 +36,7 @@ export function metered({ directory, file, limit, rates, send, receipt, maxToken
       const bytes = Buffer.byteLength(body);
       const request = JSON.parse(body);
       const max = maxTokens(request);
-      if (bytes > 80000 || !Number.isInteger(max) || max < 1 || max > 1024)
+      if (bytes > maxBytes || !Number.isInteger(max) || max < 1 || max > 1024)
         throw new TurnError("invalid_reply");
       // Conservative text-only ceiling, including allowance for wire framing.
       const hold = Math.ceil(((bytes + 2048) * rates.input + max * rates.output) * reserveMultiplier(request));

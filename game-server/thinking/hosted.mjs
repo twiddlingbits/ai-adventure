@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { openAITransport } from "../providers/openai.ts";
 import { gameMaster } from "./game-master.mjs";
+import { turnLease } from "./tools.mjs";
 import { playtestImages, playtestState } from "./playtest.mjs";
 import { choices } from "./model-choices.mjs";
 import { savedPerformance, speechResponse, playtestVoices } from "./voice.mjs";
@@ -44,8 +45,7 @@ function hostedModels(apiKey, baseUrl, reserve) {
       const {model,effort} = choices.find(c => c.id === id);
       const transport = openAITransport(apiKey, baseUrl);
       const send = async (body, signal) => {
-        // The Game Master can ask for one correction. Both requests require a
-        // reservation even though only one turn can reach the saved game.
+        // Reserve every model request, including tool continuations and repair.
         if (await reserve() !== true) throw new BudgetDenied();
         return transport(body, signal);
       };
@@ -67,7 +67,7 @@ export function createThinkingHandler({stories, classicCovers, store, newGuest =
 }
 
 // Both the embedded game and the website use the same receipts and save protocol.
-export function thinkingHandler({stories, classicCovers, store, newGuest = async () => true, provider, leaseMs = 150000}) {
+export function thinkingHandler({stories, classicCovers, store, newGuest = async () => true, provider, leaseMs = turnLease(false)}) {
   const actions = browserActions(stories, provider);
   const view = row => actions.view(row.revision, row.game);
 
@@ -141,7 +141,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       if (command.error) return reject(command.error);
       if (p.action === "undo") return accept(row, command, actions.play(p,command));
       if (command.state?.ids.includes(p.id)) return reject("invalid");
-      // Release the DB transaction for the two possible 45 second calls.
+      // Keep ownership across tool continuations without holding a DB transaction.
       return {value:{...row, claim, untilMs:Date.now()+leaseMs}, result:{command}};
     });
     if (!result.command) return observed(result);

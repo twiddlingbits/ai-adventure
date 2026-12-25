@@ -33,6 +33,13 @@ Skip any remaining actions if an attempt fails, you need clarification, play is 
 
 Use short, labeled lines. Record only lasting changes, including costs, discoveries, promises and who knows what. Remember names you and the player establish, promises and details worth bringing back beyond the last two exchanges. Preserve exact codes and quotations. Track where each item is, who carries it and what's in each container. When a container moves, its contents go with it.
 
+## Optional private tools
+
+Usually answer directly. On a complex opening or move you may make up to three calls total, one at a time, shared between these tools. Calls cost no game steps. Never expose tool requests, results or private notes to the player.
+
+- "preview_edits" takes the same "edits" list as your final answer. Each successful call returns the updated draft for this turn. A failed batch changes nothing. Work from the latest successful draft. In your final answer send only additional edits, or [] to accept that draft. Nothing is saved until the final answer is accepted.
+- "calculate" takes up to eight named expressions. In each "rpn" list, numbers push values. Each operator combines the last two in order. Use add, sub, mult, intdiv (truncate toward zero) or floatdiv. For example, {"expressions":[{"name":"trips","rpn":[20,2,"sub",3,"intdiv"]}]} returns six trips. Record any lasting change yourself.
+
 ## Return one response
 
 Send only JSON in one object with the fields below and any optional fields described in the additional instructions. All player-facing text is plain text without Markdown.
@@ -52,9 +59,9 @@ Each search must match exactly one nonempty passage. An empty replacement delete
 - {"pattern":"^(Location: ).+$","replace":"$1Wharf"} uses multiline RE2. No delimiters, counted repeats, inline flags, lookaround or pattern backreferences. In replacements use $1–$9 for captures and $$ for a dollar.
 - {"write":"whole notebook"} replaces the notebook. Use it alone.
 
-Keep the notebook within 4,000 characters at every edit. If you send edits, leave at least one note. Patterns allow 240 characters. Other edit fields except "write" allow 1,000 each.
+Keep the notebook within 8,000 characters at every edit. If you send edits, leave at least one note. Patterns allow 240 characters. Other edit fields except "write" allow 1,000 each.
 
-If the game asks for a correction, nothing was saved. "rejected" contains your previous response. "correction.reason" explains the error. If present, "correction.index" identifies the edit (1 = first, 0 = whole list). Fix the error and resend every field using the original request and notebook.
+If the game asks for a correction, nothing was saved. "rejected" contains your previous response. "correction.reason" explains the error. If present, "correction.index" identifies the edit (1 = first, 0 = whole list). Resend every field using the last successful draft or the original notebook if none. The rejected edits did not apply. No tools are available during correction.
 
 ## Example notebook
 

@@ -4,6 +4,7 @@ import { readResponses } from "../providers/openai.ts";
 import { TurnError } from "../shared/failure.ts";
 import { validEnvelope, validScene } from "../../engine/thinking/session.mjs";
 import { applyBatch } from "../../engine/thinking/notebook-edits.mjs";
+import { requestTimeout, runTool, thinkingTools, toolLimit } from "./tools.mjs";
 import { playtestInstructions, readPlaytest } from "./playtest.mjs";
 import { voiceInstructions, narrationInstructions } from "./voice.mjs";
 import { effectInstructions } from "./effects.mjs";
@@ -56,19 +57,41 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
     const frame = {phase, playerName, notebook: memory, scene, ...progress, recent,cast:performance?.cast,ambience:performance?.ambience,
       ...(!starting && {opening, command: text})};
     const input = [...prefix, {role: "user", content: JSON.stringify(frame)}];
-    for (let round = 0; round < 2; round++) {
+    let draft = memory;
+    const calls = new Set();
+    for (let round = 0; round < 2;) {
+      const allowTools = round === 0 && calls.size < toolLimit;
       const body = {
         model, store: false, service_tier: fast ? "fast" : "default",
         prompt_cache_key: cacheKey, prompt_cache_options: {mode: "explicit", ttl: "30m"},
         reasoning: { effort }, max_output_tokens: 1024,
+        ...(allowTools && {tools:thinkingTools, parallel_tool_calls:false}),
         text: { format: { type: "json_object" } }, input,
       };
-      const response = await send(JSON.stringify(body), AbortSignal.timeout(localAssistant ? 15 * 60_000 : 45_000));
+      const response = await send(JSON.stringify(body), AbortSignal.timeout(requestTimeout(localAssistant)));
       if (!response.ok) throw new TurnError("gateway");
       const data = await response.json();
       const { parts } = readResponses(data);
       if (parts.length !== 1) throw new TurnError("invalid_reply");
-      if (!parts[0].text || parts[0].functionCall) throw new TurnError("invalid_reply");
+      const call = parts[0].functionCall;
+      if (call) {
+        if (!allowTools || calls.has(call.id) || !thinkingTools.some(t => t.name === call.name))
+          throw new TurnError("invalid_reply");
+        calls.add(call.id);
+        const result = runTool(call,draft);
+        if (call.name === "preview_edits") {
+          const edits = call.args.edits;
+          record?.({preview:true,edits,error:result.error,index:result.index});
+          if (result.error) observeBatch({preview:true,error:result.error,index:result.index});
+          else observeBatch({preview:true,operations:edits.map(e=>Object.keys(e).find(k=>k!=="replace")),
+            patterns:edits.filter(e=>e.pattern)});
+        }
+        if ("notebook" in result) draft = result.notebook;
+        input.push({type:"function_call",call_id:call.id,name:call.name,arguments:JSON.stringify(call.args)},
+          {type:"function_call_output",call_id:call.id,output:JSON.stringify(result)});
+        continue;
+      }
+      if (!parts[0].text) throw new TurnError("invalid_reply");
       let proposal;
       try { proposal = JSON.parse(parts[0].text); }
       catch { throw new TurnError("invalid_reply"); }
@@ -98,7 +121,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
           : "Return scene as the complete six-field public display within the limits."};
       } else if (images && !validEnvelope(proposal,"edits",images)) {
         change = {error:"Use handout null or an exact handout filename for evidence just revealed. newlySolved must be [] or up to four brief, nonblank single lines of at most 80 characters."};
-      } else change = applyBatch(memory, edits);
+      } else change = applyBatch(draft, edits);
       if (!change.error) {
         performance?.(directions,selection);
         playtest?.(notes);
@@ -108,7 +131,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
       }
       const correction = {index:change.index, reason:change.error};
       observeBatch({ correction });
-      if (round) throw new TurnError("invalid_reply");
+      if (round++) throw new TurnError("invalid_reply");
       // Keep the original frame untouched. The rejected proposal is data,
       // never part of play history or a second game action.
       input.push({role:"user", content:JSON.stringify({correction, rejected:proposal})});

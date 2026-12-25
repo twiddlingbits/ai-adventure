@@ -37,7 +37,7 @@ After exporting the WebPs, run `ai-adventure describe-images`. Send **only** `re
 
 **OpenAI, paid API calls.** Create a private file named `.env` beside the adventure file with one line, `OPENAI_API_KEY=your-key-here`. Replace the placeholder yourself. Do not paste a key into chat. Run `ai-adventure play --openai`. Moves and story context go to OpenAI. This preview stops making paid requests after 100 API calls. One move can require several calls. Restarting resets the cap.
 
-Starting a Thinking game asks the Game Master for an introduction before the first move. With OpenAI, this uses one paid call and may use one more for a correction. Resuming reuses the saved opening. Both previews use temporary saves. Stop the server with Ctrl+C. Do not share `.env` or `.ai-adventure/`.
+Starting a Thinking game asks the Game Master for an introduction before the first move. An opening or move normally takes one request. Three optional tool calls and one correction can bring the total to five paid requests with OpenAI. Resuming reuses the saved opening. Both previews use temporary saves. Stop the server with Ctrl+C. Do not share `.env` or `.ai-adventure/`.
 
 ## Instructions for the coding assistant acting as GM
 
@@ -47,7 +47,8 @@ Starting a Thinking game asks the Game Master for an introduction before the fir
 
    - For a Classic tool call, use `{"id":"REQUEST_ID","tool":"attempt_action","args":{"verb":"look"}}` with an offered tool and its actual arguments. Let the engine judge each action.
    - For narration in text mode, use `{"id":"REQUEST_ID","text":"Your reply here"}`.
-   - For Thinking and any request with `format: "json"`, use `{"id":"REQUEST_ID","json":{}}` with the full required response inside `json`. Include notebook edits when needed.
+   - For Thinking, use the same tool envelope for an offered `preview_edits` or `calculate` before the final answer. Use up to three calls combined. Each successful preview becomes the working notebook. Include only additional edits at the end.
+   - For a final Thinking reply and any request with `format: "json"`, use `{"id":"REQUEST_ID","json":{}}` with the full required response inside `json`. Include notebook edits when needed.
    - For Thinking with `phase: "start"`, there is no player command or prior scene. Use the module and any supplied media lists to write the introduction in the author’s voice. Preserve the clues and keep secrets hidden. Return the usual `reply`, a complete `scene`, `outcome: "playing"` and `edits` for the empty notebook (`[]` if none). For illustrated games choose the matching pictures and markers, with `handout: null` and `newlySolved: []`. Leave the first action to the player. No time passes.
 
 4. Immediately call `gm next --wait` again. A tool result or correction may require another reply, even during the introduction. Never reuse an ID. Keep private rules, requests and notebook text out of chat. The player sees your narration in the browser.

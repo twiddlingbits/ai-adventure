@@ -79,7 +79,9 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06O | Thinking player audio and mobile menu | Complete locally | [Plan](06o-thinking-audio/PLAN.md) · [Results](06o-thinking-audio/RESULTS.md) · `306be09` |
 | 06P | Examining and moving illustrated objects | Complete locally | [Plan](06p-examined-objects/PLAN.md) · [Results](06p-examined-objects/RESULTS.md) · `54b0a13` |
 | 06Q | Background audio and public captions | Complete locally | [Plan](06q-thinking-backgrounds/PLAN.md) · [Results](06q-thinking-backgrounds/RESULTS.md) · `e7f59a0` |
-| 06R | Remember Audio across Thinking adventures | In progress | [Plan](06r-thinking-audio-preference/PLAN.md) |
+| 06R | Remember Audio across Thinking adventures | Complete locally | [Plan](06r-thinking-audio-preference/PLAN.md) · [Results](06r-thinking-audio-preference/RESULTS.md) · `81233ea` |
+| 06S | Thinking catalog sound and illustrations | In progress | [Plan](06s-catalog-sound/PLAN.md) |
+| 06T | Optional Thinking tools | In progress | [Plan](06t-thinking-tools/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

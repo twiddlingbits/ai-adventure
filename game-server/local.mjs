@@ -8,6 +8,7 @@ import { gameHandler } from "./classic/game-api.ts";
 import { memoryStore } from "./storage/index.ts";
 import { defaultModel } from "./providers/openai.ts";
 import { gameMaster } from "./thinking/game-master.mjs";
+import { turnLease } from "./thinking/tools.mjs";
 import { thinkingHandler } from "./thinking/hosted.mjs";
 import { readThinkingFolder } from "./thinking/folder.mjs";
 
@@ -62,8 +63,7 @@ function thinkingPreview(story, send, assistant, store, onPlaytest, speech) {
   const name = assistant ? "assistant" : defaultModel;
   return thinkingHandler({
     stories: [story], store,
-    // An assistant may take up to 15 minutes per request, including one retry.
-    leaseMs: assistant ? 31 * 60_000 : undefined,
+    leaseMs: turnLease(assistant),
     provider: {
       name, models: [{ id: name, label: name }],
       onPlaytest, onListen:onPlaytest?.listen,speech,

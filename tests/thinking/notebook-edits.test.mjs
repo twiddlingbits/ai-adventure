@@ -19,7 +19,7 @@ function rejected(before, edits, index, message) {
 }
 
 test('empty batches retain the notebook and sole writes replace it', () => {
-  for (const before of ['', ' \n untouched ', 'x'.repeat(4000)]) {
+  for (const before of ['', ' \n untouched ', 'x'.repeat(8000)]) {
     assert.deepEqual(applyBatch(before, []), { notebook: before });
   }
   assert.deepEqual(applyBatch('Old line.', [{ write: '  New line.\n  Indented.  ' }]), {
@@ -101,16 +101,16 @@ test('malformed shapes and invalid patterns return only fixed indexed errors', (
 
 test('size limits check each draft and expanded replacements in UTF-16 units', () => {
   const field = '🙂'.repeat(500);
-  const full = 'x'.repeat(4000);
+  const full = 'x'.repeat(8000);
   assert.deepEqual(applyBatch(field, [literal(field, 'a'.repeat(1000))]), { notebook: 'a'.repeat(1000) });
   assert.deepEqual(applyBatch('', [{ append: field }]), { notebook: field });
   assert.deepEqual(applyBatch('', [{ write: full }]), { notebook: full });
-  rejected('', [{ write: full + '\n' }], 1, /within 4000/);
-  rejected(full, [{ append: 'x' }, literal('x', '')], 1, /within 4000/);
+  rejected('', [{ write: full + '\n' }], 1, /within 8000/);
+  rejected(full, [{ append: 'x' }, literal('x', '')], 1, /within 8000/);
   rejected('', [{ append: field + 'x' }], 1, /1 to 1000/);
   rejected('a', [literal(field + 'x', '')], 1, /1 to 1000/);
   rejected('a', [literal('a', field + 'x')], 1, /at most 1000/);
-  rejected(full + 'x', [], 0, /within 4000/);
+  rejected(full + 'x', [], 0, /within 8000/);
   assert.equal(applyBatch('', Array.from({ length: 12 }, () => ({ append: 'x' }))).notebook, Array(12).fill('x').join('\n'));
   rejected('', Array.from({ length: 13 }, () => ({ append: 'x' })), 0, /up to 12/);
   rejected('', { append: 'x' }, 0, /list/);
@@ -118,7 +118,7 @@ test('size limits check each draft and expanded replacements in UTF-16 units', (
   rejected('a', [regex('x'.repeat(241), '')], 1, /1 to 240/);
   assert.equal(applyBatch('a'.repeat(500), [regex('^(a+)$', '$1$1')]).notebook, 'a'.repeat(1000));
   rejected('a'.repeat(501), [regex('^(a+)$', '$1$1')], 1, /expanded replacement/);
-  rejected('row\n' + 'x'.repeat(3996), [regex('^(row)$', '$1!')], 1, /within 4000/);
+  rejected('row\n' + 'x'.repeat(7996), [regex('^(row)$', '$1!')], 1, /within 8000/);
 });
 
 test('the bounded RE2 subset rejects costly syntax and keeps simple escapes and groups', () => {
@@ -129,7 +129,7 @@ test('the bounded RE2 subset rejects costly syntax and keeps simple escapes and 
   rejected('a', [regex('('.repeat(9) + 'a' + ')'.repeat(9), 'x')], 1, /fewer groups/);
   rejected('a', [regex('(a)'.repeat(10), 'x')], 1, /fewer groups/);
   rejected('a', [regex('a?'.repeat(17), 'x')], 1, /fewer groups/);
-  rejected('a'.repeat(4000), [regex('(a+)+b', 'x')], 1, /no match/i);
+  rejected('a'.repeat(8000), [regex('(a+)+b', 'x')], 1, /no match/i);
   assert.deepEqual(applyBatch('Tag: (x) {y}', [regex('^Tag: [(x) ]+\\{(?:y)\\}$', 'Tag: replaced')]), {
     notebook: 'Tag: replaced',
   });

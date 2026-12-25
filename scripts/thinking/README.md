@@ -4,7 +4,7 @@ These commands assume an engine checkout. Run `npm ci` first. Examples using pub
 
 **You can try any idea you can describe.** The Game Master reads a short adventure and remembers what you changed in a private notebook. Classic uses checked game actions. Thinking lets the model judge the consequences and write down what changed.
 
-**Starting a Thinking adventure with OpenAI is a paid request.** The Game Master reads the private module, tells the opening in the author's chosen voice and supplies the first scene. Each restart generates a new opening. A correction can cost a second request. Reading the scene, undoing a move and resuming a saved game reuse the accepted result for free.
+**Starting a Thinking adventure with OpenAI is a paid request.** The Game Master reads the private module, tells the opening in the author's chosen voice and supplies the first scene. Each restart generates a new opening. An opening or move usually takes one request. Up to three private tool calls and one correction can raise that to five. Reading the scene, undoing a move and resuming a saved game reuse the accepted result for free.
 
 ## Play in the browser
 

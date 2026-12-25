@@ -216,7 +216,7 @@ test("the cached artist brief and one private correction cover the whole illustr
       assert.ok(Buffer.byteLength(raw)<80000);
       const body=JSON.parse(raw);
       assert.equal(body.max_output_tokens,1024);
-      assert.equal(body.tools,undefined);
+      assert.equal(!!body.tools,calls.length===0);
       calls.push(body);
       const answer=calls.length===1?bad:valid;
       return Response.json({status:"completed",output:[{type:"message",role:"assistant",

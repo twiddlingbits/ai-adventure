@@ -49,7 +49,7 @@ test("the GM can seed a notebook, repair an opening and see it on the first move
 test("opening validation also protects callers using an offline GM", async () => {
   const good = {reply:"The last cart leaves.",outcome:"playing",scene,memory:null};
   for (const invalid of [{scene:null},{scene:{...scene,notes:"secret"}},{outcome:"lost"},{reply:" "},
-    {memory:""},{memory:"x".repeat(4001)},{memory:7},{command:"look"}])
+    {memory:""},{memory:"x".repeat(8001)},{memory:7},{command:"look"}])
     await assert.rejects(start(()=>({...good,...invalid})),/Invalid Thinking opening/);
   const {respond,calls} = harness([proposal([]),proposal([])]);
   await assert.rejects(start(respond));
@@ -120,7 +120,7 @@ test("Night Post sends a single complete frame per step and keeps old facts beyo
   for (const [i,text] of delivery.moves.entries()) {
     const next = await submit(state, {id:String(i),text}, respond);
     const body = calls[i];
-    assert.equal(body.tools, undefined);
+    assert.deepEqual(body.tools.map(t=>t.name), ["preview_edits","calculate"]);
     assert.equal(body.store, false);
     assert.equal(body.input.length, 3);
     assert.deepEqual(frame(body), {module:story,phase:"move",...(state.history.length<2 && {opening:state.opening}),command:text,notebook:state.memory,scene:state.scene,recent:state.history.slice(-2)});

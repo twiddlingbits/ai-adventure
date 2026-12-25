@@ -47,7 +47,7 @@ For illustrated adventures, [record each art prompt](https://github.com/twiddlin
 - **Your desktop AI assistant** uses its existing session and service limits. No separate API key is needed. Keep the assistant active while you play. It follows the generated `AGENTS.md` to read and answer each request.
 - **Your own OpenAI API key** lets the preview run without an active assistant. Put `OPENAI_API_KEY=your-key-here` in a private `.env` file beside the story. Enter the key locally and keep it out of chat and Git. Run `ai-adventure play --openai`. OpenAI bills you for requests, which include moves and story context. Each preview process allows up to 100 requests. A move can use several.
 
-Every new Thinking game uses one Game Master request for the introduction and first scene, plus one more if a correction is needed. With OpenAI these count toward the limit. Resuming a saved game reuses the opening.
+Each Thinking opening or move normally uses one Game Master request. Up to three optional tool calls and one correction can raise that to five. With OpenAI these count toward the limit. Resuming a saved game reuses the opening.
 
 ### Hear a Thinking adventure
 
