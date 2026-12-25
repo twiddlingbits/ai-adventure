@@ -146,7 +146,7 @@ Try one reply twice, a character returning after a move, then Undo. Listen in th
 
 With [prepared effects](thinking/EFFECTS.md), look for `effects` beside `images` and `voices` in the same private file. The game turn records the selected `ambience` and `event` even when the player has sound off. A `listen` line records a request for a clip, with its exact MP3 filename, status and timing under `effects`. Follow `parent` to the turn. An uninterrupted loop needs no new request. A served clip can still be blocked or muted by the browser.
 
-Turn **Sound effects** on. Listen during narration, switch locations, reload and try Undo. The earlier loop should return on Undo. A one-time sound should never repeat just because you restored a turn. Check that silencing effects leaves speech alone and that no clue depends on listening.
+Turn **Audio** on. Listen during narration, switch locations, reload and try Undo. The earlier loop should return on Undo. A one-time sound should never repeat just because you restored a turn. Switch Audio off during a reply and check that both the voice and the effects stop. Verify that a new item or handout stays silent until you select Play, and that listening costs no turn. Check that no clue depends on listening.
 
 ## Review the run independently
 

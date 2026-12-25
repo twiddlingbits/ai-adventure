@@ -132,14 +132,12 @@ function picturePart(saved,file) {
 }
 
 export function audioView(story,saved,images,live) {
-  const {state} = saved;
   const visible = Object.keys(images);
   const replies = (saved.performance?.frames ?? []).flatMap((frame,i)=>
     frame?.reply.length && frame.reply.every(p=>clip(story,p.file)) ? [i] : []);
   const recorded = visible.filter(file=>imageClip(story,file));
   if (!live && !recorded.length && !replies.length) return {};
-  return {voice:true,spokenWithReply:visible.filter(file=>
-    currentReply(state).includes(picturePart(saved,file)?.quote ?? images[file])),
+  return {voice:true,
     ...(story.narration && {recordings:{images:recorded,replies,live}})};
 }
 

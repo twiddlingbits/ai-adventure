@@ -69,7 +69,7 @@ On wide screens, keep the whole location illustration and command box in view. S
 
 While the Game Master prepares the opening, show a visible wait message even when the player chose the last card in a long catalog. Respect reduced motion. Clear the message on success, failure or retry.
 
-On phones, keep the illustration, Here, Carrying and the move box in view while the story scrolls. In a short window, give the location title’s space to the picture and move the items beside it. Keep exits without a visible door available by name. The game menu shows the objective, puzzle progress and available journey controls. Expand Location and exits for the full scene or Audio options for listening preferences. Put the Narration toggle for new replies in the header when there’s room and in Audio options when the keyboard is open. Turning around, resizing or inspecting an item must preserve a draft move. Allow scrolling to reach every control even on exceptionally short screens.
+On phones, keep the illustration, Here, Carrying and the move box in view while the story scrolls. In a short window, give the location title’s space to the picture and move the items beside it. Keep exits without a visible door available by name. The game menu shows the objective, puzzle progress and available journey controls. Show the location and all exits in their own expanded section without a disclosure. Keep the Here and Carrying headings free of counts. Put Audio in the header when there’s room and in the menu when the keyboard is open. Turning around, resizing or inspecting an item must preserve a draft move. Allow scrolling to reach every control even on exceptionally short screens.
 
 During mobile narration, keep the entire reply readable and follow the approximate spoken passage. If the reader scrolls away, let them resume following with one tap. Stop following when playback ends or the journey changes.
 
@@ -93,7 +93,7 @@ An adventure can have a cast just as it can have a collection of illustrations. 
 
 Let authors delegate casting, choose from short audition samples or give their own direction. Search the wider voice library or use Voice Design to create a synthetic performer from a description. Let the GM make interesting performances in the spirit of the module without requiring stage directions in it. Remember the cast across turns, resume and undo. Let an operator offer additional voices and explicitly limit new designs.
 
-Play or stop a reply, a handout or an object in its free close-up. Let the arrival reply speak for the location. Offer separate, initially off choices to read new replies and new object or handout images. Avoid repeating a reading the player just heard. Speech neither spends a turn nor changes the outcome. Keep text fully usable if sound fails.
+Play or stop a reply, a handout or an object in its free close-up. Let the arrival reply speak for the location. Offer one initially off Audio checkbox for automatic GM replies, ambience and sound effects. Keep recorded-only and live choices separate across games. Read object captions and handouts only on demand. Leave examination to the player. Speech neither spends a turn nor changes the outcome. Keep text fully usable if sound fails.
 
 Keep reusable voices in `voices/voices.json`. Declare pre-recorded narration in `narration/narration.json`. Let the GM select a recording by filename for an exact passage anywhere in its reply and mix it with live narration in one playback. Let the narrator return after a character line by default. Play an object or handout recording only with its matching public caption. Without live speech offer complete recorded readings. Keep the scripts out of the voice list and reject the previous format. See [06N](../build-plans/06n-thinking-narration/PLAN.md).
 
@@ -103,7 +103,7 @@ In private playtest mode, record the narrator, character switches and acting cue
 
 ## Sound effects and account ownership
 
-Let the author supply short sound effects and looping ambience, for example a coin landing and wind in a cave. Let the GM choose from the approved collection when it fits the module. A player can enable or silence effects independently of narration. Start silent. Leave essential evidence in the story. Keep speech intelligible. Playing a sound costs no turn or provider credits.
+Let the author supply short sound effects and looping ambience, for example a coin landing and wind in a cave. Let the GM choose from the approved collection when it fits the module. The Audio switch starts off. Turning it off stops speech, ambience and events together. Leave essential evidence in the story. Keep speech intelligible. Playing a sound costs no turn or provider credits.
 
 Only the current accepted state can authorize a sound. Undo restores the appropriate ambience. A retry, reload or Undo never repeats an event. Include selections and playback in private playtest history. Keep availability, file paths and descriptions of other sounds private. A missing or invalid GM choice must never reject a valid move.
 

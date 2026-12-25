@@ -353,16 +353,13 @@ body #status:has(> .opening-wait) {
 }
 
 /* One voice at a time, with the same stop control in the picture viewer. */
-.voice-controls .short-label, #illustrated-scene .reply-narration .long-label { display:none; }
 .voice-controls {
   display:flex; align-items:center; flex-wrap:wrap; gap:2px 14px; padding:4px 0 0;
   color:var(--art-ink); font:13px/1.4 Arial,sans-serif;
 }
 .voice-controls label { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }
 .voice-controls input { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
-body[data-illustration-theme="storybook"] :is(.voice-controls, .reply-narration) { color-scheme:light; }
-.voice-controls small { font-size:12px; color:var(--art-accent); }
-.voice-controls:has(.voice-status:not(:empty)) small { display:none; }
+body[data-illustration-theme="storybook"] :is(.voice-controls, .audio-option) { color-scheme:light; }
 .voice-status:empty { display:none; }
 .image-caption:has(.viewer-voice) {
   display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:12px;
@@ -449,14 +446,13 @@ body.mobile-game .story-layout::before { content:none; }
   font:600 14px Arial,sans-serif; padding:0 12px; gap:5px;
 }
 .mobile-game #journey-open { grid-area:menu; }
-.mobile-game #illustrated-scene .reply-narration {
+.mobile-game #illustrated-scene .audio-option {
   grid-area:voice; display:flex; align-items:center; gap:5px; padding-inline:6px;
   min-height:44px; color:var(--art-accent); font:14px Arial,sans-serif; cursor:pointer;
 }
-.reply-narration input { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
-.reply-narration .short-label small { display:block; font-size:11px; }
+.audio-option input { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
 @media (max-width:480px) {
-  .mobile-game #illustrated-scene:has(.reply-narration:not([hidden])) .turn-around { font-size:0; gap:0; padding:0 10px; }
+  .mobile-game #illustrated-scene:has(.audio-option:not([hidden])) .turn-around { font-size:0; gap:0; padding:0 10px; }
 }
 .mobile-game .view-divider { grid-area:flip; margin:0; gap:0; }
 .mobile-game .view-divider::before,.mobile-game .view-divider::after { content:none; }
@@ -552,8 +548,7 @@ body.mobile-game .story-layout::before { content:none; }
 }
 .mobile-game #journey-dialog .story-controls button::first-letter { text-transform:uppercase; }
 .mobile-game #journey-dialog #undo:disabled { display:none; }
-.mobile-game #journey-dialog details { border-top:1px solid var(--art-rule); }
-.mobile-game #journey-dialog summary { padding:14px 0; color:var(--art-accent); font:15px Arial,sans-serif; cursor:pointer; }
+.mobile-game .menu-location { border-top:1px solid var(--art-rule); padding-top:14px; }
 .mobile-game #journey-dialog .illustrated-heading { margin-top:0; }
 .mobile-game #journey-dialog .illustrated-heading h2 { font-size:21px; }
 .mobile-game #notes-voice { flex-direction:column; align-items:start; padding:0 0 12px; }

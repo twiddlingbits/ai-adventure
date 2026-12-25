@@ -155,7 +155,15 @@ Give the Game Master an explicit rule in the module. For example, “Once the la
 
 In *The Dragon’s Small Lair*, returning to the floor after the first climb pairs `stirring.webp` with `alert.webp`. The earlier pair is `lair.webp` and `sleeping.webp`. In *The Hollow That Answers*, one dark picture can serve many underground locations because it reveals no landmarks. Create combinations only when the player can see a difference.
 
-The **location illustration** shows where the player stands. A **reverse view** shows what’s behind them. **Object illustrations** show nearby characters and objects, including anything the player carries. A **handout** is an illustration revealed in the story during a move, such as a page from a book. Save handouts for after the opening. Each stays with the move that revealed it. A player can reopen it for free. Undoing the discovery removes it unless an earlier copy remains.
+The **location illustration** shows where the player stands. A **reverse view** shows what’s behind them.
+
+## Choose an object or a handout
+
+**What can the player interact with now?** Use an **object** (`kind: "object"`) for a nearby character, a fixture or something the player can carry. Show it in **Here** while it’s within reach and in **Carrying** if the player takes it. A helmet can sit on the floor, travel with the player and be left behind.
+
+**What did the player discover on this move?** Use a **handout** (`kind: "handout"`) for a picture worth revisiting, such as a map, a page or a glimpse through a keyhole. It stays with the reply that revealed it. Players can reopen it without taking a turn, even after leaving the room. Save handouts for after the opening. Undoing the discovery removes it unless an earlier copy remains.
+
+**Use both when they serve different purposes.** Suppose examining the helmet reveals a message scratched inside. Keep the helmet as an object. Give the message its own handout and include the words in the reply. Keep them out of the helmet’s public caption so opening the picture or pressing Play won’t give away the clue. A player who leaves the helmet behind can still reread the message.
 
 ## Decide what belongs in the location illustration
 

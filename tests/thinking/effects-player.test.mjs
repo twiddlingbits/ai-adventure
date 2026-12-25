@@ -35,7 +35,7 @@ function player(t, {optedIn = true, blocked = false, fixedVolume = false, respon
   }
   const storage = new Map();
   const split = Object.assign(new EventTarget(), {matches:true});
-  if (optedIn) storage.set('thinking-recorded-effects', 'on');
+  if (optedIn) storage.set('thinking-recorded-audio', 'on');
   for (const [name, value] of Object.entries({
     document:Object.assign(new EventTarget(), {
       createElement:() => new Element(), querySelectorAll:() => [], body:{classList:{contains:() => false}},
@@ -61,7 +61,7 @@ function player(t, {optedIn = true, blocked = false, fixedVolume = false, respon
   const form = {before:node => { form.previous = node; }};
   const controls = voiceControls(form, layout);
   const [panel] = layout.children;
-  const effects = () => panel.children.find(node => node.children.includes('Sound effects'));
+  const effects = () => panel.children.find(node => node.children.includes('Audio'));
   function toggle(on) {
     const label = effects();
     const [box] = label.children;
@@ -89,7 +89,7 @@ test('effects-only games offer one free opt-in, never replaying an earlier event
   toggle(true);
   controls.autoplay('start', null, state);
   await tick();
-  assert.deepEqual([...storage], [['thinking-recorded-effects','on']]);
+  assert.deepEqual([...storage], [['thinking-recorded-audio','on']]);
   assert.equal(requests.length, 1);
   assert.deepEqual(requests[0], {path:'/api/thinking', method:'POST', signal:requests[0].signal,
     body:{action:'speak', revision:'one', target:{effect:'ambience'}}});
@@ -189,16 +189,18 @@ test('browser refusal keeps the fetched clips available for an explicit tap', as
   assert.equal(requests.length, 2);
 });
 
-test('the same panel moves beside the mobile command, keeping the credit notice and effects independent', async t => {
+test('the same Audio switch moves with the mobile panel and handles blocked effects', async t => {
   const {controls, panel, split, form, requests, retry, toggle} = player(t, {blocked:true});
   const state = scene('1');
   state.game.voice = true;
   controls.view(state);
+  assert.equal(requests.length, 0);
+  toggle(true);
   await tick();
   split.matches = false;
   split.dispatchEvent(new Event('change'));
   assert.equal(form.previous, panel);
-  assert.ok(panel.children.some(node => !node.hidden && /ElevenLabs credits/.test(node.textContent)));
+  assert.equal(panel.children.filter(node => node.children.includes('Audio')).length, 1);
   assert.ok(!panel.children.some(node => node.className === 'voice-status' && node.textContent));
   assert.ok(!retry().hidden);
   toggle(false);
@@ -226,9 +228,8 @@ test('failed loads and decoding release resources and wait for a deliberate retr
   assert.equal(retry().hidden, true);
 });
 
-test('effects soften under narration and can be disabled without stopping speech', async t => {
-  const {controls, audio, toggle, storage} = player(t);
-  storage.set('thinking-recorded-replies', 'on');
+test('effects soften under narration and turning off Audio stops both', async t => {
+  const {controls, audio, toggle} = player(t);
   const state = scene('1');
   state.game.voice = true;
   state.game.recordings = {images:[],replies:[0],live:false};
@@ -249,17 +250,18 @@ test('effects soften under narration and can be disabled without stopping speech
   controls.view(next);
   controls.autoplay('move', state, next);
   await tick();
+  assert.ok(audio.some(clip => clip.playing && clip.volume === 1));
   toggle(false);
-  assert.deepEqual(audio.filter(clip => clip.playing).map(clip => clip.volume), [1]);
+  await tick();
+  assert.ok(audio.every(clip => !clip.playing));
   controls.view(null);
 });
 
 test('fixed-volume devices keep effects audible until delayed speech actually starts', async t => {
   let deliver;
-  const {controls, audio, storage} = player(t, {
+  const {controls, audio} = player(t, {
     fixedVolume:true, respond:target => target.effect ? null : new Promise(done => { deliver = done; }),
   });
-  storage.set('thinking-recorded-replies', 'on');
   const state = scene('1');
   state.game.voice = true;
   state.game.recordings = {images:[],replies:[0],live:false};
