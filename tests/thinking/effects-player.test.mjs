@@ -10,7 +10,7 @@ function scene(revision, ambience = 'loop-a', event = true) {
 }
 
 // Mount the actual panel. No audio device, server, saved game or provider.
-function player(t, {optedIn = true, blocked = false, fixedVolume = false, mixer = false, respond} = {}) {
+function player(t, {muted = false, blocked = false, fixedVolume = false, mixer = false, respond} = {}) {
   class Element extends EventTarget {
     children = [];
     append(...nodes) { this.children.push(...nodes); }
@@ -50,7 +50,7 @@ function player(t, {optedIn = true, blocked = false, fixedVolume = false, mixer 
     }
   }
   const split = Object.assign(new EventTarget(), {matches:true});
-  if (optedIn) storage.set('thinking-recorded-audio', 'on');
+  if (muted) storage.set('thinking-audio', 'off');
   for (const [name, value] of Object.entries({
     document:Object.assign(new EventTarget(), {
       createElement:tag => tag === 'audio' && fixedVolume ? Object.freeze({volume:1}) : new Element(),
@@ -91,8 +91,8 @@ function player(t, {optedIn = true, blocked = false, fixedVolume = false, mixer 
   return {controls, panel, split, form, requests, storage, effects, audio, revoked, toggle, retry, advance, allow:() => { blocked = false; }};
 }
 
-test('effects-only games offer one free opt-in, never replaying an earlier event', async t => {
-  const {controls, panel, effects, toggle, storage, requests, audio} = player(t, {optedIn:false});
+test('effects-only games respect a saved mute and never replay an earlier event', async t => {
+  const {controls, panel, effects, toggle, storage, requests, audio} = player(t, {muted:true});
   const others = scene('else');
   delete others.game.effects;
   controls.view(others);
@@ -107,7 +107,7 @@ test('effects-only games offer one free opt-in, never replaying an earlier event
   toggle(true);
   controls.autoplay('start', null, state);
   await tick();
-  assert.deepEqual([...storage], [['thinking-recorded-audio','on']]);
+  assert.deepEqual([...storage], [['thinking-audio','on']]);
   assert.equal(requests.length, 1);
   assert.deepEqual(requests[0], {path:'/api/thinking', method:'POST', signal:requests[0].signal,
     body:{action:'speak', revision:'one', target:{effect:'ambience'}}});
@@ -211,7 +211,7 @@ test('browser refusal keeps the fetched clips available for an explicit tap', as
 });
 
 test('the same Audio switch moves with the mobile panel and handles blocked effects', async t => {
-  const {controls, panel, split, form, requests, retry, toggle} = player(t, {blocked:true});
+  const {controls, panel, split, form, requests, retry, toggle} = player(t, {blocked:true, muted:true});
   const state = scene('1');
   state.game.voice = true;
   controls.view(state);

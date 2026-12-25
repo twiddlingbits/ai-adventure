@@ -250,23 +250,23 @@ function followNarration(reply, audio) {
 }
 
 function audioPreference() {
+  const key = 'thinking-audio';
   const label = el('label', 'audio-option');
   const box = el('input');
   box.type = 'checkbox';
-  let key;
-  function show(available, live) {
-    label.hidden = !available;
-    // A player who chose free recordings hasn't opted in to spending credits.
-    const next = live ? 'thinking-voice-audio' : 'thinking-recorded-audio';
-    if (key === next) return;
-    key = next;
-    try { box.checked = localStorage.getItem(key) === 'on'; } catch { box.checked = false; }
-  }
+  box.checked = true;
+  try {
+    const saved = localStorage.getItem(key);
+    // Respect an explicit mute from either former setting until the player chooses again.
+    box.checked = saved == null
+      ? localStorage.getItem('thinking-voice-audio') !== 'off' && localStorage.getItem('thinking-recorded-audio') !== 'off'
+      : saved !== 'off';
+  } catch { /* The checkbox still remembers the choice while this page is open. */ }
   box.addEventListener('change', () => {
     try { localStorage.setItem(key, box.checked ? 'on' : 'off'); } catch {}
   });
   label.append(box, 'Audio');
-  return {label, box, show, enabled:() => !label.hidden && box.checked};
+  return {label, box, enabled:() => !label.hidden && box.checked};
 }
 
 export function voiceControls(form, layout) {
@@ -340,7 +340,7 @@ export function voiceControls(form, layout) {
   function view(state, locked) {
     options = speechOptions(state?.game);
     const hasEffects = !!state?.game?.effects;
-    audioOption.show(options.replies || hasEffects, options.live);
+    audioOption.label.hidden = !options.replies && !hasEffects;
     if (hasEffects) effects ??= effectControls(panel, audioOption);
     effects?.view(hasEffects ? state : null);
     if (revision !== state?.revision || !state?.game?.voice || locked) queue.stop();

@@ -144,7 +144,8 @@ function fakeControls(t) {
   }
   const layout = new Element();
   const controls = voiceControls(null, layout);
-  return {controls, layout, body, stream, follow, opening, reply, buttons};
+  return {controls, layout, body, stream, follow, opening, reply, buttons, values,
+    reopen:() => voiceControls(null, new Element())};
 }
 
 test('the item Play control sits by the caption and stays out of silent location views', t => {
@@ -161,19 +162,57 @@ test('the item Play control sits by the caption and stays out of silent location
   assert.equal(status.role, 'status');
 });
 
-test('choosing recorded autoplay never opts the player into live spending', t => {
-  const {controls, layout} = fakeControls(t);
+test('Audio starts on and remembers both choices across games and reloads', t => {
+  const {controls, layout, reopen} = fakeControls(t);
+  const {requests} = fakePlayer(t, {stream:true});
   assert.equal(controls.panel, layout.children[0]);
   const free = {...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}};
   controls.view(free);
   const checkbox = controls.panel.children[0].children[0];
+  assert.equal(checkbox.checked, true);
+  checkbox.checked = false;
+  checkbox.dispatchEvent(new Event('change'));
+  controls.view(null);
+  controls.view(start);
+  assert.equal(checkbox.checked, false);
+  controls.autoplay('start', null, start);
+  assert.deepEqual(requests, []);
+  const live = reopen();
+  live.view(start);
+  const next = live.panel.children[0].children[0];
+  assert.equal(next.checked, false);
+  next.checked = true;
+  next.dispatchEvent(new Event('change'));
+  const recorded = reopen();
+  recorded.view(free);
+  assert.equal(recorded.panel.children[0].children[0].checked, true);
+});
+
+test('an earlier explicit mute is honored until the player changes Audio', t => {
+  const {values, reopen} = fakeControls(t);
+  values.set('thinking-voice-audio', 'on');
+  values.set('thinking-recorded-audio', 'off');
+  const controls = reopen();
+  controls.view(start);
+  const checkbox = controls.panel.children[0].children[0];
   assert.equal(checkbox.checked, false);
   checkbox.checked = true;
   checkbox.dispatchEvent(new Event('change'));
+  assert.equal(reopen().panel.children[0].children[0].checked, true);
+});
+
+test('blocked storage still lets the player mute later games on this page', t => {
+  const {reopen} = fakeControls(t);
+  Object.defineProperty(globalThis, 'localStorage', {configurable:true, get() { throw new Error('blocked'); }});
+  const controls = reopen();
   controls.view(start);
-  assert.equal(checkbox.checked, false);
-  controls.view(free);
+  const checkbox = controls.panel.children[0].children[0];
   assert.equal(checkbox.checked, true);
+  checkbox.checked = false;
+  checkbox.dispatchEvent(new Event('change'));
+  controls.view(null);
+  controls.view({...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}});
+  assert.equal(checkbox.checked, false);
 });
 
 test('one Audio checkbox serves the header and menu, with captions available on demand', t => {
@@ -182,7 +221,7 @@ test('one Audio checkbox serves the header and menu, with captions available on 
   controls.view(start);
   assert.equal(option.className, 'audio-option');
   assert.equal(option.textContent, 'Audio');
-  assert.equal(option.children[0].checked, false);
+  assert.equal(option.children[0].checked, true);
   assert.equal(controls.panel.children.filter(child => child.nodeName === 'LABEL').length, 1);
   assert.doesNotMatch(controls.panel.textContent, /credits/i);
   controls.view({...start, game:{...start.game, recordings:{live:false, replies:[], images:['bell.webp']}}});
@@ -384,7 +423,11 @@ for (const reason of ['stop', 'error', 'new turn', 'disabling autoplay']) {
     if (reason === 'stop') button.click();
     else if (reason === 'error') audio.dispatchEvent(new Event('error'));
     else if (reason === 'new turn') controls.view(start);
-    else controls.panel.children[0].children[0].dispatchEvent(new Event('change'));
+    else {
+      const checkbox = controls.panel.children[0].children[0];
+      checkbox.checked = false;
+      checkbox.dispatchEvent(new Event('change'));
+    }
     await tick();
     assert.ok(follow.hidden);
     assert.equal(highlighted(opening), undefined);
