@@ -12,7 +12,7 @@ Follow the [same conventions as images, narration and sound effects](README.md#i
 
 ## Decide how you want to cast
 
-Ask your writing assistant to read the module and offer three ways to work. It can cast the adventure for you, bring you audition samples to choose from or follow your own direction. For a fair comparison, try the same short passage with each candidate. Agree on a budget before generating audio or adding a voice to an account.
+Ask your writing assistant to read the module and offer three ways to work. It can cast the adventure for you, bring you audition samples to choose from or follow your own direction. For a fair comparison, try the same short passage with each candidate. You can give your assistant standing permission to generate audio for improvements and playtests within your budget, including during play. It can then proceed without asking about each batch. Confirm changes such as adding a voice to an account separately.
 
 | Term | Meaning |
 | --- | --- |

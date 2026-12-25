@@ -83,6 +83,8 @@ Prove it in [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-cat
 
 ## Shared media conventions
 
+When improving or testing an adventure, an assistant may generate images, voices, narration and sound effects as needed, including during play. Respect the author’s spending limits without requiring separate approval for generation. Confirm persistent account changes separately.
+
 Give the GM four optional collections called `images`, `voices`, `narration` and `effects`. Each is a list of objects. Give each selectable entry a private one-line `description` of up to 320 characters. Use `file` and `kind` for prepared images, narration and sound effects. Use `name` for a voice that can perform many readings. Keep public alternatives, voice bindings and generation prompts distinct from selection descriptions.
 
 The author decides what to supply. The module can give creative direction without listing triggers. Let the GM choose what the player sees and hears in the ordinary turn, using the same names in private playtest observations. The story determines what is true and what may be revealed. Preserve important evidence in text. Inspecting or playing approved media never advances time.
@@ -107,7 +109,7 @@ Let the author supply short sound effects and looping ambience, for example a co
 
 Only the current accepted state can authorize a sound. Undo restores the appropriate ambience. A retry, reload or Undo never repeats an event. Include selections and playback in private playtest history. Keep availability, file paths and descriptions of other sounds private. A missing or invalid GM choice must never reject a valid move.
 
-Use one private ElevenLabs key per environment. The author's key covers local speech, voice management and optional effects preparation. Take a Lantern uses its own separately budgeted production key in the Turn Zero vault. Supply both under the same environment variable in their respective environments. Never copy one credential into the other environment. Only explicitly requested generation may spend credits on effects. See [06L](../build-plans/06l-thinking-effects/PLAN.md).
+Use one private ElevenLabs key per environment. The author's key covers local speech, voice management and optional effects preparation. Take a Lantern uses its own separately budgeted production key in the Turn Zero vault. Supply both under the same environment variable in their respective environments. Never copy one credential into the other environment. See [06L](../build-plans/06l-thinking-effects/PLAN.md).
 
 ## Longer stories and harder tests
 

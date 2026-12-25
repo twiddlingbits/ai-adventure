@@ -62,7 +62,7 @@ Give files in spoken order. Each selects the next matching passage. A missing ch
 
 ## Prepare and check the MP3s
 
-Supply your own finished files or follow [the speech setup](VOICES.md#try-it-without-choosing-a-cast) and prepare them from the list. Choose the cast before recording. Run the estimate first and confirm spending before generation.
+Supply your own finished files or follow [the speech setup](VOICES.md#try-it-without-choosing-a-cast) and prepare them from the list. Choose the cast before recording. Use the estimate to keep generation within your budget.
 
 ```sh
 ai-adventure prepare-voice --file last-crossing.mp3

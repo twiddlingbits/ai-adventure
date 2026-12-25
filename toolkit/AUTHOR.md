@@ -15,11 +15,13 @@ Keep walkthroughs and expected results in `tests/`. After edits, follow “Befor
 
 ## Casting a Thinking adventure
 
-Read `VOICES.md` and `NARRATION.md` beside the Thinking guide. A voice is a reusable performer. The adventure cast includes the narrator and characters. Pre-recorded narration is finished audio supplied with the adventure. Live narration is made during play. Ask whether the author wants you to cast from the module, offer audition samples or follow specific direction. Keep details in the module optional. Confirm spending and workspace changes first. Use the author's own keys privately. Never request keys in chat or distribute auditions, bindings or credentials.
+Follow the author’s instructions and budget for paid media. Standing permission can cover images, voices, narration and sound effects for improvement or testing, including during play, without asking again for each batch. Confirm account changes separately.
+
+Read `VOICES.md` and `NARRATION.md` beside the Thinking guide. A voice is a reusable performer. The adventure cast includes the narrator and characters. Pre-recorded narration is finished audio supplied with the adventure. Live narration is made during play. Cast from the module, offer audition samples when helpful or follow specific direction. Keep details in the module optional. Use the author's own keys privately. Never request keys in chat or distribute auditions, bindings or credentials.
 
 As GM, give the narrator a consistent voice. Switch to the character for dialogue and back to the narrator afterward. Make expressive use of acting directions and remember choices for continuity. Follow the optional performance instructions in the request. For a recorded line, include its exact text in the reply and select its `file` in `performance.reply` between any live directions. Review `voices` and `narration` alongside `images` in the same private history. A `listen` row records playback and has no GM critique.
 
-For sound effects, read `EFFECTS.md`. Use the same private authoring key for local narration and effects. Preview the request before confirming any spend. Use the usual turn to select an `effects` object with optional `ambience` and `event` filenames. Use `performance.reply` and `performance.images` for live acting directions. Follow the request for available choices. Keep clues in the text. Check `effects` and `listen` in the same private history.
+For sound effects, read `EFFECTS.md`. Use the same private authoring key for local narration and effects. Preview the request before generation. Use the usual turn to select an `effects` object with optional `ambience` and `event` filenames. Use `performance.reply` and `performance.images` for live acting directions. Follow the request for available choices. Keep clues in the text. Check `effects` and `listen` in the same private history.
 
 ## Creating or revising illustrations
 

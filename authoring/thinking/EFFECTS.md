@@ -21,7 +21,7 @@ ai-adventure prepare-effect --file river.mp3 --kind ambience --text "Gentle rive
 ai-adventure prepare-effect --file bell.mp3 --kind event --text "A single brass bell rings out over open water" --duration 3
 ```
 
-Give the generator one line of up to 450 characters in `--text` and a duration from 0.5 to 30 seconds. Use `ambience` for a seamless loop or `event` for one occurrence. Add `--generate` to a command only after confirming the cost with the author. This sends the prompt to ElevenLabs, spends credits and saves a candidate such as `effects/river.mp3`. Choose a fresh filename for another take. The command won't overwrite a file.
+Give the generator one line of up to 450 characters in `--text` and a duration from 0.5 to 30 seconds. Use `ambience` for a seamless loop or `event` for one occurrence. Add `--generate` to create the requested sound within the author’s budget. This sends the prompt to ElevenLabs, spends credits and saves a candidate such as `effects/river.mp3`. Choose a fresh filename for another take. The command won't overwrite a file.
 
 ## Approve the sounds
 
