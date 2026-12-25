@@ -38,6 +38,7 @@ export function playtestImages(game) {
     nearby:scene.visibleObjects.map(item=>item.image),
     inventory:scene.inventory.map(item=>item.image),
     handout:history.at(-1)?.handout ?? null,
+    ...(history.at(-1)?.examined && {examined:history.at(-1).examined.image}),
   }};
 }
 

@@ -10,7 +10,7 @@ function objectImages(scene) {
 // The arrival is part of the GM's reply. Only items and handouts have
 // separate readings.
 function visibleImages(game) {
-  return new Set([...objectImages(game.scene), ...game.history.map(turn => turn.handout).filter(Boolean)]);
+  return new Set([...objectImages(game.scene), ...game.history.map(turn => turn.handout ?? turn.examined?.image).filter(Boolean)]);
 }
 
 export function speechOptions(game) {

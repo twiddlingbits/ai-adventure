@@ -27,6 +27,14 @@ test('only the accepted reply plays automatically, never item or handout descrip
   assert.deepEqual(automaticSpeech('start', null, text), [{reply:0}]);
 });
 
+test('examined objects keep manual caption playback after departure and never autoplay', () => {
+  const examined = {image:'bell.webp', name:'Bell'};
+  const game = {...start.game, scene:{inventory:[], visibleObjects:[]}, history:[{examined}]};
+  assert.ok(speechOptions(game).canPlay({image:'bell.webp'}));
+  assert.ok(!speechOptions({...game,history:[]}).canPlay({image:'bell.webp'}));
+  assert.deepEqual(automaticSpeech('move', start, {revision:'2',game}), [{reply:1}]);
+});
+
 test('live speech offers every reply and item, with no separate reading for a location or its reverse', () => {
   for (const recordings of [undefined, {live:true, images:[], replies:[]}]) {
     const {canPlay, replies, live} = speechOptions({...start.game, recordings});

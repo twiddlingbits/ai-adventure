@@ -121,6 +121,10 @@ body[data-illustration-theme="storybook"] .turn { border-color:#cbb48d; }
 .handout-picture { position:relative; margin:16px 0; width:min(100%, 680px); }
 .handout-picture .picture-button { width:100%; }
 .handout-picture img { width:100%; height:auto; aspect-ratio:auto 3/2; }
+.examined-picture { width:min(100%, 320px); margin:12px auto 4px; }
+.examined-picture .picture-button { width:100%; }
+.examined-picture img { width:100%; height:clamp(140px, 25dvh, 240px); object-fit:contain; }
+.mobile-game .examined-picture img { height:clamp(100px, calc(var(--game-height) * .22), 166px); }
 .picture-error,.viewer-error { overflow-wrap:anywhere; font:13px/1.4 Arial,sans-serif; }
 .picture-retry { background:transparent; color:inherit; text-decoration:underline; border:0; padding:5px; }
 #image-dialog { width:min(900px,calc(100% - 24px)); max-width:900px; max-height:90dvh; overflow:auto; }
@@ -149,19 +153,19 @@ body[data-illustration-theme="storybook"] .turn { border-color:#cbb48d; }
 .drag-icon { position:fixed; z-index:1000; pointer-events:none; display:grid; place-items:center; width:46px; height:46px; color:var(--art-accent); font-size:30px; }
 .drag-icon img { width:100%; height:100%; object-fit:contain; }
 .collections > section.drop-active { outline:1px solid var(--art-accent); outline-offset:-1px; border-radius:4px; background:#c9aa5030; }
-/* Keep the preview in view without moving the tiles underneath the pointer. */
-.collections .drop-active h3 {
-  position:sticky; top:0; z-index:1; pointer-events:none; padding-inline:8px;
-  background:color-mix(in srgb,var(--art-field),#c9aa50 19%);
-}
+/* Make the opposite heading a transfer target for the whole drag. Leave
+   each tile in place for players deliberately combining two items. */
+.collections h3:has(.transfer-preview) { position:sticky; top:0; z-index:2; }
 .transfer-preview {
-  margin-left:auto; min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis;
-  color:var(--art-ink); font:600 13px/1.3 Arial,sans-serif; text-transform:none; letter-spacing:normal;
+  position:absolute; inset:1px 0; display:flex; align-items:center; justify-content:center;
+  border:2px dashed var(--art-accent); border-radius:6px; background:var(--art-field);
+  color:var(--art-accent); font:600 14px/1.2 Arial,sans-serif; text-transform:none; letter-spacing:normal;
 }
-@container (max-width:360px) {
-  .collections .drop-active h3 { flex-direction:column; align-items:start; justify-content:center; gap:2px; }
-  .transfer-preview { margin-left:0; }
+.drop-active .transfer-preview {
+  background:var(--art-accent); color:var(--art-field); border-style:solid;
 }
+.mobile-game .transfer-preview { font-size:12px; }
+.compact-game .transfer-preview { inset:0; font-size:11px; }
 .painted-object { position:absolute; border:0; padding:0; background:transparent; cursor:zoom-in; }
 body:not(.dragging-item) .painted-object:is(:hover:enabled,:focus-visible) {
   box-shadow:inset 0 0 0 2px #fff0c5, 0 0 0 1px #263b2999;
@@ -481,7 +485,7 @@ body.mobile-game .story-layout::before { content:none; }
 }
 .mobile-game .collections > section { min-height:0; padding:0 5px 4px; }
 .mobile-game .collections > section + section { border-left:1px solid var(--art-rule); }
-.mobile-game .collections h3 { min-height:22px; padding:0 4px; letter-spacing:.06em; font-size:10px; }
+.mobile-game .collections h3 { min-height:28px; padding:0 4px; letter-spacing:.06em; font-size:10px; }
 .mobile-game .illustrated-items {
   display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(51px,1fr);
   gap:0; padding:0; min-height:0; max-height:92px; overflow:auto; scrollbar-width:thin;
@@ -564,7 +568,7 @@ body.mobile-game .story-layout::before { content:none; }
 .compact-game .painting { height:100%; }
 .compact-game .collections { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) minmax(61px,38%); min-height:0; }
 .compact-game .collections > section { display:flex; flex-direction:column; border-left:1px solid var(--art-rule); padding:0 3px; }
-.compact-game .collections h3 { min-height:17px; font-size:10px; letter-spacing:0; }
+.compact-game .collections h3 { min-height:19px; font-size:10px; letter-spacing:0; }
 .compact-game .illustrated-items { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-flow:row; max-height:none; }
 .compact-game .illustrated-empty { grid-column:1/-1; margin:1px; }
 .compact-game .item-picture.loaded .item-name { display:none; }

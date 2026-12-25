@@ -163,7 +163,11 @@ The **location illustration** shows where the player stands. A **reverse view** 
 
 **What did the player discover on this move?** Use a **handout** (`kind: "handout"`) for a picture worth revisiting, such as a map, a page or a glimpse through a keyhole. It stays with the reply that revealed it. Players can reopen it without taking a turn, even after leaving the room. Save handouts for after the opening. Undoing the discovery removes it unless an earlier copy remains.
 
-**Use both when they serve different purposes.** Suppose examining the helmet reveals a message scratched inside. Keep the helmet as an object. Give the message its own handout and include the words in the reply. Keep them out of the helmet’s public caption so opening the picture or pressing Play won’t give away the clue. A player who leaves the helmet behind can still reread the message.
+**What should a closer look show?** When the player examines an object, the GM can show a larger copy of its illustration with the reply. This works with **Examine** and with a request in the player’s own words. Players can reopen the illustration later. They can act on the object only where it’s available now.
+
+Suppose looking inside the helmet reveals a scratched message. Keep the helmet as an object. Give the inscription its own handout. In its `description`, explain when the writing becomes visible. Include the words in the reply and keep them out of the helmet’s public caption so opening the picture or pressing Play won’t give away the clue.
+
+The reply shows the handout in place of the ordinary object picture. There’s room for one handout per move. If two discoveries can coincide, tell the GM which one needs the illustration most. A player who leaves the helmet behind can still reread the message.
 
 ## Decide what belongs in the location illustration
 
@@ -240,7 +244,7 @@ Start on the quay. Look for the boat in the location illustration and object lis
 
 Opening a close-up and zooming are free. **Examine** sends a move to the Game Master, just like typing “examine the almanac.” A player can study the drawing of the book as often as they like. Reading or examining the book reveals the page in the story.
 
-Players can choose **Pick up** or **Drop**, or drag a picture onto the other section’s heading or empty space. The Game Master decides whether the object moves. If an object is also an exit, test both actions. Trying to pick up a bolted gate should leave the player where they are with the gate still bolted.
+While dragging a picture, aim for **Pick up** above Carrying or **Drop here** above Here. Empty space in the destination works too. Dropping directly on another object asks to **Use** the two together. The Game Master decides whether the action succeeds. If an object is also an exit, test both actions. Trying to pick up a bolted gate should leave the player where they are with the gate still bolted.
 
 ## Make an object in the location illustration interactive
 

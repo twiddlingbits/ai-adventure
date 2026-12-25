@@ -15,6 +15,23 @@ export function itemColumns(here, carrying) {
   return Math.round(Math.max(.3, Math.min(.7, share)) * 100) + '%';
 }
 
+// Keep both the object and the transfer target visible, even in a short window.
+export function useCaptionPosition(box, strip, {width, height}, {innerWidth, innerHeight}, pointerY) {
+  const gap = 12, margin = 8;
+  const clamp = (value, limit) => Math.max(margin, Math.min(value, limit - margin));
+  const x = clamp(box.left + (box.width - width) / 2, innerWidth - width);
+  const above = top => top - height - gap;
+  for (const y of [above(box.top), box.bottom + gap, above(strip.top), strip.bottom + gap]) {
+    if (y < margin || y + height > innerHeight - margin) continue;
+    if (y < box.bottom && y + height > box.top) continue;
+    if (x < strip.right && x + width > strip.left && y < strip.bottom && y + height > strip.top) continue;
+    return {x, y};
+  }
+  const side = box.left >= innerWidth - box.right ? box.left - width - gap : box.right + gap;
+  const y = pointerY > innerHeight / 2 ? pointerY - height - 24 : pointerY + 24;
+  return {x:clamp(side, innerWidth - width), y:clamp(y, innerHeight - height)};
+}
+
 export function mobilePlayer() {
   const find = selector => document.querySelector(selector);
   const {body} = document;

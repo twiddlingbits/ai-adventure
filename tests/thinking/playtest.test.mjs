@@ -32,6 +32,8 @@ test("illustrated reports point only to current public art, without names, text 
   const expected={scene:"dock.webp",reverse:"bank.webp",nearby:["lamp.webp",null],inventory:["ring.webp"],handout:null};
   assert.deepEqual(playtestImages(game),{images:expected});
   assert.deepEqual(playtestImages({...game,history:[{handout:"map.webp"}]}),{images:{...expected,handout:"map.webp"}});
+  const examined={name:"Lantern",image:"lamp.webp"};
+  assert.deepEqual(playtestImages({...game,history:[{examined}]}),{images:{...expected,examined:"lamp.webp"}});
   assert.deepEqual(playtestImages({...game,reverse:null,history:[{handout:"map.webp"},{}]}),{images:{...expected,reverse:null}});
   assert.deepEqual(playtestImages({scene:opening.scene}),{});
 });

@@ -31,6 +31,33 @@ const move = (session, id, result = proposal()) =>
   submit(session, { id, text: 'Look around.' }, () => result, images);
 const reload = session => JSON.parse(JSON.stringify(session));
 
+test('an examination remembers the public object at the time of the move without inventing progress', async () => {
+  const start = await openingAt(illustrated);
+  const first = await submit(start, {id:'1', text:'What are the strands made of?'},
+    () => ({...proposal(), examined:'rope.webp'}), images);
+  assert.deepEqual(first.history[0].examined, illustrated.inventory[0]);
+  assert.equal(first.checkpoints.length, 0);
+  const away = await move(reload(first), '2', proposal({...illustrated, inventory:[]}));
+  assert.deepEqual(away.history[0].examined, illustrated.inventory[0]);
+  assert.deepEqual(undo(away), first);
+  const back = await move(away, '3', {...proposal(illustrated), examined:'rope.webp'});
+  assert.deepEqual(back.history.at(-1).examined, illustrated.inventory[0]);
+  assert.deepEqual(undo(back), away);
+  const detail = await move(back, '4', {...proposal(null, 'notice.webp'), examined:'rope.webp'});
+  assert.equal(detail.history.at(-1).examined, undefined);
+  assert.equal(detail.history.at(-1).handout, 'notice.webp');
+});
+
+test('an examination cannot unlock private files or add an image to text-only play', async () => {
+  const empty = await openingAt({...illustrated, inventory:[]});
+  for (const examined of [null, 'rope.webp', 'landing.webp', 'notice.webp', '../secret.webp', 'Rail']) {
+    const result = await move(empty, '1', {...proposal(), examined});
+    assert.equal(result.history[0].examined, undefined);
+  }
+  const {handout, ...plain} = proposal();
+  assert.equal(validEnvelope({...plain, examined:'rope.webp'}, 'memory'), false);
+});
+
 test('solved puzzles belong to accepted turns, survive reload and rewind on undo',async () => {
   const start = await openingAt(illustrated);
   const first = await move(start,'1',{...proposal(), newlySolved:['Rang the bell', 'Found the stairs']});

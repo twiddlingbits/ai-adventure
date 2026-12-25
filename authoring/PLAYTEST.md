@@ -125,7 +125,9 @@ The GM is asked for one entertainment idea and one harder variation at the openi
 
 Look for the [same four names as in the authoring files](thinking/README.md#images-voices-narration-and-sound-effects). The private turn records show the choices for this moment. They never copy the full collections. A missing section can mean the adventure or the host did not offer that kind of media.
 
-For illustrated games, `images` lists the available scene, reverse view, nearby and carried pictures, and any handout on the current turn. The GM receives descriptions. The reviewer must inspect the actual art in the preview or open the corresponding files under `images/`. These references can’t tell you how a picture appeared on screen. Turning around and zooming don’t add report entries. Check those views during play.
+For illustrated games, `images` lists the scene, reverse view, nearby and carried pictures, and any handout or examined object shown with the reply. The GM receives descriptions. The reviewer must inspect the actual art in the preview or open the corresponding files under `images/`. These references can’t tell you how a picture appeared on screen. Turning around and zooming don’t add report entries. Check those views during play.
+
+Try the **Examine** button and a close look in your own words. Compare `images.examined` with the object’s state at the time. If a handout reveals finer detail, check that it appears only when earned and replaces the ordinary picture. Reopen the reply after leaving the room. Check that zooming spends no turn and offers no actions on the old object. Drag an item to **Pick up**, back to **Drop here**, then onto a second item. Only the last gesture should request **Use**.
 
 Keep the reports private. They can contain spoilers and model-generated text. The toolkit ignores them in Git and leaves them out of the player’s view, saves, subsequent requests and adventure builds. Never give them to a blind player or feed them back to the GM. Use a fresh session for an independent check. Keep repeatable scenarios in `tests/` and share only reviewed adventure materials.
 

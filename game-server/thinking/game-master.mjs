@@ -84,6 +84,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
       if (!validEnvelope({...proposal, scene:null, ...optional}, "edits", images)) throw new TurnError("invalid_reply");
       const { edits, reply, outcome, scene: replacement } = proposal;
       const extras = images ? {handout:proposal.handout, newlySolved:proposal.newlySolved ?? []} : {};
+      if (images && !starting && proposal.examined) extras.examined = proposal.examined;
       record?.({edits, reply, outcome, scene:structuredClone(replacement), ...extras});
       if (images) checkMarkers(replacement,images);
       let change;
