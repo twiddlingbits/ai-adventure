@@ -69,14 +69,18 @@ For hosting, import `createThinkingCast`, `createElevenLabsVoiceLibrary` and `cr
 
 | If you want to… | Start here |
 | --- | --- |
-| Write a mystery or an open-ended role-playing game | **Thinking** lets the Game Master introduce the story and judge actions using your prose and a private notebook. Edit `module.md` in `river-crossing` and try changing how the ferryman responds. Put the menu title and description in `listing.json`. Run `ai-adventure guide --thinking` for the guide. |
+| Write a mystery or an open-ended role-playing game | **Thinking** lets the Game Master introduce the story and judge actions using your prose and a private notebook. In `river-crossing/module.md`, set the public title in the [header](#update-a-thinking-adventure). Try changing how the ferryman responds in the private prose below it. Run `ai-adventure guide --thinking` for the guide. |
 | Design a puzzle with exact rules | **Classic** checks moves against your JSON rules. From the parent folder, run `ai-adventure create lost-kite --classic`, then edit `lost-kite/adventure.json`. Run `ai-adventure guide --classic` for the guide. |
+
+You can play with `module.md` or `adventure.json` alone. The toolkit sets the ID once from the lowercase folder name. Keep it when you change the title or move the game. In Classic, keep the opening `premise` with the rules.
 
 Run `ai-adventure check` and `ai-adventure test` after edits. Play through the adventure and record test scenarios in `tests/`. Keep `.env`, `.ai-adventure/` and private notes out of submissions.
 
 ## Publish your adventure
 
 **Reach players on [Take a Lantern](https://www.takealantern.com/).** After testing locally, [submit your adventure source and tests for review](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure). The catalog is public, so readers can see puzzle solutions. Once the site publishes an approved adventure, anyone can play it in a browser. The site provides the Game Master. Players need no API key.
+
+For either engine, include [`listing.json`](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/PUBLISH.md#write-a-catalog-listing) beside the story file for a Take a Lantern submission. It contains exactly `description`, `difficulty` and `duration`. Use `\n` in the description for a line break. The ID and title stay in the story file. A standalone game without a listing has no public menu description. A `cover.webp` is optional.
 
 **Host your own game on [Turn Zero](https://turnzero.ai/).** Use the browser player and game server below to build your own site. Turn Zero’s [monthly Free Allowance](https://turnzero.ai/pricing/) can cover eligible hosting costs. For OpenAI calls today, [configure your own API key on the server](https://turnzero.ai/cloud/guides/use-your-own-ai-keys/). OpenAI bills those calls separately. Support for paying for OpenAI calls from the Free Allowance is planned.
 
@@ -88,13 +92,27 @@ If you installed the previous CLI globally, uninstall it with `npm uninstall --g
 
 ## Update a Thinking adventure
 
-Update older drafts before rebuilding, including any with a JSON opening, an `alt` field on an image or a copied image script in the narration list. After conversion, start a new game. Old saves stay with their original build.
+Start `module.md` with a YAML header like this one. Keep your own ID and title.
 
-1. Add a single-line `title` beside `id` and `description` in `listing.json`. A heading in `module.md` is optional.
-2. Replace the scene block in `module.md` with prose. Explain where the player starts, what they carry, the known exits, their goal and which clues they can see. Keep the whole module within 12,000 characters. The Game Master uses it to write the introduction and fill in the panel.
+```markdown
+---
+id: closing-time
+title: "Closing Time"
+---
+Start on the pier as the last ferry pulls away.
+```
+
+Use only those two fields, one per line in either order. Leave the ID unquoted. Write the single-line title as simple text or in double quotes. Leave out nested YAML. The prose below the header is private during play.
+
+1. Move the existing `id` and `title` from `listing.json` into the header. Keep a [complete three-field listing](#publish-your-adventure) if you want menu details. Otherwise move the old listing outside the adventure folder.
+2. Preserve the existing prose. If you still have a JSON scene block, replace it with prose. Explain where the player starts, what they carry, the known exits, their goal and which clues they can see. Only the body counts toward the 12,000-character limit. Headings are optional. The Game Master uses the prose to write the introduction and fill in the panel.
 3. For illustrated play, remove `opening` from `images/images.json`. Keep `theme` and `images`. Describe when to show each picture. Rename `alt` to `caption`. Keep captions for handouts, reverse views and recorded objects. Omit them for other pictures if redundant. On object and handout recordings use `image` and remove `text` and `description`. Check the MP3 against the caption. Reply recordings still require both fields.
-4. Move your cast to `voices/voices.json` and provide the `voices` array. Give effects a top-level `effects` array with a full MP3 `file`, `kind` (`event` or `ambience`) and `description` for each entry. Use a new save for the revised adventure.
+4. Move your cast to `voices/voices.json` and provide the `voices` array. Give effects a top-level `effects` array with a full MP3 `file`, `kind` (`event` or `ambience`) and `description` for each entry. Use a new save for revised media.
 5. Run `ai-adventure check` and `ai-adventure test`. Build into a fresh folder with `ai-adventure build --out ../new-build`. Start a new game and check the introduction, panel and pictures for missing clues or spoilers.
+
+## Update a Classic adventure
+
+Keep `id`, `title` and `premise` in `adventure.json`. Remove any `menuDescription`, `difficulty` and `duration` from the rules. To keep the menu details, put the old menu text in `description` alongside both estimates in [`listing.json`](#publish-your-adventure). Run `ai-adventure check` and `ai-adventure test` before rebuilding.
 
 ## Releases
 

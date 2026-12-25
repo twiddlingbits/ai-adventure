@@ -34,10 +34,13 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 ## A complete module
 
-Copy this example into `module.md` in a Thinking starter. Set the title in [`listing.json`](README.md#check-the-file-and-play-it) to `Closing Time` and update the description. Notice how much of the module describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
+Create a fresh starter with `ai-adventure create closing-time --thinking`. Replace its `module.md` with this example. If you use another folder, keep the starter’s [ID](README.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
 
 ````markdown
-# Closing Time
+---
+id: closing-time
+title: "Closing Time"
+---
 
 ## Running the adventure
 

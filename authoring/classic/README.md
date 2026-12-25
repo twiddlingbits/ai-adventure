@@ -58,7 +58,7 @@ To start your own adventure, choose a fresh folder and give your assistant a sho
 
 “Before the wind picks up” could mean a deadline. In this version, the wind sets the mood and the player has time to explore. Deciding that now changes what your assistant needs to build.
 
-Agree on the challenge before writing the puzzles. What does the player need to notice, understand and do? Rate the main route for someone playing for the first time. Use the [same scale as Thinking](../thinking/README.md#how-hard-should-the-game-be). Put the optional `difficulty` and `duration` in `adventure.json`. Revisit both estimates after watching someone play without help.
+Agree on the challenge before writing the puzzles. What does the player need to notice, understand and do? Rate the main route for someone playing for the first time. Use the [same scale as Thinking](../thinking/README.md#how-hard-should-the-game-be). Revisit the rating and play time after watching someone play without help. Both estimates belong in the [catalog listing](../PUBLISH.md#write-a-catalog-listing).
 
 ## Review the plan in player terms
 
@@ -92,7 +92,7 @@ Ask “Who are you?” and “Can you hand me the treasure?” A named narrator 
 
 > Create a new Classic draft with `ai-adventure create` and the folder name we chose. Read the new folder’s `AGENTS.md`. Replace the sample story in `adventure.json` and its cases in `tests/` with our adventure and its tests. Keep the folder’s ID. Run the checks and show me the winning path, one blocked move, a repeat and a recovery. Tell me what you actually ran and which ideas still need a playtest.
 
-Keep the source file, a `tests/` subfolder and your notes together. Replace the sample `cover.webp` with a wide picture of the setting that leaves the solution a mystery. Classic uses this illustration on the menu. Play itself is text only.
+You can play with `adventure.json` alone. Keep the ID that the toolkit generated from the folder name. Set `title` and write the opening `premise` in this file. Keep a `tests/` subfolder and your notes alongside it. You can remove the sample `cover.webp` or replace it with a wide picture of the setting that leaves the solution a mystery. Classic uses this illustration on the menu. Play itself is text only.
 
 When reading a rule, look at the braces. An `if` controls the entire rule, including its effects and text. The fields can appear in any order. In an ordered list such as `firstMatch`, put specific cases before the fallback. See [the lamp example](FORMAT.md#a-consequence-on-arrival).
 
@@ -167,7 +167,7 @@ Give that one exchange to your assistant. Ask it to identify whether the problem
 
 ## Share a finished adventure
 
-For a catalog submission, send your source and tests for review. For your own server, run `ai-adventure build` in the draft folder. The build goes into a sibling `dist/classic/<id>/` folder and includes the rules and cover. Keep the rules on the server and private files such as `.env` out of submissions. See [playtesting and publishing](../PLAY.md).
+For a [Take a Lantern submission](../PUBLISH.md#submit-to-take-a-lantern), include `listing.json` beside your source and tests. For your own server, run `ai-adventure build` in the draft folder. The build goes into a sibling `dist/classic/<id>/` folder and includes the rules and any cover. Keep the rules on the server and private files such as `.env` out of submissions. See [playtesting](../PLAY.md).
 
 **Next** · [Design fair Classic puzzles](PRINCIPLES.md) or follow [The Last Tram, move by move](TRAM.md). For implementation details, see [how Classic handles a move](ENGINE.md) and the [Classic JSON reference](FORMAT.md).
 

@@ -3,7 +3,9 @@
 AI Adventure lets authors work with an AI assistant to create text adventures that players can explore in their own words. This repository contains two game engines. The key difference is who decides what happens when a player tries something.
 
 - **Classic** runs adventures written as JSON rules. The AI Game Master interprets the player's request, calls engine tools and narrates the result. The engine enforces the rules and updates the world.
-- **Thinking** runs adventures written as Markdown modules. The whole module is for the AI Game Master. Use headings for clarity. Put the public title in `listing.json`. The GM opens the game from the prose, judges each move using the author's directions and keeps a private notebook of what changes. Authors can choose a **classic-style text adventure** with specific solutions or an **open-ended RPG** where the Game Master can improvise and accept unexpected solutions.
+- **Thinking** runs adventures written in `module.md`. Start with [YAML front matter](authoring/thinking/README.md#write-for-the-game-master) containing only the public `id` and `title`. The private prose that follows may use headings. The GM opens the game from the prose, judges each move using the author's directions and keeps a private notebook of what changes. Authors can choose a **classic-style text adventure** with specific solutions or an **open-ended RPG** where the Game Master can improvise and accept unexpected solutions.
+
+Each engine needs one story file for standalone play. Keep the ID that `ai-adventure create` derives from the folder name. Keep Classic’s `premise` in `adventure.json`. For either engine, [Take a Lantern submissions](authoring/PUBLISH.md#submit-to-take-a-lantern) require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. The cover is optional.
 
 When working on a classic-style adventure, check which engine it uses. The style alone doesn't tell you which file format or authoring guide applies.
 

@@ -6,13 +6,14 @@
 
 | File | Purpose |
 | --- | --- |
-| `adventure.json` | Classic rules and menu information. See [Classic Dragon](classic/one-heartbeat/). |
-| `module.md` and `listing.json` | Thinking story and public menu information. The listing supplies the title. The Game Master reads the whole module and creates the opening scene. See [Thinking Dragon](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/). |
+| `adventure.json` | Classic rules, ID, title and opening premise. See [Classic Dragon](classic/one-heartbeat/). |
+| `module.md` | Thinking story. The [YAML header](../authoring/thinking/README.md#write-for-the-game-master) supplies the public ID and title. The Game Master reads the private prose below it and creates the opening scene. See [Thinking Dragon](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/). |
+| `listing.json` | Required for [Take a Lantern submissions](../authoring/PUBLISH.md#write-a-catalog-listing) in either engine. Include exactly `description`, `difficulty` and `duration`. |
 | `cover.webp` | Optional public 16∶9 artwork for either engine. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
 | `tests/` | Walkthroughs, sample commands and expected results. See the [Tram demo](classic/the-last-tram/tests/demo.case.json) and the [Dragon picture checks](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/the-dragons-small-lair/tests/illustrations.json). |
 
-For both engines, supply optional `difficulty` and `duration` in the file with the menu information. Use `Easy`, `Moderate`, `Hard` or `Expert` and a short estimate such as `10–20 min`. The menu detects whether the game uses illustrations. The cover does not affect that label.
+Standalone games need only the story file for their engine. Keep the ID stable when moving the folder. Without a listing, the menu has no public description. With one, use `Easy`, `Moderate`, `Hard` or `Expert` and a short estimate such as `10–20 min`. The menu detects whether the game uses illustrations. The cover does not affect that label.
 
 ## Test an adventure
 

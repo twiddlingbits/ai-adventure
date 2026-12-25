@@ -29,7 +29,7 @@ Run npx -y ai-adventure create lost-kite --classic
 
 ## Thinking
 
-[**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write a tabletop-style adventure in `module.md`. The AI Game Master uses your prose to introduce the world, judge each move and keep notes. Put the public title and description in `listing.json`. Players can type, click and drag. Illustrate the bell, let them turn around and show the ferry arriving. You can also tell the whole story in words.
+[**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write a tabletop-style adventure in `module.md`. Its [short header](thinking/README.md#write-for-the-game-master) gives the public ID and title. The AI Game Master uses the prose below it to introduce the world, judge each move and keep notes. Players can type, click and drag. Illustrate the bell, let them turn around and show the ferry arriving. You can also tell the whole story in words.
 
 **Getting started**
 
@@ -60,6 +60,8 @@ ai-adventure test
 You can also install a [GitHub release](https://github.com/twiddlingbits/ai-adventure/releases) by passing its `.tgz` URL to `npm install --global`.
 
 Thinking starts with *The Waiting Boat*. Classic starts with a small playable example. [Choose a Game Master and play](PLAY.md) before replacing the sample with your own story.
+
+**One file is enough to play.** Classic needs `adventure.json`. Thinking needs `module.md`. The toolkit uses your folder name to set the story ID once. Keep that ID even if you rename the folder or change the title. When you’re ready to [submit to Take a Lantern](PUBLISH.md#submit-to-take-a-lantern), add a `listing.json` for the catalog.
 
 ## Test your adventure
 

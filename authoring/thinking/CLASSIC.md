@@ -40,10 +40,13 @@ Decide which details must be exact. An inscription, a password or the first soun
 
 ## A complete module
 
-Copy this example into `module.md` in a Thinking starter. Set the title in [`listing.json`](README.md#check-the-file-and-play-it) to `Closing Time` and update the description. The Game Master uses the whole module to write the introduction. Notice which clues it must show and which discovery it must save.
+Create a fresh starter with `ai-adventure create closing-time --thinking`. Replace its `module.md` with this example. If you use another folder, keep the starter’s [ID](README.md#write-for-the-game-master). The Game Master uses the prose below the header to write the introduction. Notice which clues it must show and which discovery it must save.
 
 ````markdown
-# Closing Time
+---
+id: closing-time
+title: "Closing Time"
+---
 
 ## Running the adventure
 

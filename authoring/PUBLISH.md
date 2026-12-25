@@ -38,18 +38,37 @@ Open the address printed in the terminal. It works on that computer. To test wit
 This is the simplest way to share a link if you’re happy for your source to be public. [Take a Lantern](https://www.takealantern.com/) provides the browser player, the Game Master and the saves for published games. Neither you nor your players need to provide an API key.
 
 1. [Test the story](PLAY.md#test-a-change). Include a solution, a failed attempt and a recovery in `tests/`. For illustrated scenes, say which picture should change.
-2. Follow the [catalog submission guide](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure). Copy the source, art and tests into one folder under `classic/` or `thinking/`. Add the folder name to the matching list in `catalog.json`.
-3. Run the catalog checks and open a pull request. Include the intended audience, difficulty and what you playtested. For an update, explain what happens to existing saves.
+2. Write [a catalog listing](#write-a-catalog-listing) and decide whether to include a cover.
+3. Follow the [catalog submission guide](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure). Copy the source, listing, art and tests into one folder under `classic/` or `thinking/`. Add the folder name to the matching list in `catalog.json`.
+4. Run the catalog checks and open a pull request. Include the intended audience, difficulty and what you playtested. For an update, explain what happens to existing saves.
 
 A reviewer checks the submission. After the catalog change is merged, a separate website release makes it playable. Share the link once you’ve opened it in a fresh browser and tried the first move.
 
 For generated art, check the [prompt history](thinking/ILLUSTRATIONS.md#keep-a-prompt-history) for private material before sharing the source. The catalog accepts `ART-PROMPTS.md` beside the module.
 
+### Write a catalog listing
+
+Take a Lantern requires the same `listing.json` for both engines. Save it beside `adventure.json` for Classic or `module.md` for Thinking. Standalone games can omit it. Without a listing, the menu has no public description.
+
+Include exactly these three fields.
+
+```json
+{
+  "description": "Two letters to deliver before high tide.\nThe mail boat is about to leave.",
+  "difficulty": "Moderate",
+  "duration": "10–20 min"
+}
+```
+
+Give the player a reason to start without revealing the solution. Use `\n` inside the JSON string for a line break. Pick [Easy, Moderate, Hard or Expert](thinking/README.md#how-hard-should-the-game-be) for the main route. Give a time estimate on one line, up to 40 characters. Leave the ID and title in the story file. In Classic, keep `premise` there too. It opens the story when play begins.
+
+An optional `cover.webp` goes beside the story file. Choose a wide 16∶9 image of up to 4 MiB that leaves surprises for the player.
+
 ## Host your own game
 
 We recommend [Turn Zero](https://turnzero.ai/), which hosts Take a Lantern. You can use any provider that runs your game server and supports the storage you choose. A static host can serve the player if you run the backend somewhere else.
 
-For a private group, for example, give each friend access to your site and set a spending limit before sending the invitation. Budget for a Game Master request each time someone starts a Thinking game, plus a possible correction. Plan for three parts.
+For a private group, for example, give each friend access to your site and set a spending limit before sending the invitation. A Thinking opening or move usually takes one Game Master request. Three optional tool calls and one correction can bring the total to five. Plan for three parts.
 
 1. **Build the game.** In your adventure folder run `ai-adventure build`. By default the playable files go into `dist/<engine>/<id>/` beside the source folder. They include private Game Master instructions or rules. Keep them out of the public web directory.
 2. **Connect the player.** Install the published toolkit as an application dependency. Bundle the matching browser player and page template. In the backend, connect `createClassicHandler` to `/api/classic` or `createThinkingHandler` to `/api/thinking`. The bundled player calls these paths on the same origin as the page. If the backend runs elsewhere, forward the API paths through your website. The browser sends moves and displays the result. Your backend loads the game and calls the model.

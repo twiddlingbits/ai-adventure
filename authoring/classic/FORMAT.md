@@ -34,15 +34,15 @@ In the tables, **rules** means the game engine reads the value to decide what ha
 
 Use `formatVersion` **27**. The engine rejects earlier formats. [Update older drafts](#update-an-older-draft) before starting a fresh run. Keep the separate [test case](#how-to-write-a-test-case) `version` at 1.
 
+`adventure.json` is the only file required for standalone play. Keep the story ID stable. Take a Lantern requires a [separate catalog listing](../PUBLISH.md#write-a-catalog-listing) for the menu description, difficulty and estimated time.
+
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `formatVersion`, `mode` | Required number and text | Rules select the Classic format. | `"formatVersion":27, "mode":"Classic"` |
 | `id`, `contentVersion` | Required ID and positive integer | Rules identify the adventure and match compatible saves to it. Increase the version when changing rules, IDs or placements in ways that invalidate saves. Starting the updated adventure replaces the previous incompatible run and its named saves. | `"id":"kite-line", "contentVersion":1` |
-| `title`, `premise` | Required text | By default the catalog shows both. The premise also opens the play transcript, before the starting location, and gives the Game Master story context. Keep it public and free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
-| `menuDescription` | Optional text, up to 280 characters | Use a shorter introduction on the menu. The story still opens with the full `premise`. Compare the card with the first screen of play. | `"menuDescription":"Can you bring the kite home before the tide turns?"` |
+| `title`, `premise` | Required text | The menu shows the title. The premise opens the play transcript before the starting location and gives the Game Master story context. Keep it free of solutions. | `"title":"The Kite Line", "premise":"Bring a lost kite home."` |
 | `gmVoice` | Required text | The Game Master uses it throughout play. | `"gmVoice":"Warm and brisk. Let the wind do most of the talking."` |
 | `gameMasterName` | Optional text, no personal name by default | The Game Master can answer to this public name. Use a single line up to 64 characters with no surrounding spaces. | `"gameMasterName":"Kit"` |
-| `difficulty`, `duration` | Both optional. Use `Easy`, `Moderate`, `Hard` or `Expert`. Give the time in one nonempty line of up to 40 characters. | The menu shows only the estimates you provide. Neither setting changes play. | `"difficulty":"Moderate", "duration":"10–20 min"` |
 | `theme` | Optional text. | Themes `"lantern"` and `"railway"` style the play screen. A menu cover alone still counts as text-only play. | `"theme":"railway"` |
 | [`player`](#a-player-and-their-properties) | Optional record | Describe the player and define personal properties and status. | `"player":{"properties":{"strength":1}}` |
 | [`world`](#shared-rules-and-chance) | Optional record | Track facts and events that belong to the whole adventure. | `"world":{"properties":{"bells":0}}` |
@@ -1489,6 +1489,7 @@ Work on a copy. Compare the file with the [current starter](templates/starter.js
 
 | If the draft contains… | Use this form in format 27 |
 | --- | --- |
+| `menuDescription`, `difficulty` or `duration` | Remove these fields from `adventure.json`. Keep `premise`. To retain the menu text, use `description` in [`listing.json`](../PUBLISH.md#write-a-catalog-listing) and supply both estimates. |
 | `is`, `held`, `near`, `notNear` or `requires` | Use direct property checks, `carrying`, `reachable`, `notReachable` and [blockers](#blockers). Invert each prerequisite into a refusal with `text`. If both A and B are required, block on a missing A, then on a missing B. Put pickup restrictions under `take.blockers` and place a remote refusal first. |
 | `initialDescription`, `switch`, `switched` or a standalone clue | Use [objects](#objects-and-evidence) with `descriptions` guarded by `unmoved`, declared Boolean properties and `discovery` entries. Use `verbatim:true` for an exact quotation. |
 | `finish`, `landing.defeat`, `encounter.loss` or bonus points on a quest | Write [endings](#endings) with `if` for a state or `after` for a successful interaction. Use `text` for the final line. Put special wins with their full points first. Add a separate capture ending for a guarded passage. |

@@ -50,7 +50,7 @@ The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Eit
 
 | File | Purpose |
 | --- | --- |
-| [Modules](../../game-server/thinking/story-modules.mjs) | Select private [stories](../../examples/thinking/), read the title from `listing.json` and load the complete prose [module](../../authoring/thinking/README.md). |
+| [Modules](../../game-server/thinking/story-modules.mjs) | Select [stories](../../examples/thinking/), read the public ID and title from the [header in `module.md`](../../authoring/thinking/README.md#write-for-the-game-master) and give the GM the private prose below it. A standalone game needs no [catalog listing](../../authoring/PUBLISH.md#write-a-catalog-listing). |
 | [Game Master](../../game-server/thinking/game-master.mjs) | Send the current situation to the model. Validate its response and request one repair when an edit or scene fails. |
 | [Editor](../../engine/thinking/notebook-edits.mjs) and [session](../../engine/thinking/session.mjs) | Apply text edits in order and save one complete move. Neither knows the puzzles. |
 | [Browser assets](../../player/thinking/) and [HTTP adapter](../../game-server/thinking/http.mjs) | Present two explicitly selected games on loopback. Serve only named assets, including shared styling. |

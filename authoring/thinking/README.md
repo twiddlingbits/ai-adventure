@@ -63,7 +63,22 @@ Estimate time separately. A short game can be difficult. Playtest the version pl
 
 ## Write for the Game Master
 
-The whole module is private during play. The Game Master reads it as ordinary prose. There are no required headings or fields. Leave JSON out of the module. **Keep specific player commands and their expected results to your [playtests](../PLAYTEST.md).**
+You can play with just `module.md`. Start the file with a short YAML header, called front matter. Here’s the start of *Closing Time*.
+
+```markdown
+---
+id: closing-time
+title: "Closing Time"
+---
+Start on the pier. The last ferry is pulling away. The bell has lost its clapper.
+```
+
+The two `---` lines enclose exactly two public fields, in either order. Put each on its own line without indentation. Nested YAML and extra keys aren’t supported.
+
+- **`id`** identifies the adventure. Write it without quotes. Start with a lowercase letter and use only lowercase letters, digits and hyphens, up to 40 characters in all. The toolkit sets it once from the lowercase folder name. Keep it even if you move the folder or change the title.
+- **`title`** is the name players see. Use one line of plain text or put it in double quotes, as above.
+
+Everything after the second `---` is private prose for the Game Master during play. Write 1 to 12,000 characters after the game normalizes line endings and trims surrounding whitespace. The header is outside that limit. Headings are optional. Leave JSON out of the prose. **Keep specific player commands and their expected results to your [playtests](../PLAYTEST.md).**
 
 Here’s one way to organize a module. Use the parts that help you tell the story.
 
@@ -73,13 +88,9 @@ Here’s one way to organize a module. Use the parts that help you tell the stor
 - **Puzzles** explain the trick and the clues that make it fair. Describe the route you had in mind and why it works. In an open-ended RPG the Game Master may find other convincing routes.
 - **Endings** explain what resolves the story and what becomes of the people in it.
 
-Put the public title and description in [`listing.json`](#check-the-file-and-play-it). The title inside the module is optional.
-
-Use 1 to 12,000 characters after the game normalizes line endings and trims whitespace at both ends.
-
 ## What the player sees
 
-On a new game, the Game Master reads the whole module and any picture list. It writes an introduction in the voice you describe and fills in the player’s panel. Give it a sense of the place, a reason to act and the clues a newcomer should notice. You can draft a passage to suggest the tone. Quote any words that must survive a retelling, such as an inscription.
+On a new game, the Game Master reads the full prose and any picture list. It writes an introduction in the voice you describe and fills in the player’s panel. Give it a sense of the place, a reason to act and the clues a newcomer should notice. You can draft a passage to suggest the tone. Quote any words that must survive a retelling, such as an inscription.
 
 Here’s one way to open a delivery adventure.
 
@@ -150,25 +161,13 @@ The leap brings the open eye within reach for one action. That’s the important
 
 ## Check the file and play it
 
-Every Thinking adventure needs a public `listing.json` beside `module.md`. Include an ID, a single-line title and a description. For example, the quay story might use this listing.
+Run `ai-adventure check` in your adventure folder. The free check verifies the header, prose length and any listing or picture files. [Playtest the module](../PLAY.md) to check what the Game Master actually reveals. If you work in the engine repository, see [the checkout commands](../PLAY.md#in-an-engine-checkout).
 
-```json
-{
-  "id": "misty-quay",
-  "title": "Misty Quay",
-  "description": "Two letters to deliver before high tide. The mail boat is about to leave.",
-  "difficulty": "Moderate",
-  "duration": "10–20 min"
-}
-```
-
-Choose a unique ID made of lowercase letters, digits and hyphens. Start with a letter or digit and keep the ID stable. Both estimates are optional. Use a [difficulty from the table](#how-hard-should-the-game-be) and a nonempty, single-line duration of up to 40 characters. The menu detects **Illustrated** or **Text only** from the pictures used during play. A cover alone counts as text only.
+For [Take a Lantern](../PUBLISH.md#write-a-catalog-listing), add `listing.json` beside `module.md` with exactly `description`, `difficulty` and `duration`. Keep the ID and title in the header. A standalone game without a listing has no menu description. The menu detects **Illustrated** or **Text only** from the pictures used during play. A cover alone counts as text only.
 
 Choose a cover that feels like the adventure. Save it as `cover.webp` next to `module.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. If you omit the cover, the menu shows a lantern.
 
-Run `ai-adventure check` in your adventure folder. The free check verifies the listing, module length and any picture files. [Playtest the module](../PLAY.md) to check what the Game Master actually reveals. If you work in the engine repository, see [the checkout commands](../PLAY.md#in-an-engine-checkout).
-
-**Updating an older draft?** Add the title to `listing.json`. Turn the old starting scene into prose in `module.md`, keeping the clues, carried items and exits. Remove `opening` from `images/images.json` and describe when each picture belongs. Check the files and rebuild into a fresh output folder. Players with saves from the previous format will need to start a new game.
+**Updating an older draft?** Move the existing `id` and `title` from `listing.json` to the [header](#write-for-the-game-master) in `module.md`. Keep a complete three-field listing if you want menu details. Otherwise set the old listing aside outside the adventure folder. Leave existing prose intact. If the draft still has a starting scene block, turn it into prose, keeping the clues, carried items and exits. Remove any `opening` from `images/images.json` and describe when each picture belongs. Check the files and rebuild into a fresh output folder. Test any changes to the prose or pictures in a new game.
 
 ## Keep playtests beside your adventure
 
