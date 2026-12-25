@@ -28,6 +28,7 @@ function playerAssets(directory, story, assistant, embedded, voice) {
   for (const page of ["index.html", "classic.html"]) {
     if (page === "classic.html" && !story.adventure) continue;
     const html = readFileSync(join(directory, page), "utf8")
+      .replace("<html ", `<html data-engine="${story.adventure ? "classic" : "thinking"}" `)
       .replaceAll("__PLAYER_TITLE__", embedded ? "Local game" : "Local preview")
       .replace("__GM__", assistant ? "assistant" : "openai")
       .replace("__GM_LABEL__", label)
@@ -48,7 +49,7 @@ function classicPreview(story, origin, send, assistant, store) {
   // The desktop host supplies its own transport and spending policy.
   const limit = assistant || origin === desktop ? Number.MAX_SAFE_INTEGER : 100;
   return gameHandler({
-    origin, adventures: [story.adventure], store, mode: "live",
+    origin, adventures: [story.adventure], listings: { [story.adventure.id]: story }, store, mode: "live",
     provider: assistant ? undefined : "openai", localAssistant: assistant,
     maxCalls: limit,
     guestCallLimit: limit,
@@ -100,7 +101,6 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
   const story = classic ? readClassicFolder(projectDir) : readThinkingFolder(projectDir);
   const embedded = origin === desktop;
   const assets = playerAssets(playerDir, story, assistant, embedded, !classic && !!speech);
-  const menu = classic && { stories: [], game: null, classicCovers: { [story.adventure.id]: story.cover } };
   // A desktop profile owns one save per story. Its identity never comes from the renderer.
   const slot = "desktop-" + (classic ? "classic-" + story.adventure.id : "thinking-" + story.id);
   const sessions = embedded ? {
@@ -123,8 +123,7 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     if (request.method === "GET") {
       const asset = assets.get(url.pathname);
       if (asset) return new Response(asset[1], {headers:{"Content-Type":asset[0]}});
-      if (url.pathname !== "/api/thinking") return reject(404);
-      if (classic) return url.search ? reject(404) : Response.json(menu);
+      if (classic || url.pathname !== "/api/thinking") return reject(404);
     } else {
       if (request.method !== "POST" || url.pathname !== route || url.search) return reject(404);
       if ((!embedded && !source) || request.headers.get("content-type")?.split(";")[0] !== "application/json")

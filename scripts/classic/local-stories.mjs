@@ -5,8 +5,11 @@ import { browserRehearsal } from "./rehearsal.mjs";
 import { testAdventure } from "../../game-server/classic/tram.ts";
 
 // These drafts are for local playtests only. Offline has one recorded route.
-export function localLiveStories() {
-  return localFolders("classic").map(dir=>readClassicFolder(dir).adventure);
+export function localLiveStories(entries = localFolders("classic").map(readClassicFolder)) {
+  return {
+    adventures: entries.map(item => item.adventure),
+    listings: Object.fromEntries(entries.map(item => [item.adventure.id, item])),
+  };
 }
 export const rehearsal = browserRehearsal(demo);
 export const rehearsalStories = [testAdventure];

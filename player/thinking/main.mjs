@@ -1,9 +1,11 @@
-import { el, storyCard, journeyAction, classicReplayToken } from "../shared/story-card.js";
+import { el, storyCard, publicCards, journeyAction, classicReplayToken } from "../shared/story-card.js";
 import { voiceControls } from "./voice.mjs";
 import { mobilePlayer, routeButtons, useCaptionPosition } from "./mobile.mjs";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
 const preview = import.meta.env?.MODE === 'toolkit';
+// Only single-engine previews specify an engine. A combined menu loads both independently.
+const singleEngine = document.documentElement.dataset.engine;
 const catalogTitle = document.title;
 const openingNotice = 'A new journey begins.';
 const $ = (s) => document.querySelector(s);
@@ -95,16 +97,6 @@ if (hosted && !preview) {
   $('.fast-mode small').textContent = '2× site cost';
 }
 
-// If one service is offline, keep its public listings and let the other engine run.
-async function publicCards(engine, list) {
-  const response = await fetch('/catalog.json', {signal:AbortSignal.timeout(10000)});
-  if (!response.ok) throw Error('Catalog unavailable');
-  const cards = (await response.json())[engine];
-  const title = engine === 'classic' ? 'Classic' : 'Thinking';
-  list.replaceChildren(...cards.map(item => storyCard(item, title, false, null)));
-  return Object.fromEntries(cards.map(item => [item.id, item.cover]));
-}
-
 function showUnavailable(engine, retry) {
   const shelf = $('#' + engine + '-shelf');
   const title = engine === 'classic' ? 'Classic' : 'Thinking';
@@ -127,7 +119,7 @@ function showUnavailable(engine, retry) {
   shelf.querySelector('h2').after(notice);
 }
 
-async function loadClassic(covers) {
+async function loadClassic() {
   const shelf = $('#classic-shelf'), list = $('#classic-list');
   classicStories = undefined;
   shelf.hidden = false;
@@ -137,17 +129,18 @@ async function loadClassic(covers) {
     if (hosted && !preview && response.status === 401 && (await response.json()).error === 'A private tester invitation is required.') {
       const link = el('a','site-link','Enter the private Classic preview');
       link.href = '/classic.html?preview';
+      shelf.querySelector('.shelf-problem')?.remove();
       list.replaceChildren(link);
       return;
     }
     if (!response.ok) throw Error('Classic unavailable');
     const {stories} = await response.json();
     shelf.querySelector('.shelf-problem')?.remove();
-    classicStories = stories.map(item=>({...item,cover:covers[item.id],description:item.premise}));
+    classicStories = stories;
     renderClassic();
   } catch {
-    showUnavailable('classic', () => loadClassic(covers));
-    list.replaceChildren();
+    showUnavailable('classic', loadClassic);
+    if (list.querySelector('button, a')) list.replaceChildren();
     if (hosted && !preview) {
       try { await publicCards('classic', list); } catch { /* Keep the retry control. */ }
     }
@@ -155,9 +148,9 @@ async function loadClassic(covers) {
 }
 // Back can restore an old snapshot of the menu after Classic has saved a move.
 window.addEventListener('pageshow', event => {
-  if (!event.persisted || catalog.hidden || busy || pending || !state?.classicCovers) return;
+  if (!event.persisted || catalog.hidden || singleEngine === 'thinking') return;
   $('#classic-list').replaceChildren();
-  void loadClassic(state.classicCovers);
+  void loadClassic();
 });
 function renderClassic() {
   const stories = visibleStories(classicStories,'classic');
@@ -166,7 +159,7 @@ function renderClassic() {
     const action = journeyAction(item);
     const resume = action === 'resume';
     return storyCard(item,'Classic',resume,()=>{
-      if (busy || (pending && state)) return;
+      if (state && (busy || pending)) return;
       const open = () => {
         const replay = classicReplayToken(item);
         if (replay) sessionStorage.setItem('classic-replay',replay);
@@ -855,14 +848,9 @@ async function load({message = ''} = {}) {
       libraryFilter.value = sessionStorage.getItem('library-filter') || 'all';
       if (!libraryFilter.value) libraryFilter.value = 'all';
     }
-    if (state.classicCovers) void loadClassic(state.classicCovers);
     if (location.hash === '#adventures') {
       sessionStorage.setItem('thinking-home','1');
       history.replaceState(null,'','/');
-    }
-    if (sessionStorage.getItem('classic-start-error')) {
-      sessionStorage.removeItem('classic-start-error');
-      message = 'That Classic adventure couldn’t open. Choose a story to try again.';
     }
     if (!state.game) inStory = false;
     else if (!sessionStorage.getItem('thinking-home')) inStory = true;
@@ -876,10 +864,8 @@ async function load({message = ''} = {}) {
     status.textContent = '';
     showUnavailable('thinking', () => load());
     if (hosted && !preview && !state) {
-      let covers;
-      try { covers = await publicCards('thinking', $('#catalog-list')); }
+      try { await publicCards('thinking', $('#catalog-list')); }
       catch { /* Leave the retry button available. */ }
-      void loadClassic(covers ?? {});
     }
   }
   finally { busy = false; render(); if (pending) $('#retry').focus(); else if (inStory && state?.game?.history.length) showNewReply('resume'); }
@@ -975,4 +961,12 @@ $('#ending-more').addEventListener('click', () => {
 });
 $('#confirm-start').addEventListener('click', () => confirmDialog.close('start'));
 document.querySelectorAll('.close-dialog').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
-void load();
+if (singleEngine !== 'thinking') {
+  if (sessionStorage.getItem('classic-start-error')) {
+    sessionStorage.removeItem('classic-start-error');
+    status.textContent = 'That Classic adventure couldn’t open. Choose a story to try again.';
+  }
+  void loadClassic();
+}
+if (singleEngine === 'classic') $('#thinking-shelf').hidden = true;
+else void load({message:status.textContent});

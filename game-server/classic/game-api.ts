@@ -1,6 +1,7 @@
 import type { Diagnose } from "./ai/diagnostic.ts";
 import { finished, play, scene, type Adventure, type GameMaster, type GameState } from "../../engine/classic/index.ts";
 import { TurnError } from "../shared/failure.ts";
+import { publicStoryCard, type Listing } from "../shared/story-card.ts";
 import { SESSION_TTL_MS, type Store } from "../storage/index.ts";
 import {
   advance,
@@ -25,6 +26,7 @@ const idPattern = /^[a-zA-Z0-9_-]{1,80}$/;
 
 interface Settings {
   adventures: Adventure[];
+  listings?: Record<string, Listing>;
   store: Store<Session>;
   now?: () => number;
   origin: string;
@@ -367,13 +369,9 @@ export function gameHandler(settings: Settings) {
                 ...(run.state.quit && { quit: true }),
               };
               return {
-                id: a.id,
-                title: a.title,
+                ...publicStoryCard(a, settings.listings?.[a.id]),
                 theme: a.theme,
                 mode: a.mode,
-                premise: a.menuDescription ?? a.premise,
-                difficulty: a.difficulty,
-                duration: a.duration,
                 updated: previous && !run,
                 saved,
               };

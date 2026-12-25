@@ -17,7 +17,7 @@ function command(run, text) {
   return { action: "submit", text, runId: run.runId, revision: run.revision, requestId: crypto.randomUUID() };
 }
 
-function setup(t, reserve = async () => true) {
+function setup(t, reserve = async () => true, listings) {
   const sessions = memoryStore();
   const keys = new Set(), logs = [], calls = [], replies = [];
   t.mock.method(console, "info", line => logs.push(line));
@@ -26,7 +26,7 @@ function setup(t, reserve = async () => true) {
     return Response.json({ status: "completed", output: [replies.shift() ?? answer] });
   });
   const handle = createClassicHandler({
-    origin, apiKey, adventures: [starter], reserve,
+    origin, apiKey, adventures: [starter], reserve, listings,
     store: {
       update(key, update) { keys.add(key); return sessions.update(key, update); },
       reserveCall() { assert.fail("The private test budget cannot authorize guest play."); },
@@ -56,6 +56,27 @@ test("public guests need HTTPS, the backend credential and a call guard", () => 
   }
 });
 
+test("Classic owns its public card and keeps gameplay text and cover bytes private", async t => {
+  const listing = {
+    description: "Find your kite.\n\nGet home before dark.",
+    difficulty: "Easy", duration: "5 min", cover: "classic-kite.webp",
+  };
+  const { request, calls } = setup(t, undefined, {
+    [starter.id]: { ...listing, adventure: starter, coverBytes: Buffer.from("private"), title:"Wrong", illustrated:true },
+    hidden: { description:"Unpublished" },
+  });
+  const { data, cookie } = await request(catalog);
+  const story = { id: starter.id, title: starter.title, mode: "Classic", illustrated: false };
+  if (starter.theme) story.theme = starter.theme;
+  assert.deepEqual(data.stories, [{ ...story, ...listing }]);
+  const { data: game } = await request(start, cookie);
+  assert.ok(game.opening.includes(starter.premise));
+  const { data: resumed } = await request(catalog, cookie);
+  assert.equal(resumed.stories[0].saved.runId, game.runId);
+  assert.equal(resumed.stories[0].description, listing.description);
+  assert.equal(calls.length, 0);
+});
+
 test("public Classic grants a fresh guest only the supplied catalog and isolates browser saves", async t => {
   const { request, keys, calls } = setup(t);
   await request(catalog, "", 403, "https://other.example");
@@ -66,6 +87,9 @@ test("public Classic grants a fresh guest only the supplied catalog and isolates
   assert.equal(guest.data.provider, "openai");
   assert.equal(guest.data.mode, "live");
   assert.deepEqual(guest.data.stories.map(s => s.id), [starter.id]);
+  assert.equal(guest.data.stories[0].illustrated, false);
+  for (const field of ["premise", "description", "difficulty", "duration", "cover"])
+    assert.ok(!(field in guest.data.stories[0]));
   assert.doesNotMatch(JSON.stringify(guest.data), /gmSolution|gmVoice|interactions/);
   const { data: run } = await request(start, guest.cookie);
   const second = await request(start);

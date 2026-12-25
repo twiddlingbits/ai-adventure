@@ -6,7 +6,6 @@ import { createThinkingHandler } from "../../game-server/thinking/hosted.mjs";
 import { fixtureStory } from "../../game-server/thinking/story-modules.mjs";
 
 const bees = fixtureStory("bees");
-const classicCovers = {cave:"cave.webp"};
 const page = "last-entry.webp";
 const opening = {reply:"Steam curls from the kettle.", outcome:"playing", edits:[{write:"PRIVATE START"}],
   scene:{location:"Kitchen",description:"The kettle whistles.",image:"kitchen.webp",exits:[],inventory:[],
@@ -29,7 +28,7 @@ function setup(t, {store = memoryStore(), reserve = async () => true, answer = (
       {type:"message",role:"assistant",content:[{type:"output_text",text}]},
     ]});
   });
-  const handler = (stories = [bees]) => createThinkingHandler({stories,classicCovers,store,reserve,apiKey:key});
+  const handler = (stories = [bees]) => createThinkingHandler({stories,store,reserve,apiKey:key});
   const handle = handler();
   async function open(cookie = "") {
     const response = await handle(new Request(path,{headers:{cookie}}));
@@ -84,7 +83,10 @@ test("hosted Thinking exposes only public facts and each guest's own current dis
   assert.equal(read.game.history[0].handout,page);
   assert.doesNotMatch(JSON.stringify(read),/PRIVATE NOTE|Private directions|assets|fake-offline-test-key/);
   const resumed = await (await get(cookie,"",handler())).json();
-  assert.deepEqual(resumed.classicCovers,classicCovers);
+  assert.ok(!("classicCovers" in resumed));
+  assert.equal(resumed.stories[0].cover, bees.cover);
+  assert.equal(resumed.stories[0].description, bees.description);
+  assert.equal(resumed.stories[0].illustrated, true);
   assert.deepEqual(resumed.game,read.game);
   assert.equal((await get(cookie,file+page)).status,200);
   assert.equal((await get(other.cookie,file+page)).status,404);

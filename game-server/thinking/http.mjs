@@ -31,7 +31,6 @@ export function thinkingServer(directory,provider,stories = browserStories()) {
 export function thinkingApp(directory,provider,stories = browserStories(),classic) {
   const games = localGames(directory,stories,provider);
   const audio = !!provider.speech || stories.some(s=>s.narration || s.effects);
-  const classicCovers = classic && Object.fromEntries(classic.map(({adventure,cover})=>[adventure.id,cover]));
   // Classify by engine and identity. Local drafts can have the same title.
   const selected = (engine,file,ids) => {
     const catalog = new Set(catalogFolders(engine).map(dir=>{
@@ -72,6 +71,8 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
         const [file,type] = assets.get(path);
         const content = readFileSync(new URL(file,import.meta.url));
         res.setHeader("Content-Type",type.startsWith("text/") ? type+"; charset=utf-8" : type);
+        if (path === "/" && !classic)
+          return res.end(content.toString().replace("<html ", '<html data-engine="thinking" '));
         return res.end(content);
       }
       const name = "thinking_"+req.socket.localPort;
@@ -89,7 +90,7 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
         const visit = games.open(token);
         if (token !== visit.token)
           res.setHeader("Set-Cookie",name+"="+visit.token+"; Path=/api/thinking; HttpOnly; SameSite=Strict; Max-Age=2592000");
-        return send(200,{...visit.data,classicCovers,catalogIds});
+        return send(200,{...visit.data,catalogIds});
       }
       if (req.method !== "POST" || req.headers.origin !== "http://"+host ||
           req.headers["content-type"]?.split(";")[0] !== "application/json")

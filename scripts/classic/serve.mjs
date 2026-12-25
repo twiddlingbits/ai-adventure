@@ -30,7 +30,12 @@ async function prepareMenu() {
   return {thinking:folders.thinking.map(dir=>readThinkingFolder(dir)), classic:folders.classic.map(readClassicFolder)};
 }
 const menu = combined ? await prepareMenu() : null;
-const adventures = menu ? menu.classic.map(item=>item.adventure) : direct ? localLiveStories() : rehearsalStories;
+const catalog = direct ? localLiveStories(menu?.classic) : {adventures:rehearsalStories};
+// The combined menu already serves both engines' covers on this route.
+const covers = new Map();
+if (direct && !menu) for (const {cover,coverBytes} of Object.values(catalog.listings)) {
+  if (cover) covers.set("/covers/" + cover, coverBytes);
+}
 const { recordedMaster } = direct ? {} : await import("./replay.mjs");
 // Read a server-only file explicitly. Never put the key in Vite's environment.
 const env = direct ? parseEnv(readFileSync(new URL("../../game-server/.env", import.meta.url), "utf8")) : {};
@@ -58,12 +63,16 @@ const server = await createServer({
       name: "local-game",
       configureServer(vite) {
         vite.middlewares.use(async (req, res, next) => {
-          if (req.url !== "/api/classic" && req.url !== "/api/health") return next();
+          if (req.url !== "/api/classic" && req.url !== "/api/health" && !covers.has(req.url)) return next();
           try {
             const origin = "http://127.0.0.1:" + req.socket.localPort;
             if (req.headers.host !== new URL(origin).host) {
               res.writeHead(403).end();
               return;
+            }
+            if (covers.has(req.url)) {
+              if (req.method !== "GET") return res.writeHead(405).end();
+              return res.writeHead(200, {"Content-Type":"image/webp","X-Content-Type-Options":"nosniff"}).end(covers.get(req.url));
             }
             const request = new Request(origin + req.url, {
               method: req.method,
@@ -71,7 +80,7 @@ const server = await createServer({
               ...(["GET", "HEAD"].includes(req.method) ? {} : { body: Readable.toWeb(req), duplex: "half" }),
             });
             const handler = gameHandler({
-              adventures,
+              ...catalog,
               origin,
               store,
               mode: meter ? "live" : "local",

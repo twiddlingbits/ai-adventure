@@ -1,3 +1,5 @@
+import type { Listing } from "../shared/story-card.ts";
+
 // Public, serializable fields only. Clients never receive the authoritative game state.
 export type GameRequest =
   | { action: "catalog"; invite?: string }
@@ -18,17 +20,15 @@ export type AdventureTheme = "lantern" | "railway";
 export interface CatalogView {
   provider?: "vertex" | "turnzero" | "openai";
   mode: "local" | "live";
-  stories: {
+  stories: (Listing & {
     id: string;
     title: string;
     theme?: AdventureTheme;
-    premise: string;
-    difficulty?: string;
-    duration?: string;
+    illustrated: boolean;
     mode: "Classic";
     updated?: boolean;
     saved?: { location: string; playerName: string; runId: string; revision: number; won: boolean; lost?: boolean; quit?: boolean };
-  }[];
+  })[];
 }
 
 export interface GameView {

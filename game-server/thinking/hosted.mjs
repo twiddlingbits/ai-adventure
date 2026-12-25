@@ -57,17 +57,17 @@ function hostedModels(apiKey, baseUrl, reserve) {
 // The function entry point verifies the public host and request origin. Guest
 // identity comes only from a random server-issued cookie in this engine's scope.
 /**
- * @param {{stories: object[], classicCovers?: Record<string, string|null>, store: import("../storage/index.ts").Store<any>,
+ * @param {{stories: object[], store: import("../storage/index.ts").Store<any>,
  *  speech?:import("./voice.mjs").Speech,
  *  newGuest?: () => Promise<boolean>, reserve: () => Promise<boolean>, apiKey: string, baseUrl?: string}} options
  * @returns {(request: Request) => Promise<Response>}
  */
-export function createThinkingHandler({stories, classicCovers, store, newGuest = async () => true, reserve, apiKey, baseUrl,speech}) {
-  return thinkingHandler({ stories, classicCovers, store, newGuest, provider: {...hostedModels(apiKey, baseUrl, reserve),speech} });
+export function createThinkingHandler({stories, store, newGuest = async () => true, reserve, apiKey, baseUrl,speech}) {
+  return thinkingHandler({ stories, store, newGuest, provider: {...hostedModels(apiKey, baseUrl, reserve),speech} });
 }
 
 // Both the embedded game and the website use the same receipts and save protocol.
-export function thinkingHandler({stories, classicCovers, store, newGuest = async () => true, provider, leaseMs = turnLease(false)}) {
+export function thinkingHandler({stories, store, newGuest = async () => true, provider, leaseMs = turnLease(false)}) {
   const actions = browserActions(stories, provider);
   const view = row => actions.view(row.revision, row.game);
 
@@ -79,7 +79,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       row = {revision:randomUUID(), game:null, receipts:[]};
       await store.update(key(token), () => ({value:row}));
     }
-    return json({...view(row),classicCovers}, 200, {
+    return json(view(row), 200, {
       "Set-Cookie": cookie+"="+token+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000",
     });
   }

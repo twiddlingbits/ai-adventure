@@ -76,14 +76,16 @@ test('recorded route with zero model budget survives typo, retry, stale tabs, un
 test('local playtest drafts start independently and stay out of offline and hosted selections', async () => {
   assert.deepEqual(rehearsalStories.map(s => s.id), ['the-last-tram']);
   const handler = gameHandler({origin, mode:'local', maxCalls:0, store:memoryStore(),
-    adventures:localLiveStories(), master:() => { throw Error('no model expected'); }});
+    ...localLiveStories(), master:() => { throw Error('no model expected'); }});
   const {stories} = await client(handler).send({action:'catalog'});
   const hollow = stories.find(s=>s.id==='the-hollow-that-answers');
   if (hasCatalog()) {
     assert.equal(hollow.difficulty,'Hard');
     assert.equal(hollow.duration,'10–15 min');
+    assert.ok(hollow.description);
+    assert.equal(hollow.cover, 'classic-the-hollow-that-answers.webp');
   } else assert.equal(hollow,undefined);
-  assert.ok(stories.every(s=>s.difficulty && s.duration && !s.gmVoice));
+  assert.ok(stories.every(s=>s.illustrated === false && !('premise' in s) && !s.gmVoice));
   for (const storyId of ['telling-the-bees','last-proof','one-heartbeat','paper-moon']) {
     assert.equal(privateStories.some(s => s.id === storyId), false);
     const game = await client(handler).send({action:'start',storyId});

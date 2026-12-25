@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { publicStoryCard } from "../shared/story-card.ts";
 import { pictureExitMarkers, pictureObjectTargets, pictureText, reverseView } from "./illustrations.mjs";
 import { start, submit, undo } from "../../engine/thinking/session.mjs";
 import { audioView, publicCaptions } from "./voice.mjs";
@@ -30,8 +31,7 @@ export function fingerprint(p) {
 
 // Local and hosted saves expose the same public view and use the same command rules.
 export function browserActions(stories, provider) {
-  const catalog = stories.map(({id,title,description,cover,difficulty,duration,art}) =>
-    ({id,title,description,cover,difficulty,duration,illustrated:!!art}));
+  const catalog = stories.map(story => publicStoryCard(story, story, !!story.art));
   function view(revision,saved) {
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;

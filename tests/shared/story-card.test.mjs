@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classicReplayToken, journeyAction, storyCard } from "../../player/shared/story-card.js";
+import { classicReplayToken, journeyAction, publicCards, storyCard } from "../../player/shared/story-card.js";
 
 test("Thinking offers a fresh start only for a victory in this story", () => {
   const story = {id: "dragon"};
@@ -28,10 +28,7 @@ test("Classic replays require the same story, run, revision and victory", () => 
   }
 });
 
-test("a won card offers only Begin, with no saved location or automatic replay", t => {
-  const saved = Object.freeze({won: true, location: "Final room"});
-  const item = Object.freeze({id: "cave", title: "Cave", saved});
-  let clicks = 0;
+function mockDocument(t) {
   globalThis.document = {
     createElement(tag) {
       return {tag, dataset: {}, children: [],
@@ -41,6 +38,50 @@ test("a won card offers only Begin, with no saved location or automatic replay",
     },
   };
   t.after(() => { delete globalThis.document; });
+}
+
+test("a standalone card needs no listing and a cover alone does not mean illustrated", t => {
+  mockDocument(t);
+  const item = {id:"cave", title:"Cave"};
+  const card = storyCard(item, "Classic", false, null);
+  const copy = card.children.find(el => el.className === "card-copy");
+  assert.deepEqual(copy.children.map(el => el.textContent), ["A Classic adventure", "Cave"]);
+  const listed = storyCard({...item, description:"Find the cave.", cover:"classic-cave.webp",
+    difficulty:"Hard",duration:"20 min", illustrated:false}, "Classic", false, null);
+  assert.equal(listed.children[0].src, "/covers/classic-cave.webp");
+  const details = listed.children.find(el => el.className === "card-copy").children;
+  assert.equal(details.find(el => el.className === "card-description").textContent, "Find the cave.");
+  assert.equal(details.find(el => el.className === "card-estimates").textContent, "Hard · 20 min · Text only");
+});
+
+test("offline cards keep matching IDs separate and a late fallback cannot replace a successful retry", async t => {
+  mockDocument(t);
+  const item = {id:"same", title:"The Cave"};
+  const data = { classic:[{...item, cover:"classic-same.webp"}], thinking:[{...item, cover:"thinking-same.webp"}] };
+  const fetch = t.mock.method(globalThis, "fetch", async url => {
+    assert.equal(url, "/catalog.json");
+    return Response.json(data);
+  });
+  const list = { childElementCount:0, replaceChildren(card) { this.card = card; this.childElementCount = 1; } };
+  await publicCards("classic", list);
+  assert.equal(list.card.children[0].src, "/covers/classic-same.webp");
+  assert.ok(!list.card.children[1].children.some(node => node.tag === "button"));
+  await publicCards("classic", list);
+  assert.equal(fetch.mock.callCount(), 1);
+  list.childElementCount = 0;
+  const pending = publicCards("thinking", list);
+  const live = storyCard(data.thinking[0], "Thinking", false, () => {});
+  list.replaceChildren(live);
+  await pending;
+  assert.equal(list.card, live);
+  assert.equal(list.card.children[0].src, "/covers/thinking-same.webp");
+});
+
+test("a won card offers only Begin, with no saved location or automatic replay", t => {
+  mockDocument(t);
+  const saved = Object.freeze({won: true, location: "Final room"});
+  const item = Object.freeze({id: "cave", title: "Cave", saved});
+  let clicks = 0;
   const card = storyCard(item, "Classic", journeyAction(item) === "resume", () => clicks++);
   const copy = card.children.find(el => el.className === "card-copy");
   assert.ok(!copy.children.some(el => el.className === "card-note"));

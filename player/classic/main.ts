@@ -574,16 +574,20 @@ function renderCatalog() {
     const card = document.createElement("article");
     card.className = "book";
     card.dataset.theme = visualTheme(story.theme);
-    const art = document.createElement("div");
-    art.className = "book-art";
-    art.setAttribute("aria-hidden", "true");
+    if (story.cover) {
+      const cover = document.createElement("img");
+      cover.className = "card-art";
+      cover.alt = "";
+      cover.src = "/covers/" + encodeURIComponent(story.cover);
+      card.append(cover);
+    } else {
+      const art = document.createElement("div");
+      art.className = "book-art";
+      art.setAttribute("aria-hidden", "true");
+      card.append(art);
+    }
     const heading = document.createElement("h2");
     heading.textContent = story.title;
-    const premise = paragraph("book-premise", story.premise);
-    const meta = paragraph(
-      "book-meta",
-      [story.difficulty, story.duration, "Text only"].filter(Boolean).join(" · "),
-    );
     const button = document.createElement("button");
     button.type = "button";
     const action = journeyAction(story);
@@ -605,7 +609,13 @@ function renderCatalog() {
       if (action === "replay") confirmReplacement();
       else void dispatch({action:"start", storyId:story.id});
     });
-    card.append(art, paragraph("book-number","A CLASSIC ADVENTURE"), heading, meta, premise);
+    card.append(paragraph("book-number","A CLASSIC ADVENTURE"), heading);
+    if (story.description) {
+      card.append(
+        paragraph("book-meta", [story.difficulty, story.duration, "Text only"].filter(Boolean).join(" · ")),
+        paragraph("book-premise", story.description),
+      );
+    }
     if (story.updated) {
       card.append(
         paragraph(

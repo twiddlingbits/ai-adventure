@@ -18,6 +18,17 @@ export function classicReplayToken(item) {
   return save?.won ? JSON.stringify([item.id,save.runId,save.revision]) : null;
 }
 
+// If one service is offline, show only its public listings, without controls.
+export async function publicCards(engine, list) {
+  if (list.childElementCount) return; // Keep the static cards already in the page.
+  const response = await fetch('/catalog.json', {signal:AbortSignal.timeout(10000)});
+  if (!response.ok) throw Error('Catalog unavailable');
+  const cards = (await response.json())[engine];
+  if (list.childElementCount) return; // A retry may already have restored the controls.
+  const title = engine === 'classic' ? 'Classic' : 'Thinking';
+  list.replaceChildren(...cards.map(item => storyCard(item, title, false, null)));
+}
+
 export function storyCard(item,mode,resume,open) {
   const card = el('article','story-card');
   card.dataset.theme = item.id;
@@ -32,9 +43,11 @@ export function storyCard(item,mode,resume,open) {
   }
   const copy = el('div','card-copy');
   copy.append(el('p','card-kicker','A ' + mode + ' adventure'),el('h3','',item.title));
-  const details = [item.difficulty,item.duration,item.illustrated ? 'Illustrated' : 'Text only'];
-  copy.append(el('p','card-estimates',details.filter(Boolean).join(' · ')),
-    el('p','card-description',item.description));
+  if (item.description) {
+    const details = [item.difficulty,item.duration,item.illustrated ? 'Illustrated' : 'Text only'];
+    copy.append(el('p','card-estimates',details.filter(Boolean).join(' · ')),
+      el('p','card-description',item.description));
+  }
   if (resume && item.saved) copy.append(el('p','card-note','Saved at ' + item.saved.location));
   if (item.updated) copy.append(el('p','card-note','This adventure changed. Starting it replaces your previous journey.'));
   if (open) {
