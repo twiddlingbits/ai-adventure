@@ -103,23 +103,24 @@ If the puzzle spans locations, give it one shared note under a heading such as `
 
 Test a request that names only the goal, then one that supplies the missing idea in the player’s own words. The first should leave the choice open. The second should work without a special phrase.
 
-## Images, voices and sound effects
+## Images, voices, narration and sound effects
 
-Give the Game Master choices that express the intent of `module.md`. Use any combination of these three collections or none. The author supplies the choices. The GM decides what fits the current moment as it writes the turn. A description helps it choose. The module and what happened in play decide what is true.
+Give the Game Master choices that express the intent of `module.md`. Use any combination of these four collections or none. The author supplies the choices. The GM decides what fits the current moment as it writes the turn. A description helps it choose. The module and what happened in play decide what is true.
 
 | Collection and file | Required list | What goes in each entry | What the GM chooses |
 | --- | --- | --- | --- |
 | [Images](ILLUSTRATIONS.md) in `images/images.json` | `images` | `file`, `kind`, `description`, public `alt` | A location, objects and a newly revealed handout. The player controls the reverse view. |
 | [Voices](VOICES.md) in `voices/voices.json` | `voices` | `name`, `description`, preset `fallback` | Performers and acting directions for live narration. The narrator stays consistent between lines of dialogue. |
+| [Narration](NARRATION.md) in `narration/narration.json` | `narration` | `file`, `kind`, `description`, exact `text` | Recorded passages to mix with live speech. Object and handout clips follow their images. |
 | [Sound effects](EFFECTS.md) in `effects/effects.json` | `effects` | `file`, `kind`, `description` | Looping ambience, a one-time event, both or silence. |
 
 Each JSON file holds one object. Its named list is an array of objects. All the entry fields above are strings. Give each GM choice a private `description` on one line, up to 320 characters. Describe what a player will see or hear and any difference that matters when choosing. Leave technical generation instructions out. Public image text goes in `alt`. A reverse image uses a `from` list in place of `description` because the player turns around.
 
-Keep each prepared WebP or MP3 beside its list. Use its exact filename in `file`. Before the extension use 1–59 lowercase letters, digits or hyphens, starting with a letter or digit. Avoid reserved device names. Use regular files without links. A voice has a `name` because it can perform many readings. Its finished pre-recorded narration goes in `narration/`. Keep account IDs, keys, auditions and private bindings out of all three lists.
+Keep each prepared WebP or MP3 beside its list. Use its exact filename in `file`. Before the extension use 1–59 lowercase letters, digits or hyphens, starting with a letter or digit. Avoid reserved device names. Use regular files without links. A voice has a `name` because it can perform many readings. Its finished pre-recorded narration goes in `narration/`. Keep account IDs, keys, auditions and private bindings out of all four lists.
 
 For example, when the landing bell rings, the GM might show the boat arriving, have the ferryman call out and play a single bell strike over the water. The module can suggest the mood in a sentence. No script of triggers is required. A player who cannot see or hear the scene should still have the evidence needed to act.
 
-Run `ai-adventure check` and build into a fresh folder. Play through the moment and Undo it. Compare the player’s experience with `images`, `voices` and `effects` in the same [private playtest history](../PLAYTEST.md#read-the-playtest-history).
+Run `ai-adventure check` and build into a fresh folder. Play through the moment and Undo it. Compare the player’s experience with `images`, `voices`, `narration` and `effects` in the same [private playtest history](../PLAYTEST.md#read-the-playtest-history).
 
 ## Illustrate your adventure
 
@@ -129,7 +130,7 @@ Run `ai-adventure check` and build into a fresh folder. Play through the moment 
 
 Your existing module is enough. With speech enabled, the GM can cast voices and add acting directions while writing a reply. It can remember a casting choice in its private notebook. If a detail matters, say it in ordinary prose. For example, “The ferryman tells even the worst news with the cheerful calm of a weather announcer.”
 
-An adventure can have a cast just as it can have a collection of illustrations. [Cast a Thinking adventure](VOICES.md) explains how to audition voices, supply pre-recorded narration with the game and enable live narration during play. Try a line of dialogue surrounded by narration. Listen for the same narrator on both sides, even if the mood changes. Check handout clues word for word.
+An adventure can have a cast just as it can have a collection of illustrations. [Cast a Thinking adventure](VOICES.md) explains how to audition voices and enable live narration during play. You can also [mix recorded and live narration](NARRATION.md). Try a line of dialogue surrounded by narration. Listen for the same narrator on both sides, even if the mood changes. Check handout clues word for word.
 
 You can also [prepare sound effects](EFFECTS.md) for the GM to choose during play. Try a background loop of water against the pilings and a single knock at the post office door. The player controls effects separately from speech.
 

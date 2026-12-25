@@ -1,0 +1,61 @@
+import { createHash } from "node:crypto";
+import { lstatSync } from "node:fs";
+import { join } from "node:path";
+import { sourceFile } from "../shared/adventure-folder.mjs";
+import { cues, presets } from "./cast.mjs";
+import { narrator } from "./casting.mjs";
+import { checkClip, mediaFile, mediaLine } from "./media.mjs";
+
+const stat = path=>lstatSync(path,{throwIfNoEntry:false});
+const fields = ["file","kind","description","text","voice","cue","image"];
+
+// A script is the public transcript of one approved recording. Image clips
+// follow discovery of that image and never enter the GM's reply choices.
+export function withNarration(story,directory,preparing=false) {
+  const folder = join(directory,"narration");
+  const info = stat(folder);
+  if (!info) return story;
+  if (!info.isDirectory()) throw Error("Expected a local narration directory.");
+  const manifest = stat(join(folder,"narration.json"));
+  if (!manifest?.isFile() || manifest.size>64*1024 || manifest.nlink!==1)
+    throw Error("Provide a local narration/narration.json of at most 64 KiB.");
+  const source = JSON.parse(sourceFile(folder,"narration.json"));
+  const list = source?.narration;
+  if (!Array.isArray(list) || Object.keys(source).length!==1 || !list.length || list.length>128)
+    throw Error("Use an object with a narration list of 1 to 128 entries in narration/narration.json.");
+  const hash = createHash("sha256").update(story.hash).update("narration\0").update(JSON.stringify(source));
+  const names = new Set([...presets.keys(),...(story.cast?.voices.map(v=>v.name) ?? [])]);
+  const images = new Map();
+  const clips = new Map();
+  const choices = [];
+  const files = new Set();
+  let total = 0;
+  for (const item of list) {
+    const {file,kind,description,text,voice=narrator(story),cue,image} = item ?? {};
+    if (!mediaFile(file,".mp3") || files.has(file) || Object.keys(item).some(field=>!fields.includes(field)) ||
+        !mediaLine(description) || !mediaLine(text,2000) || text!==text.trim() ||
+        !names.has(voice) || (cue!==undefined && !cues.has(cue)))
+      throw Error("Each narration needs a unique lowercase MP3 file, kind, description and exact text. Check the optional voice and cue.");
+    files.add(file);
+    if (kind==="object" || kind==="handout") {
+      if (images.has(image) || !story.art?.images.some(i=>i.file===image && i.kind===kind) ||
+          story.art.assets.get(image).alt!==text)
+        throw Error("Use one recording per object or handout image. Match its kind and public alt text exactly.");
+      images.set(image,file);
+    } else if ((kind==="narration" || kind==="dialogue") && image===undefined) {
+      choices.push({file,kind,description,text,voice});
+    } else throw Error("Choose narration or dialogue for a reply, or object or handout with a matching image.");
+    const data = stat(join(folder,file));
+    if (!data && preparing) continue;
+    if (!data?.isFile() || data.nlink!==1 || data.size>4*1024*1024 || (total+=data.size)>64*1024*1024)
+      throw Error("Check narration/"+file+". Use local MP3s up to 4 MiB each and 64 MiB total.");
+    const bytes = sourceFile(folder,file);
+    checkClip(bytes);
+    hash.update(file).update(bytes);
+    clips.set(file,{file,bytes,text,voice,cue,image,speaker:voice===narrator(story) ? "narrator" : voice});
+  }
+  // Match the image briefing budget. Caption recordings never enter the GM request.
+  if (Buffer.byteLength(JSON.stringify(choices))>12000)
+    throw Error("Narration briefing exceeds 12,000 bytes. Shorten the reply passages or their descriptions.");
+  return {...story,hash:hash.digest("hex"),narration:{list,clips,images,choices}};
+}

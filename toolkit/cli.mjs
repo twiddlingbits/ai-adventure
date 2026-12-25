@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "no
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
-import { buildAdventure, prepare } from "../scripts/shared/build-adventure.mjs";
+import { buildAdventure, prepare, sourceEngine } from "../scripts/shared/build-adventure.mjs";
 import { openAITransport } from "../game-server/providers/openai.ts";
 import { sourceFile } from "../game-server/shared/adventure-folder.mjs";
 
@@ -17,7 +17,7 @@ const help = `AI Adventure
   ai-adventure test [folder]
   ai-adventure build [folder] [--out <output-root>]
   ai-adventure play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
-  ai-adventure prepare-voice [folder] [--image file.webp | --line 1] [--generate] [--export]
+  ai-adventure prepare-voice [folder] [--file file.mp3] [--generate] [--export]
   ai-adventure prepare-effect [folder] --file <file.mp3> --kind <ambience|event> --text <prompt> --duration <seconds> [--generate]
   ai-adventure voices [folder] --search <words> [--shared] [--page <token>]
   ai-adventure voices [folder] --sync
@@ -109,7 +109,7 @@ async function main([command, ...args]) {
     "describe-images":{apply:boolean},
     voices:{search:string,shared:boolean,page:string,sync:boolean,name:string,bind:string,owner:string,add:boolean,
       audition:boolean,text:string,sample:string,seed:string,generate:boolean,select:string,save:boolean},
-    "prepare-voice":{generate:boolean, image:string, line:string,export:boolean},
+    "prepare-voice":{generate:boolean,file:string,export:boolean},
     "prepare-effect":{file:string,kind:string,text:string,duration:string,generate:boolean},
     play:{assistant:boolean, openai:boolean, playtest:boolean, voice:boolean, "allow-voice-design":boolean,port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
@@ -132,10 +132,7 @@ async function main([command, ...args]) {
     const {prepareEffect} = await import("./effects.mjs");
     return prepareEffect(dir,values);
   }
-  const entry = prepare(dir);
-  if (values["allow-voice-design"] && !values.voice) throw Error("Voice Design during play requires --voice.");
-  if ((values.voice || command==="prepare-voice" || command==="voices") && entry.engine!=="thinking")
-    throw Error("Speech is for Thinking adventures only.");
+  if (command==="voices" || command==="prepare-voice") sourceEngine(dir,"thinking");
   if (command==="voices") {
     const {voiceCommand} = await import("./casting.mjs");
     return console.log(JSON.stringify(await voiceCommand(dir,values),null,2));
@@ -144,6 +141,10 @@ async function main([command, ...args]) {
     const { prepareVoice } = await import("./voice.mjs");
     return prepareVoice(dir,values);
   }
+  const entry = prepare(dir);
+  if (values["allow-voice-design"] && !values.voice) throw Error("Voice Design during play requires --voice.");
+  if (values.voice && entry.engine!=="thinking")
+    throw Error("Speech is for Thinking adventures only.");
   if (values.playtest && entry.engine !== "thinking") throw Error("--playtest is for Thinking adventures only.");
   if (command === "play") return preview(dir, values);
   console.log("Valid " + entry.engine + " adventure " + entry.id);

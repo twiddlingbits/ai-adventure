@@ -75,6 +75,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06K | Mobile illustrated play and playtest review | Complete locally | [Plan](06k-mobile-playtest/PLAN.md) · [Results](06k-mobile-playtest/RESULTS.md) |
 | 06L | Thinking sound effects and keys | Complete locally | [Plan](06l-thinking-effects/PLAN.md) · [Results](06l-thinking-effects/RESULTS.md) |
 | 06M | Consistent Thinking media | Complete locally | [Plan](06m-thinking-media/PLAN.md) · [Results](06m-thinking-media/RESULTS.md) |
+| 06N | Mixed Thinking narration | In progress | [Plan](06n-thinking-narration/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

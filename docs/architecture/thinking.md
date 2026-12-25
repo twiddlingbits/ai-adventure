@@ -37,8 +37,8 @@ At startup and on each move the [adapter](../../game-server/thinking/game-master
 | Message | Role | Contents | Changes |
 | --- | --- | --- | --- |
 | 1 | developer | [Game Master instructions](../../game-server/thinking/game-master.md), including the JSON response contract | When the prompt changes |
-| 2 | user | `module`, the complete private adventure, plus `images` for illustrated play | When the adventure changes |
-| 3 | user | `phase`, optional `playerName`, `notebook`, `scene`, `recent` and, for illustrations, `puzzlesSolved`. Moves include `command` and initially `opening`. | Each request |
+| 2 | user | `module`, the complete private adventure, plus any offered `images`, `voices`, `narration` and `effects` | When the adventure changes |
+| 3 | user | `phase`, optional `playerName`, `notebook`, `scene`, `recent` and, when relevant, `puzzlesSolved`, `cast` and `ambience`. Moves include `command` and initially `opening`. | Each request |
 | 4, only on correction | user | `correction` and `rejected` | One repair attempt |
 
 For an opt-in [local playtest](../../authoring/PLAYTEST.md), the first message requests three short lists of private observations in a separate `playtest` field. The adapter removes that field before checking the game response or preparing a correction. Only the final accepted response reaches the local observer after the save. The CLI writes a private report outside the build. Missing observations or report errors never require an extra GM call. The player, notebook and saved game use their ordinary formats.
@@ -143,7 +143,7 @@ The local store commits each new state and its diagnostic event together. The re
 
 ## Thinking media
 
-Authoring files, private briefings and playtest reports use [the same collection names](../../authoring/thinking/README.md#images-voices-and-sound-effects). The stable prefix supplies arrays of choices as `images`, `voices` and `effects`. Only live narration requests need voice choices. The changing frame includes `cast` with the narrator, character assignments and host capabilities, and `ambience` with the current loop. A private selection description never grants game permissions.
+Authoring files, private briefings and playtest reports use [the same collection names](../../authoring/thinking/README.md#images-voices-narration-and-sound-effects). The stable prefix supplies arrays of choices as `images`, `voices`, `narration` and `effects`. Only live narration requests need voice choices. The changing frame includes `cast` with the narrator, character assignments and host capabilities, and `ambience` with the current loop. A private selection description never grants game permissions.
 
 The response uses the existing scene and handout fields for images, `performance.reply` and `performance.images` for acting directions, and `effects.ambience` and `effects.event` for sound effects. Public state exposes authorized image references, narration availability and opaque effect availability. An effects-only game advertises no speech. Build from the validated data and listed files, never from unchecked JSON text. See [the media decision](../decisions/060-thinking-media.md).
 
@@ -151,7 +151,7 @@ The response uses the existing scene and handout fields for images, `performance
 
 Local previews, embedded apps and hosts can enable [spoken performances](../decisions/058-spoken-thinking.md). A [cast](../decisions/059-thinking-cast.md) gives the GM a narrator, optional character voices and descriptions. The current turn supplies private casting context outside the shared prompt prefix. The GM includes acting directions in its ordinary reply. The server saves recognized directions privately alongside the accepted turn. Undo restores the earlier performance history. Design reservations stay spent.
 
-Play sends the saved revision and a reference to a reply, object or handout. The [server](../../game-server/thinking/voice.mjs) checks the reference against the current save and selects the words. First serve a matching bundled clip, even without a speech provider. Otherwise reuse the matching private recording or synthesize the accepted text and cues under the host’s budget. The host can offer a synced voice library and explicitly authorize new designs. Listening costs no game step and leaves the save unchanged even if playback fails.
+Play sends the saved revision and a reference to a reply, object or handout. The [server](../../game-server/thinking/voice.mjs) checks the reference against the current save and selects the words. The [narration list](../../game-server/thinking/narration.mjs) ties named MP3s to the story hash. The GM gets reply choices and selects recordings by file in spoken order. Resolve each choice to an exact span before saving. Object and handout clips follow authorized images. Unmarked gaps default to the narrator. Complete recordings play without a speech provider. For a mix, the adapter inserts local bytes into the stream and reserves only live requests. The cache key includes the ordered clip digests, live performers and words. See [061](../decisions/061-thinking-narration.md). The host can offer a synced voice library and explicitly authorize new designs. Listening costs no game step and leaves the save unchanged even if playback fails.
 
 The [local playtest history](../../toolkit/playtest-history.mjs) appends voice choices alongside picture observations. Playback records refer to the accepted turn by sequence number. A late completion stays with its original revision and cannot become the parent of a move. See [how to read the history](../../authoring/PLAYTEST.md#check-narrator-and-character-voices).
 

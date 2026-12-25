@@ -195,10 +195,14 @@ try {
         assert.match(run(cwd,"prepare-effect","--file","coin.mp3","--kind","event","--text","One coin on stone","--duration","1"),/--generate/);
         mkdirSync(join(cwd,"voices"));
         writeFileSync(join(cwd,"voices","voices.json"),JSON.stringify({narrator:"Guide",
-          voices:[{name:"Guide",description:"A warm, familiar storyteller.",fallback:"Talia"}],
-          readings:[{text:"Welcome."}]}));
+          voices:[{name:"Guide",description:"A warm, familiar storyteller.",fallback:"Talia"}]}));
+        assert.match(guide,/NARRATION\.md/);
+        mkdirSync(join(cwd,"narration"));
+        writeFileSync(join(cwd,"narration","narration.json"),JSON.stringify({narration:[
+          {file:"welcome.mp3",kind:"narration",description:"Greeting.",text:"Welcome."}]}));
         assert.match(run(cwd,"voices","--name","Guide","--audition","--text","Low and warm with a lively lilt."),/--generate/);
-        assert.match(run(cwd,"prepare-voice","--line","1"),/1 new readings/);
+        assert.match(run(cwd,"prepare-voice","--file","welcome.mp3"),/1 new readings/);
+        writeFileSync(join(cwd,"narration","welcome.mp3"),"ID3:welcome");
       }
     run(cwd, "test");
     const missing = spawnSync(process.execPath, [bin, "play", "--openai"], { ...options, cwd, timeout: 5000 });

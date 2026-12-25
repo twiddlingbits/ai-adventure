@@ -8,7 +8,7 @@ description: Choose a narrator and characters, hear auditions and prepare record
 
 An adventure can have a cast just as it can have a collection of illustrations. You can also leave casting to the Game Master. Your existing `module.md` is enough. If a detail matters, a line such as “The ferryman tells even the worst news with the cheerful calm of a weather announcer” gives the GM a useful lead.
 
-Follow the [same conventions as images and sound effects](README.md#images-voices-and-sound-effects). A performer has a name because you can use it in many recordings. The GM uses the private description to choose a voice. The audience hears the words of the story.
+Follow the [same conventions as images, narration and sound effects](README.md#images-voices-narration-and-sound-effects). A performer has a name because you can use it in many recordings. The GM uses the private description to choose a voice. The audience hears the words of the story.
 
 ## Decide how you want to cast
 
@@ -38,7 +38,7 @@ Keep the [assistant GM loop](../PLAY.md#choose-your-game-master) running, or use
 
 ## Name the performers
 
-For a particular cast, put `voices/voices.json` in your adventure folder. The required `voices` array holds up to 64 performers. Each needs three strings, `name`, `description` and `fallback`. The optional `narrator` string chooses one voice. The optional `readings` array holds up to 128 specific readings. Keep the file within 512 KiB. This example keeps a consistent narrator and casts one character. The reading is optional.
+For a particular cast, put `voices/voices.json` in your adventure folder. The required `voices` array holds up to 64 performers. Each needs three strings, `name`, `description` and `fallback`. The optional `narrator` string chooses one voice. Keep the file within 512 KiB. This example keeps a consistent narrator and casts one character.
 
 ```json
 {
@@ -46,9 +46,6 @@ For a particular cast, put `voices/voices.json` in your adventure folder. The re
   "voices": [
     { "name": "Guide", "description": "Warm and measured, with a soft rasp.", "fallback": "Darian" },
     { "name": "Ferryman", "description": "Cheerful baritone with brisk, clipped phrasing.", "fallback": "Eldrin" }
-  ],
-  "readings": [
-    { "text": "Last crossing of the night.", "voice": "Ferryman", "cue": "warmly" }
   ]
 }
 ```
@@ -83,16 +80,4 @@ Only if you also want the GM to create new voices during play, add `--allow-voic
 
 ## Prepare and share narration
 
-The toolkit reads the public captions of object and handout images. To cast one differently, add a reading such as `{"image":"letter.webp","voice":"Ferryman","cue":"whispers"}`. Each reading uses either `image` for one filename or `text` for a whole reply on one line of up to 2,000 characters. A text reading matches exactly, including punctuation. Both allow optional `voice` and `cue` strings. Use it for a line that should be spoken verbatim and give the GM that wording in the module. A paraphrase needs live speech. You can omit the cue and let the voice carry the line.
-
-```sh
-ai-adventure prepare-voice
-ai-adventure prepare-voice --line 1 --generate
-ai-adventure prepare-voice --line 1 --export
-ai-adventure check
-ai-adventure build
-```
-
-Start with the count and character estimate. Select a text reading by number starting at one, use `--image letter.webp` or omit the selector for everything. Generation sends even undiscovered captions to ElevenLabs. Review the private recordings before exporting. Export copies finished MP3s to `narration/` using filenames calculated from the reading. Leave those filenames unchanged. Use at most 4 MiB per recording and 64 MiB together. Matching recordings take priority during play. After a script, direction or cast change, run the count again. Changed inputs can leave unused files behind. Changing a private binding alone leaves the original export intact. To replace one, move the old exported clip outside the adventure before preparing and exporting again.
-
-Test a build without `--voice` and listen again with it. Compare a character in two scenes, replay a handout and check that Undo removes access to it. See [playtest history](../PLAYTEST.md#check-narrator-and-character-voices) for narrator changes. Keep `.env` and `.ai-adventure/` private. Share only reviewed recordings and portable descriptions. Read [who pays for speech](../PUBLISH.md#who-pays-for-speech) before distributing a game.
+Use [Mix recorded and live narration](NARRATION.md) to put finished performances in `narration/narration.json`. The GM can select a recorded line by filename and add live speech before or after it. A voice name identifies the performer across both. Listen for the same narrator returning after a character speaks and compare the [playtest history](../PLAYTEST.md#check-narrator-and-character-voices).

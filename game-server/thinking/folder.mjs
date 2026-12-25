@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { illustrate } from "./illustrations.mjs";
 import { withCast } from "./cast.mjs";
+import { withNarration } from "./narration.mjs";
 import { withEffects } from "./effects.mjs";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -27,7 +28,7 @@ export function readModule(directory) {
   return validateModule(sourceFile(directory,"module.md").toString("utf8"));
 }
 
-export function readThinkingFolder(directory,withPictures = true) {
+export function readThinkingFolder(directory,withPictures = true,{preparingNarration=false} = {}) {
   const entry = listing(directory);
   const module = readModule(directory);
   const story = {...entry, ...coverFor(directory,"thinking",entry.id),
@@ -35,5 +36,6 @@ export function readThinkingFolder(directory,withPictures = true) {
   const pictures = join(directory,"images");
   if (!withPictures) return story;
   const illustrated = existsSync(pictures) ? illustrate(story,pictures) : story;
-  return withEffects(withCast(illustrated,directory),directory);
+  const cast = withCast(illustrated,directory);
+  return withEffects(withNarration(cast,directory,preparingNarration),directory);
 }

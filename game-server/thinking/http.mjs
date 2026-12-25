@@ -29,7 +29,7 @@ export function thinkingServer(directory,provider,stories = browserStories()) {
 // The combined local preview mounts these same routes alongside the Classic client.
 export function thinkingApp(directory,provider,stories = browserStories(),classic) {
   const games = localGames(directory,stories,provider);
-  const audio = !!provider.speech || stories.some(s=>s.recordings?.size || s.effects);
+  const audio = !!provider.speech || stories.some(s=>s.narration || s.effects);
   const classicCovers = classic && Object.fromEntries(classic.map(({adventure,cover})=>[adventure.id,cover]));
   // Classify by engine and identity. Local drafts can have the same title.
   const selected = (engine,file,ids) => {

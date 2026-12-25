@@ -6,7 +6,7 @@ import { readClassicFolder } from "../../game-server/classic/adventure-folder.mj
 
 const output = join(projectRoot,"dist/adventures");
 
-export function prepare(directory,expected) {
+export function sourceEngine(directory,expected) {
   if (!lstatSync(directory).isDirectory()) throw Error("Expected an adventure folder: "+directory);
   const thinking = existsSync(join(directory,"module.md"));
   const classic = ["adventure.json","starter.json"].some(file=>existsSync(join(directory,file)));
@@ -14,6 +14,12 @@ export function prepare(directory,expected) {
   if (thinking === classic || (expected && expected !== engine))
     throw Error("Expected one "+(expected ?? "Classic or Thinking")+" adventure in "+directory);
 
+  return engine;
+}
+
+export function prepare(directory,expected) {
+  const engine = sourceEngine(directory,expected);
+  const thinking = engine==="thinking";
   // Only playable files cross this boundary. Never copy a draft directory wholesale.
   const files = new Map();
   const story = thinking ? readThinkingFolder(directory) : readClassicFolder(directory);
@@ -23,7 +29,10 @@ export function prepare(directory,expected) {
     files.set("module.md",sourceFile(directory,"module.md"));
     if (story.cast?.manifest)
       files.set("voices/voices.json",JSON.stringify(story.cast.manifest));
-    for (const {file,bytes} of story.recordings?.values() ?? []) files.set("narration/"+file,bytes);
+    if (story.narration) {
+      files.set("narration/narration.json",JSON.stringify({narration:story.narration.list}));
+      for (const {file,bytes} of story.narration.clips.values()) files.set("narration/"+file,bytes);
+    }
     if (story.effects) {
       files.set("effects/effects.json",JSON.stringify({effects:story.effects.list}));
       for (const {file,bytes} of story.effects.clips.values()) files.set("effects/"+file,bytes);

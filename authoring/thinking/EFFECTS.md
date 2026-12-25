@@ -8,7 +8,7 @@ description: Prepare short sounds and looping ambience for the Game Master to us
 
 What can the player hear at the landing in [The Waiting Boat](README.md#make-your-first-scene)? Water lapping against the pilings is **ambience**, a sound that repeats. A single strike of the bell is an **event**, a sound that plays once. The module decides whether the player can reach the bell. A clip in the collection never makes it ring by itself.
 
-Use the same [media conventions](README.md#images-voices-and-sound-effects) as for images and voices. Let the Game Master choose what fits the moment. You can suggest a mood in `module.md` or leave it to the GM. Silence is fine.
+Use the same [media conventions](README.md#images-voices-narration-and-sound-effects) as for images, voices and narration. Let the Game Master choose what fits the moment. You can suggest a mood in `module.md` or leave it to the GM. Silence is fine.
 
 ## Prepare a clip
 

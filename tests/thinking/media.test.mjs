@@ -8,7 +8,7 @@ import {buildAdventure, prepare} from "../../scripts/shared/build-adventure.mjs"
 import {readThinkingFolder} from "../../game-server/thinking/folder.mjs";
 import {startPreviewServer} from "../../toolkit/preview.mjs";
 
-const guides = {images:"ILLUSTRATIONS", voices:"VOICES", effects:"EFFECTS"};
+const guides = {images:"ILLUSTRATIONS", voices:"VOICES", narration:"NARRATION", effects:"EFFECTS"};
 const path = kind => kind+"/"+kind+".json";
 function fixture(t) {
   const root=mkdtempSync(join(tmpdir(),"thinking-media-"));
@@ -34,7 +34,7 @@ function fixture(t) {
   return {dir,out,write,lists};
 }
 
-test("all three guide examples build together using only validated fields", t=>{
+test("all four guide examples build together using only validated fields", t=>{
   const {dir,out,write,lists}=fixture(t);
   const source=readThinkingFolder(dir);
   for (const [kind,data] of Object.entries(lists)) {
@@ -56,19 +56,17 @@ test("all three guide examples build together using only validated fields", t=>{
   assert.equal(readFileSync(join(built,"voices","extra.json"),"utf8"),"private");
 });
 
-test("a full voices file without a narrator stays within the build limit", t=>{
-  const {dir,out,write}=fixture(t);
-  const readings=Array.from({length:88},(_,i)=>({text:i+"水".repeat(1980)}));
-  readings.push({text:""});
-  const data={voices:[],readings};
-  const spare=512*1024-Buffer.byteLength(JSON.stringify(data));
-  assert.ok(spare>0 && spare<=2000);
-  readings.at(-1).text="x".repeat(spare);
-  assert.equal(Buffer.byteLength(JSON.stringify(data)),512*1024);
-  write(path("voices"),data);
+test("a full narration file and omitted cast default survive a rebuild", t=>{
+  const {dir,out,write,lists}=fixture(t);
+  const data=lists.narration;
+  const raw=JSON.stringify(data);
+  write(path("narration"),raw.padEnd(64*1024));
+  write(path("voices"),{voices:lists.voices.voices});
   const built=buildAdventure(dir,out);
   assert.equal(readThinkingFolder(built).cast.narrator,"Darian");
   assert.equal(readThinkingFolder(built).hash,readThinkingFolder(dir).hash);
+  write(path("narration"),raw.padEnd(64*1024+1));
+  assert.throws(()=>prepare(dir),/64 KiB/);
 });
 
 test("the serialized image list also fits the limit when coordinates expand", t=>{
@@ -98,7 +96,7 @@ test("the same description rule applies to every GM choice and old formats fail 
     assert.throws(()=>prepare(dir));
     write(path(kind),data);
   }
-  for(const kind of ["images","effects"]) {
+  for(const kind of ["images","narration","effects"]) {
     const data=lists[kind], sample=data[kind][0];
     for(const stem of ["../hidden","con","Mixed_case","x".repeat(60)]) {
       write(path(kind),{...data,[kind]:[{...sample,file:stem+(kind==="images"?".webp":".mp3")}]});
@@ -115,7 +113,7 @@ test("the same description rule applies to every GM choice and old formats fail 
   }
 });
 
-test("one GM request gets the three lists, one private observation records the choices",async t=>{
+test("one GM request gets the four lists, one private observation records the choices",async t=>{
   const {dir,lists}=fixture(t);
   const observations=[];
   let calls=0;
@@ -126,14 +124,15 @@ test("one GM request gets the three lists, one private observation records the c
     assert.deepEqual(stable.images,lists.images.images.filter(i=>i.kind!=="reverse")
       .map(({file,kind,description})=>({file,kind,description})));
     assert.deepEqual(stable.voices,lists.voices.voices.map(({name,description})=>({name,description})));
+    assert.deepEqual(stable.narration,lists.narration.narration.map(({cue,...part})=>part));
     assert.deepEqual(stable.effects,lists.effects.effects);
     assert.equal(dynamic.cast.narrator,"Guide");
     assert.equal(dynamic.ambience,null);
     assert.doesNotMatch(input[1].content[0].text,/fallback|readings|bank.webp|\x22alt\x22/);
     const scene={location:"Landing",description:"The river.",objective:"Cross.",exits:[],inventory:[],
       optionalObjectives:[],image:"landing.webp",visibleObjects:[{name:"Branch",image:"branch.webp"}]};
-    const value={reply:"Wait here.",scene,edits:[],outcome:"playing",handout:null,newlySolved:[],
-      performance:{reply:[{speaker:"Ferryman",cue:"warmly"}],images:[{file:"branch.webp",cue:"softly"}]},
+    const value={reply:"Wait here. Last crossing of the night.",scene,edits:[],outcome:"playing",handout:null,newlySolved:[],
+      performance:{reply:[{speaker:"Ferryman",cue:"warmly"},{file:"last-crossing.mp3"}],images:[{file:"branch.webp",cue:"softly"}]},
       effects:{ambience:"river.mp3"},playtest:{issues:[],entertainment:[],challenge:[]}};
     return Response.json({status:"completed",output:[{type:"message",role:"assistant",
       content:[{type:"output_text",text:JSON.stringify(value)}]}]});
@@ -153,11 +152,12 @@ test("one GM request gets the three lists, one private observation records the c
   assert.equal(view.game.voice,true);
   for(const [kind,data] of Object.entries(lists))
     for (const {description} of data[kind]) if(description) assert.ok(!JSON.stringify(view).includes(description));
-  assert.doesNotMatch(JSON.stringify(view),/river\.mp3|bell\.mp3|Ferryman|warmly/);
+  assert.doesNotMatch(JSON.stringify(view),/last-crossing\.mp3|river\.mp3|bell\.mp3|Ferryman|warmly/);
   assert.equal(observations.length,1);
   const [turn]=observations;
   assert.equal(turn.images.scene,"landing.webp");
   assert.equal(turn.voices.reply[0].speaker,"Ferryman");
   assert.deepEqual(turn.voices.images,[{file:"branch.webp",speaker:"narrator",cue:"softly"}]);
+  assert.deepEqual(turn.narration.reply,[{file:"last-crossing.mp3",offset:11}]);
   assert.equal(turn.effects.ambience,"river.mp3");
 });

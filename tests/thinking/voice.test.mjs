@@ -124,18 +124,21 @@ test("voice follows accepted replies, visible artwork and Undo without a move or
   assert.equal(turns,3);
 });
 
-test("preparation shares only public captions and remains gated on each request",async t=>{
+test("preparation selects named captions, exports private cache once and checks discovery on each request",async t=>{
   const dir=project(t);
+  narration(dir,captions);
   const calls=[];
   const speech=createSpeech({directory:join(dir,"speech"),apiKey:"mock",fetch:async (_,options)=>{
     calls.push(JSON.parse(options.body).text);
-    return new Response("saved",{headers:{"Content-Type":"audio/mpeg"}});
+    return fakeMp3("saved");
   }});
   await prepareVoice(dir,{},speech);
   assert.deepEqual(calls,[]);
-  await assert.rejects(prepareVoice(dir,{image:"../private",generate:true},speech));
+  await assert.rejects(prepareVoice(dir,{file:"../private",generate:true},speech));
+  await prepareVoice(dir,{file:"rope.mp3",generate:true},speech);
+  assert.deepEqual(calls,["A coil."]);
   await prepareVoice(dir,{generate:true},speech);
-  await prepareVoice(dir,{generate:true},speech);
+  await prepareVoice(dir,{export:true},speech);
   assert.deepEqual(calls,["A coil.","VI. Six bells."]);
   const story=readThinkingFolder(dir);
   const {edits,performance,...rest}=opening;
@@ -147,9 +150,9 @@ test("preparation shares only public captions and remains gated on each request"
   games=localGames(dir,[story],provider);
   try {
     assert.equal((await games.speak(token,sound(a.revision,{image:"other.webp"}))).status,404);
-    assert.equal(await (await games.speak(token,sound(a.revision,{image:"rope.webp"}))).text(),"saved");
+    assert.equal(await (await games.speak(token,sound(a.revision,{image:"rope.webp"}))).text(),"ID3:saved");
     assert.equal(calls.length,2);
-    assert.equal(speech.has(...preparedReading(story,"rope.webp")),true);
+    assert.equal(speech.has(...preparedReading(story,captions[0])),true);
     assert.deepEqual(games.open(token).data,a);
   } finally { games.close(); }
 });
@@ -210,7 +213,16 @@ test("loopback playback starts before completion and reuses an identical perform
 const cast = {narrator:"Guide",voices:[
   {name:"Guide",description:"Crisp alto, easy unhurried pace.",fallback:"Talia"},
   {name:"Dragon",description:"A low, dry rasp with a touch of mirth.",fallback:"Eldrin"},
-],readings:[{image:"rope.webp",cue:"warmly"},{text:opening.reply,voice:"Dragon",cue:"serious"}]};
+]};
+const captions=[
+  {file:"rope.mp3",kind:"object",description:"Coil.",image:"rope.webp",text:"A coil."},
+  {file:"card.mp3",kind:"handout",description:"Clue.",image:"card.webp",text:"VI. Six bells."},
+];
+const intro={file:"bell.mp3",kind:"dialogue",description:"Warning.",text:opening.reply,voice:"Dragon",cue:"serious"};
+function narration(dir,list) {
+  mkdirSync(join(dir,"narration"),{recursive:true});
+  writeFileSync(join(dir,"narration","narration.json"),JSON.stringify({narration:list}));
+}
 function castProject(t) {
   const dir=project(t);
   mkdirSync(join(dir,"voices"));
@@ -224,7 +236,6 @@ const quiet = {issues:[],entertainment:[],challenge:[]};
 
 test("narrator surrounds a character and private listens join the same picture history without altering Undo",async t=>{
   const dir=castProject(t);
-  writeFileSync(join(dir,"voices","voices.json"),JSON.stringify({...cast,readings:[]}));
   const bindings={dock:{Guide:"privateGuide",Dragon:"privateDragon"}};
   const calls=[];
   const speech={casting:createCasting({bindings}),...createSpeech({apiKey:secret,directory:join(dir,"cache"),fetch:async (url,request)=>{
@@ -280,6 +291,8 @@ test("portable narration works without a speech key, follows discoveries and rej
     calls.push(text);
     return fakeMp3(text);
   }});
+  narration(dir,[{...captions[0],cue:"warmly"},captions[1],intro]);
+  assert.throws(()=>prepare(dir),/rope.mp3/);
   await assert.rejects(prepareVoice(dir,{export:true},speech),/Generate/);
   assert.deepEqual(calls,[]);
   await prepareVoice(dir,{generate:true,export:true},speech);
@@ -290,14 +303,18 @@ test("portable narration works without a speech key, follows discoveries and rej
   t.after(()=>rmSync(out,{recursive:true,force:true}));
   const built=buildAdventure(dir,out);
   buildAdventure(dir,out);
-  assert.equal(readdirSync(join(built,"narration")).length,3);
+  assert.deepEqual(readdirSync(join(built,"narration")).sort(),["bell.mp3","card.mp3","narration.json","rope.mp3"]);
   assert.ok(!readdirSync(built).includes(".ai-adventure"));
   for (const file of ["index.html","assets.json"]) writeFileSync(join(built,file),readFileSync(join(dir,file)));
   let turn=0;
   const send=async body=>{
     assert.equal(body.includes("Spoken performance"),false);
     const {performance,...value}=turn++ ? move : opening;
-    return jsonReply({...value,playtest:quiet});
+    const {input}=JSON.parse(body);
+    assert.deepEqual(JSON.parse(input[1].content[0].text).narration,[{
+      file:intro.file,kind:intro.kind,description:intro.description,text:intro.text,voice:"Dragon"}]);
+    assert.match(input[0].content,/Live speech is off/);
+    return jsonReply({...value,performance:{reply:[{file:intro.file}]},playtest:quiet});
   };
   const server=await startPreviewServer(built,{playerDir:built,send,playtest:true});
   t.after(server.close);
@@ -317,8 +334,135 @@ test("portable narration works without a speech key, follows discoveries and rej
   assert.equal(rows[1].voices.parts[0].speaker,"Dragon");
   const images=join(dir,"images","images.json");
   writeFileSync(images,readFileSync(images,"utf8").replace("A coil.","Two coils."));
-  assert.equal(readThinkingFolder(dir).recordings.size,2);
-  assert.equal([...prepare(dir).files.keys()].filter(f=>f.startsWith("narration/")).length,2);
+  assert.throws(()=>prepare(dir),/alt text/);
+});
+
+test("GM mixes a recorded character into live narration, caches the result and preserves Undo",async t=>{
+  const dir=castProject(t);
+  const warning={...intro,text:"Wait!"};
+  narration(dir,[warning]);
+  writeFileSync(join(dir,"narration",warning.file),"ID3:Dragon");
+  const requests=[];
+  const speech=createSpeech({apiKey:secret,directory:join(dir,"cache"),callLimit:2,fetch:async (url,request)=>{
+    const text=JSON.parse(request.body).text;
+    requests.push([url,text]);
+    return fakeMp3(text);
+  }});
+  const send=async raw=>{
+    const {input}=JSON.parse(raw);
+    assert.match(input[0].content,/Mix recordings/);
+    const first=JSON.parse(input[2].content).phase==="start";
+    return jsonReply({...first ? opening : move,playtest:quiet,performance:{reply:first ?
+      [{cue:"softly"},{file:warning.file},{from:"The rope",cue:"serious"}] : [{file:warning.file}]}});
+  };
+  const server=await startPreviewServer(dir,{playerDir:dir,speech,send,playtest:true});
+  t.after(server.close);
+  const visit=visitor(server.url);
+  const a=await visit({revision:(await visit()).revision,id:randomUUID(),action:"start",story:"dock"});
+  assert.doesNotMatch(JSON.stringify(a),/bell\.mp3|Warning\.|Dragon/);
+  await visit(sound(a.revision,{file:warning.file}),404);
+  const listen=async view=>assert.equal(await (await visit(sound(view.revision,{reply:0}))).text(),
+    "ID3:[softly] A bell rings.ID3:DragonID3:[serious] The rope is wet.");
+  await listen(a);
+  const b=await visit({revision:a.revision,action:"move",text:"Read",id:randomUUID()});
+  const c=await visit({revision:b.revision,action:"undo",id:randomUUID()});
+  await listen(c);
+  assert.deepEqual(requests.map(r=>r[1]),["[softly] A bell rings.","[serious] The rope is wet."]);
+  assert.equal(requests[0][0],requests[1][0]);
+  const rows=records(server.playtestDirectory);
+  assert.deepEqual(rows[0].narration.reply,[{offset:14,file:warning.file}]);
+  assert.deepEqual(rows[0].voices.reply.map(p=>p.speaker),["narrator","Dragon","narrator"]);
+  assert.equal(rows[1].voices.source,"mixed");
+  assert.ok(rows[1].voices.parts[1].clip);
+  assert.deepEqual(rows[2].narration.reply,[]);
+  assert.equal(rows.at(-1).voices.source,"cached");
+  assert.doesNotMatch(JSON.stringify(rows),/Wait!|rope is wet|private-canary/);
+});
+
+test("a single file direction leaves both live gaps to the narrator and respects word boundaries",async t=>{
+  const dir=castProject(t);
+  const row={...intro,text:"Go"};
+  narration(dir,[row]);
+  writeFileSync(join(dir,"narration",row.file),"ID3:Dragon");
+  const story=readThinkingFolder(dir);
+  const state={opening:"Gone quiet. Go before dawn.",history:[],scene};
+  const casting=createCasting({bindings:{dock:{Guide:"customGuide"}}});
+  const saved=savedPerformance(null,{story,starting:true,casting,performance:{reply:[{file:row.file}]}},state,true);
+  const game={id:story.id,hash:story.hash,state,...saved};
+  const requests=[];
+  const speech={casting,...createSpeech({apiKey:secret,directory:join(dir,"cache"),fetch:async (url,request)=>{
+      assert.match(url,/customGuide/);
+      const text=JSON.parse(request.body).text;
+      requests.push(text);
+      return fakeMp3(text);
+    }})};
+  const result=await speechResponse({speech},[story],"owner",{revision:"a",game},sound("a",{reply:0}));
+  assert.equal(await result.text(),"ID3:Gone quiet.ID3:DragonID3:before dawn.");
+  assert.deepEqual(requests,["Gone quiet.","before dawn."]);
+});
+
+test("recorded-only playback requires complete, ordered, authorized passages",async t=>{
+  const dir=project(t);
+  const first={file:"go.mp3",kind:"dialogue",description:"Go.",text:"Go"};
+  const second={...first,file:"now.mp3",text:"now."};
+  narration(dir,[first,second,captions[0]]);
+  for(const row of [first,second,captions[0]]) writeFileSync(join(dir,"narration",row.file),"ID3:"+row.text);
+  const story=readThinkingFolder(dir);
+  const go={file:first.file}, now={file:second.file};
+  async function play(words,reply) {
+    const state={opening:words,history:[],scene};
+    const saved=savedPerformance(null,{starting:true,story,performance:{reply}},state,false);
+    const game={id:story.id,hash:story.hash,state,...saved};
+    return speechResponse({},[story],"owner",{revision:"a",game},sound("a",{reply:0}));
+  }
+  assert.equal(await (await play("Go now.",[go,now])).text(),"ID3:GoID3:now.");
+  assert.equal(await (await play("Go Go",[go,go])).text(),"ID3:GoID3:Go");
+  assert.equal(await (await play('“Go,” "now."',[go,now])).text(),"ID3:GoID3:now.");
+  for(const [text,parts] of [["Go now.",[now,go]],["Go now.",[go]],["Gone",[go]],["Go",[now]],
+      ["Go",[]],["A coil.",[{file:"rope.mp3"}]],["Go",[{file:"go.mp3",speaker:"Dragon"}]]])
+    assert.equal((await play(text,parts)).status,404);
+});
+
+test("recordings alone leave narrator binding open until live speech is enabled",async t=>{
+  const dir=castProject(t);
+  narration(dir,[intro]);
+  writeFileSync(join(dir,"narration",intro.file),"ID3:words");
+  const story=readThinkingFolder(dir);
+  const state={opening:opening.reply,history:[],scene};
+  const saved=savedPerformance(null,{story,starting:true,performance:{reply:[{file:intro.file}]}},state,false);
+  const casting=createCasting({bindings:{dock:{Guide:"customGuide"}}});
+  assert.equal(saved.performance.narratorId,undefined);
+  assert.equal(await performer(story,saved.performance,{},casting),"customGuide");
+  const next=savedPerformance(saved,{story,state,casting},{...state,history:[{reply:"Again."}]},true);
+  assert.equal(next.performance.narratorId,"customGuide");
+  assert.equal(savedPerformance(next,{story,state},state,false).performance.narratorId,"customGuide");
+});
+
+test("reply recordings share a bounded GM briefing independent of the narration folder size",t=>{
+  const dir=project(t);
+  const list=Array.from({length:6},(_,i)=>({
+    file:i+".mp3",text:"w".repeat(2000),kind:"narration",description:"A passage."
+  }));
+  narration(dir,list);
+  for (const {file} of list) writeFileSync(join(dir,"narration",file),"ID3:words");
+  assert.throws(()=>prepare(dir),/briefing exceeds 12,000 bytes/);
+});
+
+test("the narration list rejects obsolete layouts, cross-kind targets and invalid metadata",t=>{
+  const dir=castProject(t);
+  mkdirSync(join(dir,"narration"));
+  writeFileSync(join(dir,"narration",intro.file),"ID3:words");
+  assert.throws(()=>prepare(dir),/narration.json/);
+  for (const value of [[],[intro,intro],...[{voice:"missing"},{kind:"location"},{cue:"inject"},{text:" "},
+    {file:"../bell.mp3"},{description:"x".repeat(321)},{image:"rope.webp"},{text:"a\nb"},{id:secret},
+    {kind:"handout",image:"rope.webp",text:"A coil."}].map(change=>[{...intro,...change}])]) {
+    narration(dir,value);
+    assert.throws(()=>prepare(dir));
+  }
+  narration(dir,[intro]);
+  const hash=readThinkingFolder(dir).hash;
+  writeFileSync(join(dir,"narration",intro.file),"ID3:changed");
+  assert.notEqual(readThinkingFolder(dir).hash,hash);
 });
 
 test("author searches, auditions and selects one private voice, then syncs the full paged workspace",async t=>{
@@ -419,11 +563,12 @@ test("cast validation rejects undeclared IDs, hidden or ambiguous scripts and ma
     assert.throws(()=>readThinkingFolder(dir));
   }
   writeFileSync(file,JSON.stringify(cast));
+  narration(dir,captions);
   const speech={has:()=>true,speak:async ()=>new Response("not an MP3")};
-  await assert.rejects(prepareVoice(dir,{image:"rope.webp",export:true},speech),/MP3/);
+  await assert.rejects(prepareVoice(dir,{file:"rope.mp3",export:true},speech),/MP3/);
 });
 
-test("private exact reply preparation prevents a second charge and late stream failures reach the playtest",async t=>{
+test("cached live speech, late stream failures and budget refusals reach the playtest",async t=>{
   const dir=castProject(t);
   const story=readThinkingFolder(dir);
   let paid=0;
@@ -431,15 +576,14 @@ test("private exact reply preparation prevents a second charge and late stream f
     paid++;
     return fakeMp3(JSON.parse(request.body).text);
   }});
-  await prepareVoice(dir,{line:"1",generate:true},speech);
   const rows=[];
   const provider={speech,onListen:r=>rows.push(r)};
   const row={revision:"a",game:{hash:story.hash,id:story.id,state:{opening:opening.reply,history:[],scene}}};
   const play=()=>speechResponse(provider,[story],"owner",row,sound("a",{reply:0}));
-  assert.equal(await (await play()).text(),"ID3:[serious] "+opening.reply);
+  for (let i=0;i<2;i++) assert.equal(await (await play()).text(),"ID3:"+opening.reply);
   assert.equal(paid,1);
-  assert.equal(rows[0].voices.source,"cached");
-  assert.equal(rows[0].voices.parts[0].speaker,"Dragon");
+  assert.equal(rows[1].voices.source,"cached");
+  assert.equal(rows[1].voices.parts[0].speaker,"narrator");
   let stream;
   provider.speech={has:()=>false,speak:()=>new Response(new ReadableStream({
     start(controller){ stream=controller;controller.enqueue(Buffer.from("ID3")); },

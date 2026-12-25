@@ -1,5 +1,7 @@
 # 059 · Separate a cast from its recordings and host
 
+[061](061-thinking-narration.md) supersedes the format and selection of pre-recorded readings.
+
 [Decision 060](060-thinking-media.md) supersedes the cast file location. The cast now lives in `voices/voices.json`.
 
 A narrator can sound different across two replies because a GM changed voices, because the delivery changed or because synthesis varied. A recording made in the author's account can play on another host even when that host cannot reuse the same custom voice. This extends [058](058-spoken-thinking.md) and [056](056-package-interfaces.md).

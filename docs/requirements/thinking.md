@@ -83,7 +83,7 @@ Prove it in [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-cat
 
 ## Shared media conventions
 
-Give the GM three optional collections called `images`, `voices` and `effects`. Each is a list of objects. Give each selectable entry a private one-line `description` of up to 320 characters. Use `file` and `kind` for prepared images and sound effects. Use `name` for a voice that can perform many readings. Keep public alternatives, voice bindings and generation prompts distinct from selection descriptions.
+Give the GM four optional collections called `images`, `voices`, `narration` and `effects`. Each is a list of objects. Give each selectable entry a private one-line `description` of up to 320 characters. Use `file` and `kind` for prepared images, narration and sound effects. Use `name` for a voice that can perform many readings. Keep public alternatives, voice bindings and generation prompts distinct from selection descriptions.
 
 The author decides what to supply. The module can give creative direction without listing triggers. Let the GM choose what the player sees and hears in the ordinary turn, using the same names in private playtest observations. The story determines what is true and what may be revealed. Preserve important evidence in text. Inspecting or playing approved media never advances time.
 
@@ -95,9 +95,11 @@ Let authors delegate casting, choose from short audition samples or give their o
 
 Play or stop a reply, a handout or an object in its free close-up. Let the arrival reply speak for the location. Offer separate, initially off choices to read new replies and new object or handout images. Avoid repeating a reading the player just heard. Speech neither spends a turn nor changes the outcome. Keep text fully usable if sound fails.
 
+Keep reusable voices in `voices/voices.json`. Declare pre-recorded narration in `narration/narration.json`. Let the GM select a recording by filename for an exact passage anywhere in its reply and mix it with live narration in one playback. Let the narrator return after a character line by default. Play an object or handout recording only with its matching public caption. Without live speech offer complete recorded readings. Keep the scripts out of the voice list and reject the previous format. See [06N](../build-plans/06n-thinking-narration/PLAN.md).
+
 Prefer authorized pre-recorded narration, including without a speech account. Authors fund preparation. A host funds its own live narration and approves its own voice bindings. A standalone app can play recordings alone, use a publisher service or accept the player's private key. Never distribute credentials, private auditions, provider bindings or saves. See [06J](../build-plans/06j-thinking-cast/PLAN.md).
 
-In private playtest mode, record the narrator, character switches and acting cues beside the picture choices in the same history. Link listening events to the accepted turn. Distinguish pre-recorded, freshly generated and cached audio, failures and budget refusals. Never log the spoken script, raw account identifiers or credentials in these observations. Listening must leave the playtest branch unchanged. See [reading the report](../../authoring/PLAYTEST.md#read-the-playtest-history).
+In private playtest mode, record the narrator, character switches and acting cues beside the picture choices in the same history. Link listening events to the accepted turn. Distinguish pre-recorded, mixed, freshly generated and cached audio, failures and budget refusals. Never log the spoken script, raw account identifiers or credentials in these observations. Listening must leave the playtest branch unchanged. See [reading the report](../../authoring/PLAYTEST.md#read-the-playtest-history).
 
 ## Sound effects and account ownership
 

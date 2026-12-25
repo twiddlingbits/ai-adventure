@@ -20,6 +20,28 @@ function preview(t, fetch, settings = {}) {
   return { ...speech, directory };
 }
 
+test("recorded inserts keep their original bytes, cost no calls and distinguish mixed cache entries",async t=>{
+  const calls=[];
+  const {speak,has}=preview(t,async (_,options)=>{
+    calls.push(JSON.parse(options.body).text);
+    return audio(bytes(calls.length));
+  },{callLimit:2,characterLimit:2,maxBytes:5});
+  const segment={text:"A",voice:"Alice"};
+  const clip=bytes(3,4,5);
+  const parts=[segment,{audio:clip},segment];
+  await assert.rejects(speak("mix",[segment,{audio:new Uint8Array(5)}]),unavailable);
+  assert.deepEqual(calls,[]);
+  const pending=speak("mix",parts);
+  clip.fill(9);
+  assert.deepEqual(await (await pending).bytes(),bytes(1,3,4,5,2));
+  assert.deepEqual(calls,["A","A"]);
+  assert.equal(has("mix",parts),false);
+  await assert.rejects(speak("mix",parts),limited);
+  assert.equal(has("mix",[segment,{audio:bytes(3,4,5)},segment]),true);
+  await assert.rejects(speak("mix",[{audio:bytes(1),...segment}]),unavailable);
+  await assert.rejects(speak("mix",[segment,{audio:new Uint8Array(6)}]),unavailable);
+});
+
 test("stream the first bytes, combine voices in order and publish only complete clips", async t => {
   let source;
   const calls = [];

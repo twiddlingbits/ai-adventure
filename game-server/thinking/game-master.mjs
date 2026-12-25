@@ -5,7 +5,7 @@ import { TurnError } from "../shared/failure.ts";
 import { validEnvelope, validScene } from "../../engine/thinking/session.mjs";
 import { applyBatch } from "../../engine/thinking/notebook-edits.mjs";
 import { playtestInstructions, readPlaytest } from "./playtest.mjs";
-import { voiceInstructions } from "./voice.mjs";
+import { voiceInstructions, narrationInstructions } from "./voice.mjs";
 import { effectInstructions } from "./effects.mjs";
 
 const instructions = readFileSync(new URL("./game-master.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trim();
@@ -38,13 +38,14 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
   if (typeof module !== "string" || !module.trim() || module.length > 12000) throw Error("Invalid module size");
   // Only the instructions and complete story are shared across plays.
   const effects = performance?.effects;
+  const narration = performance?.narration;
   const live = performance && performance.live!==false;
   const voices = live ? performance.voices : undefined;
   const prefix = [
     {role: "developer", content: (images ? illustratedInstructions : instructions) + (playtest ? playtestInstructions : "") +
-      (live ? voiceInstructions : "") + (effects ? effectInstructions : "")},
+      (live ? voiceInstructions : "") + (narration ? narrationInstructions(live) : "") + (effects ? effectInstructions : "")},
     {role: "user", content: [
-      {type: "input_text", text: JSON.stringify({module,images,voices,effects}), prompt_cache_breakpoint: {mode: "explicit"}},
+      {type: "input_text", text: JSON.stringify({module,images,voices,narration,effects}), prompt_cache_breakpoint: {mode: "explicit"}},
     ]},
   ];
   const cacheKey = "thinking-" + createHash("sha256").update(JSON.stringify(prefix)).digest("hex").slice(0, 32);
@@ -76,7 +77,7 @@ export function gameMaster(module, model, send, {images, playerName, effort = "l
       const directions = proposal?.performance;
       const selection = proposal?.effects;
       if (effects && proposal && typeof proposal === "object") delete proposal.effects;
-      if (live && proposal && typeof proposal === "object") delete proposal.performance;
+      if ((live || narration) && proposal && typeof proposal === "object") delete proposal.performance;
       if (playtest && proposal && typeof proposal === "object") delete proposal.playtest;
       // A bad or missing scene can be corrected just like a rejected notebook edit.
       const optional = images ? {handout:null,newlySolved:[]} : {};

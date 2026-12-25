@@ -8,7 +8,7 @@ description: Illustrate a playable scene, add a reverse view and keep pictures, 
 
 Draw the moment **before** the player acts. Then draw the moment that proves the action mattered. A gate swings open, a dragon opens one eye or the light goes out. Good illustrations let players notice the consequences of their own choices.
 
-Images follow the [same conventions as voices and sound effects](README.md#images-voices-and-sound-effects). The private `description` helps the GM choose an image. The public `alt` gives the player equivalent information and can be read aloud for an object or handout. Choose images from the facts in the story. An illustration alone cannot put an object within reach.
+Images follow the [same conventions as voices, narration and sound effects](README.md#images-voices-narration-and-sound-effects). The private `description` helps the GM choose an image. The public `alt` gives the player equivalent information and can be read aloud for an object or handout. Choose images from the facts in the story. An illustration alone cannot put an object within reach.
 
 ## Illustrate your first location
 

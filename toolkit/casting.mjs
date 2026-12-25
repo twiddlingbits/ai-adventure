@@ -90,7 +90,7 @@ export function localCasting(dir,allowDesign=false) {
 // Searches are read-only. Adding, designing and saving are separate explicit
 // operations so that listening to three candidates never consumes three slots.
 export async function voiceCommand(dir,options,provider) {
-  const story = readThinkingFolder(dir);
+  const story = readThinkingFolder(dir,true,{preparingNarration:true});
   const root = folder(dir);
   const actions = {
     search:["shared","page"],sync:[],bind:["name","owner","add"],

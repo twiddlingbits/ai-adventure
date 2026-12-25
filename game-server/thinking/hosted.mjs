@@ -177,7 +177,7 @@ export function thinkingHandler({stories, classicCovers, store, newGuest = async
       if (request.method !== "POST") return json({error:"invalid"}, 405, {Allow:"GET, POST"});
       if (!token) return json({error:"expired"}, 409);
       const p = await payload(request);
-      if (!url.search && p?.action==="speak" && (provider.speech || stories.some(s=>s.recordings?.size || s.effects))) {
+      if (!url.search && p?.action==="speak" && (provider.speech || stories.some(s=>s.narration || s.effects))) {
         const owner = key(token);
         const row = await store.update(owner,value=>unchanged(value,value));
         return speechResponse(provider,stories,owner,row,p);

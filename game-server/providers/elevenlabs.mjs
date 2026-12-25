@@ -15,20 +15,34 @@ const limited = () => Object.assign(Error("Speech limit reached."), { status: 42
 
 // Copy only approved inputs before charging. A caller changing an array during
 // playback cannot alter later requests, their reserved cost or the cache key.
-function recording(scope, segments) {
+function recording(scope, segments, maxBytes) {
   if (typeof scope !== "string" || !scope || !Array.isArray(segments) ||
       segments.length < 1 || segments.length > 8) throw unavailable();
   const parts = [];
-  let characters = 0;
+  let characters = 0, calls = 0, localBytes = 0;
+  const keys = [];
   for (const part of segments) {
-    const { voice, text } = part ?? {};
+    const { voice, text, audio } = part ?? {};
+    if (audio!==undefined) {
+      if (!(audio instanceof Uint8Array) || !audio.length || (localBytes+=audio.length)>maxBytes ||
+          text!==undefined || voice!==undefined) throw unavailable();
+      const copy = new Uint8Array(audio);
+      keys.push({audio:createHash("sha256").update(copy).digest("hex")});
+      parts.push({audio:copy});
+      continue;
+    }
     if (typeof voice !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(voice) ||
         typeof text !== "string" || !text.trim() || !text.isWellFormed()) throw unavailable();
+    calls++;
     characters += text.length;
+    keys.push({voice,text});
     parts.push({ voice, text });
   }
-  const hash = createHash("sha256").update(JSON.stringify([1, model, format, scope, parts])).digest("hex");
-  return { hash, parts, characters };
+  // A nonempty response is required for every live part. Reject a mix
+  // already too large before it can spend credits.
+  if (localBytes && localBytes+calls>maxBytes) throw unavailable();
+  const hash = createHash("sha256").update(JSON.stringify([1, model, format, scope, keys])).digest("hex");
+  return { hash, parts, characters, calls };
 }
 
 // All listeners get the start of the recording, including those joining an
@@ -91,15 +105,21 @@ export function createSpeech({ apiKey, directory, fetch = globalThis.fetch, char
   }
 
   function has(scope, segments) {
-    try { return !!cached(recording(scope, segments).hash); }
+    try { return !!cached(recording(scope, segments, maxBytes).hash); }
     catch { return false; }
   }
 
   async function generate(job, parts) {
     const { signal } = job.stop;
     let bytes = 0;
-    for (const { voice, text } of parts) {
+    for (const { voice, text, audio } of parts) {
       signal.throwIfAborted();
+      if (audio) {
+        bytes += audio.length;
+        if (bytes > maxBytes) throw unavailable();
+        job.write(audio);
+        continue;
+      }
       const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/stream?output_format=${format}`, {
         method: "POST", signal, redirect: "error",
         headers: { "xi-api-key": apiKey, "Content-Type": "application/json", "Accept": "audio/mpeg" },
@@ -148,7 +168,7 @@ export function createSpeech({ apiKey, directory, fetch = globalThis.fetch, char
   }
 
   async function speak(scope, segments, observe = () => {}) {
-    const { hash, parts, characters } = recording(scope, segments);
+    const { hash, parts, characters, calls } = recording(scope, segments, maxBytes);
     const previous = active.get(hash);
     if (previous) { observe("in-flight"); return previous.listen(); }
     try {
@@ -161,11 +181,11 @@ export function createSpeech({ apiKey, directory, fetch = globalThis.fetch, char
     } catch { throw unavailable(); }
     observe("live");
     if (!apiKey) throw unavailable();
-    if (active.size >= 4 || characters > characterLimit || parts.length > callLimit) throw limited();
+    if (active.size >= 4 || characters > characterLimit || calls > callLimit) throw limited();
     // Reserve the full clip before any asynchronous work. A timeout, abort or
     // transport failure cannot tell us how much the upstream service billed.
     characterLimit -= characters;
-    callLimit -= parts.length;
+    callLimit -= calls;
     const job = broadcast();
     active.set(hash, job);
     const response = job.listen();

@@ -3,7 +3,6 @@ import { lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { createSpeech } from "../game-server/providers/elevenlabs.mjs";
 import { readThinkingFolder } from "../game-server/thinking/folder.mjs";
 import { checkClip } from "../game-server/thinking/media.mjs";
-import { readingList } from "../game-server/thinking/cast.mjs";
 import { preparedReading } from "../game-server/thinking/voice.mjs";
 import { key, localCasting, voiceHome } from "./casting.mjs";
 
@@ -19,15 +18,12 @@ export function openSpeech(dir,design=false) {
   return localSpeech(dir,apiKey,design);
 }
 
-export async function prepareVoice(dir,{image,generate,export:publish,line},speech) {
-  const story = readThinkingFolder(dir);
-  const rows = readingList(story);
-  if (line!==undefined && (!/^[1-9][0-9]*$/.test(line) || image!==undefined)) throw Error("Choose one --line number or --image.");
-  const selected = image!==undefined ? rows.filter(row=>row.image===image) :
-    line!==undefined ? rows.filter(r=>!r.image).slice(Number(line)-1,Number(line)) : rows;
-  if (!selected.length) throw Error("Select an object, handout or numbered reply reading from voices/voices.json.");
+export async function prepareVoice(dir,{file,generate,export:publish},speech) {
+  const story = readThinkingFolder(dir,true,{preparingNarration:true});
+  const selected = story.narration?.list.filter(row=>file===undefined || row.file===file);
+  if (!selected?.length) throw Error("Select an MP3 by --file from narration/narration.json.");
   const provider = speech ?? (generate ? openSpeech(dir) : localSpeech(dir));
-  const batch = selected.filter(row=>!story.recordings?.has(row.image ? "image:"+row.image : "reply:"+row.text))
+  const batch = selected.filter(row=>!story.narration.clips.has(row.file))
     .map(row=>({row,args:preparedReading(story,row,provider.casting)}));
   const pending = batch.filter(({args})=>!provider.has(...args));
   const characters = pending.reduce((n,{args})=>n+args[1][0].text.length,0);
@@ -37,9 +33,9 @@ export async function prepareVoice(dir,{image,generate,export:publish,line},spee
     return console.log("Add --generate to send these public words and cues to ElevenLabs for paid speech.");
   }
   if (characters>10000 || pending.length>100)
-    throw Error("This batch exceeds the preview limit. Select an individual --image or --line.");
+    throw Error("This batch exceeds the preview limit. Select an individual --file.");
   const folder = join(dir,"narration");
-  let total = [...story.recordings?.values() ?? []].reduce((n,r)=>n+r.bytes.length,0);
+  let total = [...story.narration.clips.values()].reduce((n,r)=>n+r.bytes.length,0);
   for (const {row,args} of publish ? batch : pending) {
     const result = await provider.speak(...args);
     const bytes = Buffer.from(await result.arrayBuffer());
