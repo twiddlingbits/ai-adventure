@@ -26,8 +26,7 @@ function project(t) {
   t.after(()=>rmSync(base,{recursive:true,force:true}));
   const dir=join(base,"source"),folder=join(dir,"effects");
   mkdirSync(folder,{recursive:true});
-  writeFileSync(join(dir,"listing.json"),JSON.stringify({id:"square",title:"Square",description:"Explore."}));
-  writeFileSync(join(dir,"module.md"),"Keep answers private.");
+  writeFileSync(join(dir,"module.md"),'---\nid: square\ntitle: "Square"\n---\nKeep answers private.');
   writeFileSync(join(dir,"index.html"),"Test __DISCLOSURE__");
   writeFileSync(join(dir,"assets.json"),"[]");
   writeFileSync(join(folder,"effects.json"),JSON.stringify(manifest));

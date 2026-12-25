@@ -56,8 +56,7 @@ const output = item => Response.json({ status: "completed", output: [item] });
 const reply = text => output({ type: "message", role: "assistant", content: [{ type: "output_text", text }] });
 
 test("Thinking callback receives only the observation and disk history is opt-in", async t => {
-  const folder = project({"listing.json":JSON.stringify({id:"snow",title:"Snow",description:"Find shelter."}),
-    "module.md":"Start in a snowy field."});
+  const folder = project({"module.md":'---\nid: snow\ntitle: "Snow"\n---\nStart in a snowy field.'});
   for (const playtest of [false,true]) {
     const events = [];
     const send = async () => reply(JSON.stringify({
@@ -86,8 +85,7 @@ test("Thinking callback receives only the observation and disk history is opt-in
 test("private state distinguishes two endings across Undo without copying player words or judging missing art", async t => {
   const canary = "echo-" + randomUUID().slice(0,8);
   const folder = project({
-    "module.md":"Signal the boat. The buoy is scenery. " + secret,
-    "listing.json":JSON.stringify({id:"boat",title:"On the pier",description:"A short trip."}),
+    "module.md":'---\nid: boat\ntitle: "On the pier"\n---\nSignal the boat. The buoy is scenery. ' + secret,
     "images/images.json":JSON.stringify({theme:"journal",images:[
       {kind:"object",file:"bell.webp",caption:"A bell",description:secret},
     ]}),
@@ -169,8 +167,6 @@ test("Classic preview runs the draft privately, with one paid adapter call per r
       assert.doesNotMatch(code, /Take a Lantern|take-a-lantern|adventure\.webp|catalog\.json|gmSolution|private-draft/);
     }
   }
-  const { classicCovers } = await visit("/api/thinking");
-  assert.deepEqual(await visit("/covers/" + classicCovers[adventure.id]), cover);
   for (const path of ["/.env", "/.ai-adventure/request.json", "/tests/commands.json", "/adventure.json",
     "/assets.json", "/assets/%2e%2e/.env", "/%2e%2e%2f.env", "/player/index.html", "/catalog.json"])
     await visit(path, undefined, 404);
@@ -178,6 +174,7 @@ test("Classic preview runs the draft privately, with one paid adapter call per r
   const sendGame = data => visit("/api/classic", data);
   const { stories } = await sendGame({ action: "catalog" });
   assert.deepEqual(stories.map(s => s.id), ["private-draft"]);
+  assert.deepEqual(await visit("/covers/" + stories[0].cover), cover);
   const { runId, revision } = await sendGame({ action: "start", storyId: adventure.id });
   assert.equal(calls.length, 0);
   const move = { runId, revision, action: "submit", requestId: randomUUID(), text: "pick it up" };
@@ -197,7 +194,7 @@ test("Thinking preview protects the module, notebook and discoveries across sess
   const module = "Start at a foggy pier. A horn sounds. " + secret;
   const art = { theme: "journal",
     images: [{ kind: "handout", file: "map.webp", caption: "A chart", description: secret }] };
-  const folder = project({ "module.md": module, "listing.json": JSON.stringify({ id: "boat", title: "Cast Off", description: "A short trip." }),
+  const folder = project({ "module.md": '---\nid: boat\ntitle: "Cast Off"\n---\n' + module,
     "images/images.json": JSON.stringify(art), "images/map.webp": cover });
   const requests = [];
   const send = async raw => {
@@ -217,6 +214,7 @@ test("Thinking preview protects the module, notebook and discoveries across sess
   await visit("/module.md", undefined, 404);
   await visit("/images/map.webp", undefined, 404);
   const menu = await visit(api);
+  assert.equal(menu.stories.find(story => story.id === "boat").title, "Cast Off");
   const start = { id: randomUUID(), action: "start", revision: menu.revision, story: "boat" };
   const first = await visit(api, start);
   assert.equal(first.game.opening, "A horn sounds.");
@@ -269,10 +267,10 @@ test("only a loopback coding assistant can keep a Classic turn open past the pai
 
 test("desktop play uses the private protocol, keeps saves separate and survives restart", async () => {
   const db = join(directory, "desktop saves");
-  const template = name => readFileSync(new URL("../../toolkit/templates/thinking/" + name, import.meta.url));
+  const template = readFileSync(new URL("../../toolkit/templates/thinking/module.md", import.meta.url));
   const games = {
     classic: project({ "adventure.json": JSON.stringify(starter), "cover.webp": cover }),
-    thinking: project({ "module.md": template("module.md"), "listing.json": template("listing.json") }),
+    thinking: project({ "module.md": template }),
   };
   const origin = "adventure://game";
   const handles = store => Object.entries(games).map(([mode, folder]) => {

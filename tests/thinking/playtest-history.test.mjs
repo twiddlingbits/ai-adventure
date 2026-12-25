@@ -66,9 +66,9 @@ test("captures the story checkout at load and distinguishes two drafts at the sa
   const draft = join(root,"story");
   mkdirSync(draft);
   const module = join(draft,"module.md");
-  writeFileSync(module,"Snow on the track.");
+  const frontMatter = '---\nid: snow\ntitle: "Snow"\n---\n';
+  writeFileSync(module,frontMatter + "Snow on the track.");
   writeFileSync(join(draft,".gitignore"),"node_modules/\n");
-  writeFileSync(join(draft,"listing.json"),JSON.stringify({id:"snow",title:"Snow",description:"Ride the tram."}));
   git("add","story");
   git("-c","user.email=test@example.invalid","-c","user.name=Test","-c","commit.gpgsign=false","commit","-qm","story");
   const commit = git("rev-parse","HEAD");
@@ -88,7 +88,7 @@ test("captures the story checkout at load and distinguishes two drafts at the sa
     const history = playtestHistory(draft);
     try {
       const storyHash = readThinkingFolder(draft).hash;
-      if (!dirty) writeFileSync(module,"Rain on the track.");
+      if (!dirty) writeFileSync(module,frontMatter + "Rain on the track.");
       history.record(event("start",0),{...context,storyHash});
       const runs = records(history.directory).map(f=>f[0].run);
       assert.equal(new Set(runs.map(r=>r.storyHash)).size,dirty ? 2 : 1);

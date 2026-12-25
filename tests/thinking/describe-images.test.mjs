@@ -6,14 +6,15 @@ import test from "node:test";
 import { readThinkingFolder } from "../../game-server/thinking/folder.mjs";
 import { describeImages } from "../../toolkit/describe-images.mjs";
 
+const frontMatter = '---\nid: island\ntitle: "Island"\n---\n';
+
 function draft(t) {
   const root = mkdtempSync(join(tmpdir(),"review-test-"));
   t.after(() => rmSync(root,{recursive:true,force:true}));
   const dir = join(root,"images");
   mkdirSync(dir);
   const module = join(root,"module.md");
-  writeFileSync(module,"Private adventure solution.");
-  writeFileSync(join(root,"listing.json"),JSON.stringify({id:"island",title:"Island",description:"A journey."}));
+  writeFileSync(module,frontMatter + "Private adventure solution.");
   const file = join(dir,"images.json");
   const images = [
     {file:"quay.webp",kind:"location",description:"On shore.",caption:"Timbers.",exitMarkers:[{marker:"boat",x:5,y:25}]},
@@ -110,7 +111,7 @@ test("invalid partial edits and oversized input leave the original untouched", a
 test("a review expires when the module, manifest or any WebP changes",async t => {
   for (const change of ["module","manifest","art"]) {
     const {module,dir,file,art,apply} = draft(t);
-    if (change === "module") writeFileSync(module,"Changed opening.");
+    if (change === "module") writeFileSync(module,frontMatter + "Changed opening.");
     if (change === "manifest") writeFileSync(file,readFileSync(file,"utf8").replace("Timbers.","Planks."));
     if (change === "art") {
       art[art.length-1] ^= 1;

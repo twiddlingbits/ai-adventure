@@ -31,8 +31,7 @@ const jsonReply = value => Response.json({status:"completed",output:[
 function project(t) {
   const root = mkdtempSync(join(tmpdir(),"voice-"));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
-  writeFileSync(join(root,"listing.json"), JSON.stringify({id:"dock",title:"Dock",description:"Cross."}));
-  writeFileSync(join(root,"module.md"), secret);
+  writeFileSync(join(root,"module.md"), '---\nid: dock\ntitle: "Dock"\n---\n' + secret);
   // A minimal local shell, not a second connection to an active preview.
   writeFileSync(join(root,"assets.json"),"[]");
   writeFileSync(join(root,"index.html"),"Test __DISCLOSURE__");
