@@ -71,7 +71,7 @@ function validIllustratedExits(list, markers) {
  * @typedef {SceneText & ({inventory: string[], exits: string[]}|{image: string|null, inventory: SceneObject[], visibleObjects: SceneObject[], exits: {label: string, marker: string|null}[]})} Scene
  * @typedef {"playing"|"won"|"lost"} Outcome
  * @typedef {{memory: string, outcome: Outcome, scene: Scene}} Snapshot
- * @typedef {{text: string, reply: string, handout?: string|null, newlySolved?: string[]}} Turn
+ * @typedef {{text: string, reply: string, handout?: string|null, examined?: SceneObject, newlySolved?: string[]}} Turn
  * @typedef {Snapshot & {opening: string, history: Turn[], ids: string[], checkpoints: (Snapshot & {length: number})[]}} Session
  */
 
@@ -127,6 +127,11 @@ function sameScene(left, right) {
 export function validEnvelope(value, field, images = undefined) {
   const keys = ['reply', field, 'outcome', 'scene'];
   if (images !== undefined) keys.push('handout');
+  if (images !== undefined && Object.hasOwn(value ?? {}, 'examined')) {
+    const file = dataValue(value, 'examined');
+    if (file !== null && typeof file !== 'string') return false;
+    keys.push('examined');
+  }
   if (images !== undefined && Object.hasOwn(value ?? {}, 'newlySolved')) {
     const entries = dataValue(value, 'newlySolved');
     if (!validSceneList(entries, item => sceneText(item, 80)) || entries.length > 4) return false;
@@ -136,6 +141,16 @@ export function validEnvelope(value, field, images = undefined) {
     bounded(value.reply, limits.reply) &&
     outcomes.includes(value.outcome) && (value.scene === null || validScene(value.scene, images)) &&
     (images === undefined || (Array.isArray(images) && validImage(value.handout, images, 'handout')));
+}
+
+// The GM can point back to a public object, never grant access to other art.
+// Retain its name at the time of the examination, even if it later changes.
+function examinedItem(file, before, after) {
+  if (!file) return;
+  for (const scene of [after, before]) {
+    const matches = [...scene.visibleObjects, ...scene.inventory].filter(item => item.image === file);
+    if (matches.length) return {name: matches.length === 1 ? matches[0].name : 'Detail', image: file};
+  }
 }
 
 // Opening a game is a separate GM request. It never creates a player
@@ -208,7 +223,9 @@ export async function submit(session, request, respond, images = undefined) {
       memory: session.memory, outcome: session.outcome, scene: structuredClone(previousScene), length: session.history.length,
     });
   }
-  next.history.push({ text, reply, ...(images !== undefined && { handout }), ...(newlySolved.length && { newlySolved }) });
+  const examined = images !== undefined && !handout && examinedItem(response.examined, previousScene, next.scene);
+  next.history.push({ text, reply, ...(images !== undefined && { handout }),
+    ...(examined && { examined }), ...(newlySolved.length && { newlySolved }) });
   next.ids.push(id);
   return next;
 }

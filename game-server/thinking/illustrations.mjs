@@ -161,11 +161,11 @@ export function reverseView(story,scene) {
     ? {image:file,exitMarkers:markers,objectTargets:pictureObjectTargets(story,scene,file)} : null;
 }
 
-// Only current scene pictures and handouts in surviving history are accessible.
+// Only current pictures and illustrations in surviving replies are accessible.
 // There is no separate discovery ledger to put back in sync on retry or undo.
 export function pictureText(story,state,reverse=reverseView(story,state.scene)) {
   const {image,visibleObjects,inventory} = state.scene;
   const files = new Set([image,reverse?.image,...visibleObjects.map(o=>o.image),...inventory.map(o=>o.image),
-    ...state.history.map(turn=>turn.handout)]);
+    ...state.history.map(turn=>turn.handout ?? turn.examined?.image)]);
   return Object.fromEntries([...files].filter(Boolean).map(file=>[file,story.art.assets.get(file).alt]));
 }

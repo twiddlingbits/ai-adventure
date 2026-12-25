@@ -252,6 +252,58 @@ const mock = (respond, opening = story=>sample[story.id])=>({
     };
   },
 });
+test("the GM can illustrate an examination but cannot use it to unlock a hidden handout", async t=>{
+  const queued = [
+    {examined:"key.webp"},
+    {examined:page},
+    {examined:"key.webp",handout:page},
+  ];
+  const provider = mock(story=>gameMaster(story.module,"fake",async raw=>{
+    const {input} = JSON.parse(raw);
+    assert.match(input[0].content, /"examined"/);
+    const draft = {...packet,handout:null,...queued.shift()};
+    return Response.json({status:"completed",output:[{type:"message",role:"assistant",
+      content:[{type:"output_text",text:JSON.stringify(draft)}]}]});
+  },{images:story.art.images}));
+  const games=localGames(folder(t,()=>games.close()),[bees],provider);
+  const {token,data}=games.open();
+  const start=await games.act(token,request(data,"start",{story:"bees"}));
+  const action=request(start,"move",{text:"Look closely at the key."});
+  const inspected=await games.act(token,action);
+  assert.equal(inspected.game.history[0].examined.image,"key.webp");
+  assert.deepEqual(await games.act(token,action),inspected);
+  const blocked=await games.act(token,request(inspected,"move",{text:"What else can I see?"}));
+  assert.equal(blocked.game.history.at(-1).examined,undefined);
+  assert.equal(games.picture(token,"bees",page),undefined);
+  const read=await games.act(token,request(blocked,"move",{text:"Examine the almanac."}));
+  assert.equal(read.game.history.at(-1).handout,page);
+  assert.equal(read.game.history.at(-1).examined,undefined);
+  assert.equal(queued.length,0);
+});
+
+test("an object's image survives departure with its examination and is withdrawn on Undo", async t=>{
+  const scene={...sample.bees, visibleObjects:[], inventory:[]};
+  const key=sample.bees.visibleObjects.find(o=>o.image==="key.webp");
+  const responses=[{...response,scene:{...scene,visibleObjects:[key]},examined:key.image},
+    {...response,scene}];
+  const provider=mock(()=>async()=>responses.shift(),()=>scene);
+  const games=localGames(folder(t,()=>games.close()),[bees],provider);
+  const {token,data}=games.open(), other=games.open();
+  const start=await games.act(token,request(data,"start",{story:"bees"}));
+  assert.equal(games.picture(token,"bees",key.image),undefined);
+  const found=await games.act(token,request(start,"move",{text:"Find and examine the key."}));
+  const gone=await games.act(token,request(found,"move",{text:"Give it back."}));
+  assert.deepEqual(gone.game.scene.visibleObjects,[]);
+  assert.deepEqual(gone.game.history[0].examined,key);
+  assert.ok(gone.game.imageText[key.image]);
+  assert.ok(games.picture(token,"bees",key.image));
+  assert.equal(games.picture(other.token,"bees",key.image),undefined);
+  const again=await games.act(token,request(gone,"undo"));
+  const back=await games.act(token,request(again,"undo"));
+  assert.equal(back.game.imageText[key.image],undefined);
+  assert.equal(games.picture(token,"bees",key.image),undefined);
+});
+
 test("Hollow keeps the page private until discovered and removes the discovery on undo",async t=>{
   const cave = stories.find(s=>s.id==="hollow");
   const clue = "backlit-page.webp";

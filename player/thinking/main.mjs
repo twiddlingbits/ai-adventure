@@ -1,6 +1,6 @@
 import { el, storyCard, journeyAction, classicReplayToken } from "../shared/story-card.js";
 import { voiceControls } from "./voice.mjs";
-import { mobilePlayer, routeButtons } from "./mobile.mjs";
+import { mobilePlayer, routeButtons, useCaptionPosition } from "./mobile.mjs";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
 const preview = import.meta.env?.MODE === 'toolkit';
@@ -292,7 +292,8 @@ function openImage(file, title, source = null) {
   $('#image-title').textContent = title;
   const target = file ? {image:file} : {section:source.section, index:source.index ?? itemsIn(source.section).indexOf(source.item)};
   const subject = file ? 'description of ' + title : 'item name · ' + title;
-  voice?.viewer($('#image-description'), target, source ? subject : 'handout');
+  const handout = !source && state.game.history.some(turn => turn.handout === file);
+  voice?.viewer($('#image-description'), target, handout ? 'handout' : subject);
   $('#image-close').setAttribute('aria-label', file ? 'Close illustration' : 'Close details');
   $('#image-description').textContent = file ? state.game.imageText?.[file] || ''
     : textItem ? 'You’re carrying this item.' : 'No illustration is available for this object.';
@@ -462,25 +463,22 @@ document.addEventListener('dragover', event => {
 function clearTarget() {
   highlighted?.classList.remove('use-target','drop-active');
   highlighted = null;
-  transferPreview.remove();
   caption.hidden = true;
 }
 function endDrag() {
   draggedItem?.figure.classList.remove('drag-source');
+  transferPreview.remove();
   draggedItem = null;
   dragIcon.hidden = true;
   dragIcon.replaceChildren();
   document.body.classList.remove('dragging-item');
   clearTarget();
 }
-function previewTransfer(row, source) {
+function previewTransfer(row) {
   if (highlighted === row) return;
   clearTarget();
   highlighted = row;
   row.classList.add('drop-active');
-  // Only the preview changes. The actual move still uses the same wording as the item dialog.
-  transferPreview.textContent = (source.section === 'room' ? 'Try to pick up ' : 'Drop ') + source.item.name;
-  row.querySelector('h3').append(transferPreview);
 }
 function previewUse(event, node, text) {
   if (highlighted !== node) {
@@ -490,24 +488,14 @@ function previewUse(event, node, text) {
     caption.textContent = text;
     caption.hidden = false;
   }
-  // Anchor the command to the target, leaving its picture and reticle clear.
-  const box = node.getBoundingClientRect();
-  const width = caption.offsetWidth, height = caption.offsetHeight;
-  const gap = 12, margin = 8;
-  let x = box.left + (box.width - width)/2, y = box.top - height - gap;
-  if (y < margin) {
-    if (box.bottom + gap + height <= innerHeight - margin) y = box.bottom + gap;
-    else {
-      x = box.left >= innerWidth - box.right ? box.left - width - gap : box.right + gap;
-      y = event.clientY > innerHeight/2 ? event.clientY - height - 24 : event.clientY + 24;
-    }
-  }
-  caption.style.left = Math.max(margin, Math.min(x,innerWidth - width - margin)) + 'px';
-  caption.style.top = Math.max(margin, Math.min(y,innerHeight - height - margin)) + 'px';
+  const {x, y} = useCaptionPosition(node.getBoundingClientRect(), transferPreview.getBoundingClientRect(),
+    caption.getBoundingClientRect(), window, event.clientY);
+  caption.style.left = x + 'px';
+  caption.style.top = y + 'px';
 }
 
 // A tile or a painted object uses the same public name. Only the empty
-// space in a collection can request Pick up or Drop.
+// space and the transfer strip in the other collection request Pick up or Drop.
 function registerDrops(row, section, allowTransfer) {
   function handleDrop(event) {
     if (!currentItem(draggedItem)) return;
@@ -521,7 +509,7 @@ function registerDrops(row, section, allowTransfer) {
     if (event.type === 'dragover') {
       event.dataTransfer.dropEffect = item ? 'link' : 'move';
       if (item) previewUse(event, tile, useText(draggedItem,item));
-      else previewTransfer(row, draggedItem);
+      else previewTransfer(row);
     } else {
       const text = item ? useText(draggedItem,item) : transferText(draggedItem);
       endDrag();
@@ -555,6 +543,10 @@ function illustratedItems(target, entries, section) {
       event.dataTransfer.setData('text/plain', '');
       event.dataTransfer.setDragImage(dragAnchor, 0, 0);
       dragIcon.replaceChildren(img?.naturalWidth ? img.cloneNode() : '✳');
+      const pickingUp = section === 'room';
+      const destination = pickingUp ? $('#illustrated-inventory') : $('#illustrated-room');
+      transferPreview.textContent = pickingUp ? 'Pick up' : 'Drop here';
+      destination.previousElementSibling.append(transferPreview);
       document.body.classList.add('dragging-item');
     });
     figure.addEventListener('dragend', endDrag);
@@ -729,6 +721,10 @@ function renderStory() {
         if (marker.handout === turn.handout) picture.append(exitControl(marker.exit, marker));
       }
       row.lastElementChild.append(picture);
+    } else if (illustrated && turn.examined) {
+      const {image, name} = turn.examined;
+      // Historical pictures are read-only, even if the item is still nearby.
+      row.lastElementChild.append(imageNode(image, name, 'examined-picture'));
     }
     transcript.append(row);
   });

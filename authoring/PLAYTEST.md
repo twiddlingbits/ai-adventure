@@ -125,7 +125,9 @@ The GM is asked for one entertainment idea and one harder variation at the openi
 
 Look for the [same four names as in the authoring files](thinking/README.md#images-voices-narration-and-sound-effects). The private turn records show the choices for this moment. They never copy the full collections. A missing section can mean the adventure or the host did not offer that kind of media.
 
-For illustrated games, `images` lists the available scene, reverse view, nearby and carried pictures, and any handout on the current turn. The GM receives descriptions. The reviewer must inspect the actual art in the preview or open the corresponding files under `images/`. These references can’t tell you how a picture appeared on screen. Turning around and zooming don’t add report entries. Check those views during play.
+For illustrated games, `images` lists the scene, reverse view, nearby and carried pictures, and any handout or examined object shown with the reply. The GM receives descriptions. The reviewer must inspect the actual art in the preview or open the corresponding files under `images/`. These references can’t tell you how a picture appeared on screen. Turning around and zooming don’t add report entries. Check those views during play.
+
+Try the **Examine** button and a close look in your own words. Compare `images.examined` with the object’s state at the time. If a handout reveals finer detail, check that it appears only when earned and replaces the ordinary picture. Reopen the reply after leaving the room. Check that zooming spends no turn and offers no actions on the old object. Drag an item to **Pick up**, back to **Drop here**, then onto a second item. Only the last gesture should request **Use**.
 
 Keep the reports private. They can contain spoilers and model-generated text. The toolkit ignores them in Git and leaves them out of the player’s view, saves, subsequent requests and adventure builds. Never give them to a blind player or feed them back to the GM. Use a fresh session for an independent check. Keep repeatable scenarios in `tests/` and share only reviewed adventure materials.
 
@@ -146,7 +148,7 @@ Try one reply twice, a character returning after a move, then Undo. Listen in th
 
 With [prepared effects](thinking/EFFECTS.md), look for `effects` beside `images` and `voices` in the same private file. The game turn records the selected `ambience` and `event` even when the player has sound off. A `listen` line records a request for a clip, with its exact MP3 filename, status and timing under `effects`. Follow `parent` to the turn. An uninterrupted loop needs no new request. A served clip can still be blocked or muted by the browser.
 
-Turn **Sound effects** on. Listen during narration, switch locations, reload and try Undo. The earlier loop should return on Undo. A one-time sound should never repeat just because you restored a turn. Check that silencing effects leaves speech alone and that no clue depends on listening.
+Turn **Audio** on. Listen during narration, switch locations, reload and try Undo. The earlier loop should return on Undo. A one-time sound should never repeat just because you restored a turn. Switch Audio off during a reply and check that both the voice and the effects stop. Verify that a new item or handout stays silent until you select Play, and that listening costs no turn. Check that no clue depends on listening.
 
 ## Review the run independently
 

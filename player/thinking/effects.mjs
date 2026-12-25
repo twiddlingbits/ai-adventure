@@ -8,7 +8,7 @@ export function effectControls(panel, option) {
   const resume = el('button', 'voice-stop', 'Play sounds');
   resume.type = 'button';
   status.hidden = resume.hidden = true;
-  panel.append(option.label, status, resume);
+  panel.append(status, resume);
 
   const clips = {};
   let revision, effects, lastEvent, away = false, speaking = false;
@@ -111,7 +111,6 @@ export function effectControls(panel, option) {
   function view(state) {
     revision = state?.revision;
     effects = state?.game.effects;
-    option.show(!!effects, false);
     sync();
   }
   function autoplay(action, previous, current) {

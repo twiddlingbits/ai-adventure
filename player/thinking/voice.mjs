@@ -10,7 +10,7 @@ function objectImages(scene) {
 // The arrival is part of the GM's reply. Only items and handouts have
 // separate readings.
 function visibleImages(game) {
-  return new Set([...objectImages(game.scene), ...game.history.map(turn => turn.handout).filter(Boolean)]);
+  return new Set([...objectImages(game.scene), ...game.history.map(turn => turn.handout ?? turn.examined?.image).filter(Boolean)]);
 }
 
 export function speechOptions(game) {
@@ -30,26 +30,14 @@ export function speechOptions(game) {
   return {
     live, canPlay,
     replies: live || (enabled && recordings.replies.some(reply => canPlay({reply}))),
-    images: live ? !!game.theme : enabled && recordings.images.some(image => images.has(image)),
   };
 }
 
-export function automaticSpeech(action, previous, current, {replies, images:describe}) {
+export function automaticSpeech(action, previous, current) {
   const {game, revision} = current;
   if (!game?.voice || !['start', 'move'].includes(action) || previous?.revision === revision) return [];
-  const {canPlay} = speechOptions(game);
-  const read = replies && canPlay({reply:game.history.length});
-  const targets = read ? [{reply:game.history.length}] : [];
-  if (!describe) return targets;
-
-  const seen = action !== 'start' && previous?.game ? visibleImages(previous.game) : new Set();
-  if (read) for (const file of game.spokenWithReply ?? []) seen.add(file);
-  for (const image of [game.history.at(-1)?.handout, ...objectImages(game.scene)]) {
-    if (!image || seen.has(image) || !canPlay({image})) continue;
-    seen.add(image);
-    targets.push({image});
-  }
-  return targets;
+  const target = {reply:game.history.length};
+  return speechOptions(game).canPlay(target) ? [target] : [];
 }
 
 function waitFor(node, event, signal) {
@@ -120,8 +108,7 @@ export async function playSpeech(revision, target, signal, started, blocked) {
   }
 }
 
-// Use one cancellable sequence for a reply and its artwork. A manual choice
-// replaces that sequence, including any request still waiting for audio.
+// A manual choice replaces the current reading, including a pending request.
 export function speechQueue(update, play = playSpeech) {
   let current;
   function stop() {
@@ -261,15 +248,15 @@ function followNarration(reply, audio) {
   return finish;
 }
 
-function preference(name, text) {
-  const label = el('label');
+function audioPreference() {
+  const label = el('label', 'audio-option');
   const box = el('input');
   box.type = 'checkbox';
   let key;
   function show(available, live) {
     label.hidden = !available;
     // A player who chose free recordings hasn't opted in to spending credits.
-    const next = (live ? 'thinking-voice-' : 'thinking-recorded-') + name;
+    const next = live ? 'thinking-voice-audio' : 'thinking-recorded-audio';
     if (key === next) return;
     key = next;
     try { box.checked = localStorage.getItem(key) === 'on'; } catch { box.checked = false; }
@@ -277,20 +264,13 @@ function preference(name, text) {
   box.addEventListener('change', () => {
     try { localStorage.setItem(key, box.checked ? 'on' : 'off'); } catch {}
   });
-  label.append(box, text);
+  label.append(box, 'Audio');
   return {label, box, show, enabled:() => !label.hidden && box.checked};
 }
 
 export function voiceControls(form, layout) {
   const panel = el('div', 'voice-controls');
-  const replies = preference('replies', el('span', 'long-label', 'Autoplay GM replies'));
-  replies.label.className = 'reply-narration';
-  const shortLabel = el('span', 'short-label', 'Narration');
-  const creditHint = el('small', '', 'Uses credits');
-  shortLabel.append(creditHint);
-  replies.label.append(shortLabel);
-  const images = preference('images', 'Autoplay new items and handouts');
-  const source = el('small');
+  const audioOption = audioPreference();
   const status = el('span', 'voice-status');
   status.setAttribute('role', 'status');
   const viewerControls = el('span', 'viewer-voice');
@@ -300,7 +280,12 @@ export function voiceControls(form, layout) {
   const stop = el('button', 'voice-stop', 'Stop audio');
   resume.type = stop.type = 'button';
   resume.hidden = stop.hidden = true;
-  panel.append(replies.label, images.label, source, status, resume, stop);
+  panel.append(audioOption.label, status, resume, stop);
+  // A pack may contain only on-demand captions. Leave the scene full size
+  // until playback needs a status, Stop or retry control.
+  function syncPanel() {
+    panel.hidden = audioOption.label.hidden && !status.textContent && stop.hidden && resume.hidden;
+  }
   // Keep the transcript tall on a short desktop screen. On the single-column
   // layout keep Stop beside the command, wherever the scene is on the page.
   const split = matchMedia('(min-width:921px) and (min-height:540px)');
@@ -311,8 +296,7 @@ export function voiceControls(form, layout) {
   function mark(button) {
     const active = !queue.active()?.resume && button.dataset.speech === JSON.stringify(queue.active()?.target);
     button.classList.toggle('speaking', active);
-    button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject +
-      (!active && options.live ? ' (live audio uses credits)' : '');
+    button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject;
     button.setAttribute('aria-label', button.title);
   }
   let effects, stopFollowing;
@@ -324,13 +308,12 @@ export function voiceControls(form, layout) {
     viewerStatus.textContent = message;
     stop.hidden = !target;
     resume.hidden = !queue.active()?.resume;
+    syncPanel();
     for (const button of document.querySelectorAll('.voice-play')) mark(button);
   });
   resume.addEventListener('click', () => queue.toggle(revision, queue.active().target));
   stop.addEventListener('click', queue.stop);
-  for (const label of [replies.label, images.label]) {
-    label.addEventListener('change', event => { if (!event.target.checked) queue.stop(); });
-  }
+  audioOption.box.addEventListener('change', () => { if (!audioOption.enabled()) queue.stop(); });
   window.addEventListener('pagehide', queue.stop);
 
   let revision, options;
@@ -356,24 +339,18 @@ export function voiceControls(form, layout) {
   function view(state, locked) {
     options = speechOptions(state?.game);
     const hasEffects = !!state?.game?.effects;
-    if (hasEffects) effects ??= effectControls(panel, preference('effects', 'Sound effects'));
+    audioOption.show(options.replies || hasEffects, options.live);
+    if (hasEffects) effects ??= effectControls(panel, audioOption);
     effects?.view(hasEffects ? state : null);
-    panel.hidden = !options.replies && !options.images && !hasEffects;
-    replies.show(options.replies, options.live);
-    creditHint.hidden = !options.live;
-    replies.label.title = 'Read new Game Master replies aloud' + (options.live ? ' (uses live audio credits)' : '');
-    replies.box.setAttribute('aria-description', replies.label.title);
-    images.show(options.images, options.live);
-    source.textContent = options.live ? 'Live narration uses ElevenLabs credits' : 'Recorded audio';
-    if (revision !== state?.revision || panel.hidden || locked) queue.stop();
-    if (panel.hidden || revision !== state?.revision) viewerControls.remove();
+    if (revision !== state?.revision || !state?.game?.voice || locked) queue.stop();
+    if (!state?.game?.voice || revision !== state?.revision) viewerControls.remove();
+    syncPanel();
     revision = state?.revision;
   }
   function autoplay(action, previous, current) {
     effects?.autoplay(action, previous, current);
-    const targets = automaticSpeech(action, previous, current, {
-      replies:replies.enabled(), images:images.enabled(),
-    });
+    if (!audioOption.enabled()) return;
+    const targets = automaticSpeech(action, previous, current);
     if (targets.length) void queue.start(current.revision, targets);
   }
   return {panel, view, attach, viewer, autoplay, canPlay: target => options.canPlay(target)};

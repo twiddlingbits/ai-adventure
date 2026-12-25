@@ -130,9 +130,11 @@ Run `ai-adventure check` and build into a fresh folder. Play through the moment 
 
 Your existing module is enough. With speech enabled, the GM can cast voices and add acting directions while writing a reply. It can remember a casting choice in its private notebook. If a detail matters, say it in ordinary prose. For example, “The ferryman tells even the worst news with the cheerful calm of a weather announcer.”
 
+Use an object for something the player can interact with now. Use a handout for a discovery the player can revisit in the story. See [Choose an object or a handout](ILLUSTRATIONS.md#choose-an-object-or-a-handout) for an example that uses both.
+
 An adventure can have a cast just as it can have a collection of illustrations. [Cast a Thinking adventure](VOICES.md) explains how to audition voices and enable live narration during play. You can also [mix recorded and live narration](NARRATION.md). Try a line of dialogue surrounded by narration. Listen for the same narrator on both sides, even if the mood changes. Check handout clues word for word.
 
-You can also [prepare sound effects](EFFECTS.md) for the GM to choose during play. Try a background loop of water against the pilings and a single knock at the post office door. The player controls effects separately from speech.
+You can also [prepare sound effects](EFFECTS.md) for the GM to choose during play. Try a background loop of water against the pilings and a single knock at the post office door. The player can turn on **Audio** for narrated replies, ambience and sound effects. Item and handout readings wait for **Play**.
 
 ## How time passes
 

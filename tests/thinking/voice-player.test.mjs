@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { setImmediate as tick } from 'node:timers/promises';
 import { automaticSpeech, speechOptions, speechQueue, voiceControls } from '../../player/thinking/voice.mjs';
 
-const both = {replies:true, images:true};
 const start = {
   revision:'start', game:{
     voice:true, theme:'storybook', scene:{image:'quay.webp', visibleObjects:[{image:'bell.webp'}], inventory:[]},
@@ -13,45 +12,39 @@ const start = {
 const move = {
   revision:'move', game:{
     voice:true, theme:'storybook', scene:{image:'boat.webp', visibleObjects:[], inventory:[{image:'bell.webp'}]},
-    history:[{handout:'map.webp'}], spokenWithReply:['map.webp'],
+    history:[{handout:'map.webp'}],
   },
 };
 
-test('autoplay follows accepted moves only, with independent choices and no duplicate images', () => {
-  assert.deepEqual(automaticSpeech('start', null, start, {}), []);
-  assert.deepEqual(automaticSpeech('start', null, start, both),
-    [{reply:0},{image:'bell.webp'}]);
-  assert.deepEqual(automaticSpeech('move', start, move, {replies:true}), [{reply:1}]);
-  assert.deepEqual(automaticSpeech('move', start, move, {images:true}),
-    [{image:'map.webp'}]);
-  assert.deepEqual(automaticSpeech('move', start, move, both), [{reply:1}]);
-  for (const action of ['undo','resume','retry']) assert.deepEqual(automaticSpeech(action, move, start, both), []);
-  assert.deepEqual(automaticSpeech('move', move, move, both), []);
-  assert.deepEqual(automaticSpeech('move', start, {...move,game:{...move.game,voice:false}}, both), []);
-  assert.deepEqual(automaticSpeech('turn', start, {...start,back:true}, both), []);
+test('only the accepted reply plays automatically, never item or handout descriptions', () => {
+  assert.deepEqual(automaticSpeech('start', null, start), [{reply:0}]);
+  assert.deepEqual(automaticSpeech('move', start, move), [{reply:1}]);
+  for (const action of ['undo','resume','retry']) assert.deepEqual(automaticSpeech(action, move, start), []);
+  assert.deepEqual(automaticSpeech('move', move, move), []);
+  assert.deepEqual(automaticSpeech('move', start, {...move,game:{...move.game,voice:false}}), []);
+  assert.deepEqual(automaticSpeech('turn', start, {...start,back:true}), []);
+  const text = {revision:'2', game:{voice:true, scene:{inventory:['Bell']}, history:[]}};
+  assert.deepEqual(automaticSpeech('start', null, text), [{reply:0}]);
 });
 
-test('each distinct item plays once and text openings need no art', () => {
-  const scene = {image:'room.webp', visibleObjects:[{image:'a.webp'},{image:'b.webp'},{image:null}],
-    inventory:[{image:'a.webp'}]};
-  const gallery = {revision:'1', game:{voice:true, scene, history:[]}};
-  assert.deepEqual(automaticSpeech('start', null, gallery, both),
-    [{reply:0},{image:'a.webp'},{image:'b.webp'}]);
-  const text = {revision:'2', game:{voice:true, scene:{inventory:['Bell']}, history:[]}};
-  assert.deepEqual(automaticSpeech('start', null, text, both), [{reply:0}]);
+test('examined objects keep manual caption playback after departure and never autoplay', () => {
+  const examined = {image:'bell.webp', name:'Bell'};
+  const game = {...start.game, scene:{inventory:[], visibleObjects:[]}, history:[{examined}]};
+  assert.ok(speechOptions(game).canPlay({image:'bell.webp'}));
+  assert.ok(!speechOptions({...game,history:[]}).canPlay({image:'bell.webp'}));
+  assert.deepEqual(automaticSpeech('move', start, {revision:'2',game}), [{reply:1}]);
 });
 
 test('live speech offers every reply and item, with no separate reading for a location or its reverse', () => {
   for (const recordings of [undefined, {live:true, images:[], replies:[]}]) {
-    const {canPlay, replies, images, live} = speechOptions({...start.game, recordings});
-    assert.ok(replies && images && live);
+    const {canPlay, replies, live} = speechOptions({...start.game, recordings});
+    assert.ok(replies && live);
     assert.ok(canPlay({reply:0}));
     assert.ok(canPlay({image:'bell.webp'}));
     assert.ok(!canPlay({image:'quay.webp'}));
     assert.ok(!canPlay({image:'shore.webp'}));
     assert.ok(!canPlay({location:true}));
     const text = speechOptions({voice:true, scene:{inventory:['Cup']}, history:[], recordings});
-    assert.equal(text.images, false);
     assert.ok(text.canPlay({section:'inventory', index:0}));
     assert.ok(!text.canPlay({location:true}));
   }
@@ -61,21 +54,20 @@ test('recorded-only controls and autoplay require a matching recording for each 
   const recordings = {live:false, images:['bell.webp','quay.webp','shore.webp','map.webp'], replies:[0,2]};
   const first = {...start,game:{...start.game, recordings}};
   const second = {...move,game:{...move.game, recordings}};
-  const {live, canPlay, replies, images} = speechOptions(second.game);
+  const {live, canPlay, replies} = speechOptions(second.game);
   assert.equal(live, false);
-  assert.ok(replies && images);
+  assert.ok(replies);
   assert.ok(canPlay({reply:0}));
   assert.ok(!canPlay({reply:1}));
   assert.ok(!canPlay({reply:2}));
   assert.ok(canPlay({image:'bell.webp'}));
   assert.ok(!canPlay({section:'inventory',index:0}));
   assert.ok(!speechOptions(first.game).canPlay({image:'map.webp'}));
-  assert.deepEqual(automaticSpeech('start', null, first, both), [{reply:0}, {image:'bell.webp'}]);
-  // The unavailable reply can't suppress a handout that it would otherwise cover.
-  assert.deepEqual(automaticSpeech('move', first, second, both), [{image:'map.webp'}]);
+  assert.deepEqual(automaticSpeech('start', null, first), [{reply:0}]);
+  assert.deepEqual(automaticSpeech('move', first, second), []);
 });
 
-test('only relevant autoplay choices appear for partial recording packs', () => {
+test('only matching readings are available for partial recording packs', () => {
   for (const [replies, images, expected] of [
     [[], ['bell.webp'], [false, true]],
     [[0], ['quay.webp','shore.webp'], [true, false]],
@@ -83,12 +75,12 @@ test('only relevant autoplay choices appear for partial recording packs', () => 
   ]) {
     const game = {...start.game, recordings:{live:false, replies, images}};
     const options = speechOptions(game);
-    assert.deepEqual([options.replies, options.images], expected);
+    assert.deepEqual([options.replies, options.canPlay({image:'bell.webp'})], expected);
     assert.ok(!options.canPlay({image:'quay.webp'}));
     assert.ok(!options.canPlay({image:'shore.webp'}));
   }
   assert.deepEqual(automaticSpeech('start', null,
-    {...start,game:{...start.game, recordings:{live:false,images:[],replies:[]}}}, both), []);
+    {...start,game:{...start.game, recordings:{live:false,images:[],replies:[]}}}), []);
 });
 
 function fakeControls(t) {
@@ -167,36 +159,44 @@ test('choosing recorded autoplay never opts the player into live spending', t =>
   assert.equal(controls.panel, layout.children[0]);
   const free = {...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}};
   controls.view(free);
-  const [replies, images, label] = layout.children[0].children;
-  const checkbox = replies.children[0];
+  const checkbox = controls.panel.children[0].children[0];
   assert.equal(checkbox.checked, false);
-  assert.equal(images.hidden, true);
-  assert.equal(label.textContent, 'Recorded audio');
   checkbox.checked = true;
   checkbox.dispatchEvent(new Event('change'));
   controls.view(start);
   assert.equal(checkbox.checked, false);
-  assert.equal(images.hidden, false);
-  assert.match(label.textContent, /ElevenLabs credits/);
   controls.view(free);
   assert.equal(checkbox.checked, true);
 });
 
-test('the same reply checkbox carries the live credit warning into the phone header', t => {
+test('one Audio checkbox serves the header and menu, with captions available on demand', t => {
   const {controls} = fakeControls(t);
-  const [replies] = controls.panel.children;
-  const [box, full, short] = replies.children;
-  assert.equal(replies.className, 'reply-narration');
-  assert.equal(full.textContent, 'Autoplay GM replies');
-  assert.equal(short.children[0].textContent, 'Narration');
-  const hint = short.children[1];
+  const [option] = controls.panel.children;
   controls.view(start);
-  assert.equal(hint.hidden, false);
-  assert.match(box['aria-description'], /Game Master replies.*credits/);
-  controls.view({...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}});
-  assert.equal(hint.hidden, true);
-  assert.doesNotMatch(box['aria-description'], /credits/);
-  assert.equal(box.checked, false);
+  assert.equal(option.className, 'audio-option');
+  assert.equal(option.textContent, 'Audio');
+  assert.equal(option.children[0].checked, false);
+  assert.equal(controls.panel.children.filter(child => child.nodeName === 'LABEL').length, 1);
+  assert.doesNotMatch(controls.panel.textContent, /credits/i);
+  controls.view({...start, game:{...start.game, recordings:{live:false, replies:[], images:['bell.webp']}}});
+  assert.equal(option.hidden, true);
+  assert.equal(controls.panel.hidden, true);
+  assert.ok(controls.canPlay({image:'bell.webp'}));
+});
+
+test('a captions-only game exposes Stop for an on-demand reading without an empty audio panel', t => {
+  const {controls, buttons} = fakeControls(t);
+  const {requests} = fakePlayer(t, {stream:true});
+  const state = {...start, game:{...start.game, recordings:{live:false, replies:[], images:['bell.webp']}}};
+  controls.view(state);
+  controls.autoplay('start', null, state);
+  assert.equal(requests.length, 0);
+  controls.attach(buttons, {image:'bell.webp'}, 'bell');
+  buttons.children[0].click();
+  assert.deepEqual(requests.map(request => request.body.target), [{image:'bell.webp'}]);
+  assert.equal(controls.panel.hidden, false);
+  buttons.children[0].click();
+  assert.equal(controls.panel.hidden, true);
 });
 
 test('a manual choice interrupts the current clip and skips the rest of its queue', async () => {
@@ -315,7 +315,7 @@ test('mobile narration follows the clock, yields to scrolling and resumes at the
   assert.equal(requests.length, 1);
   audio.dispatchEvent(new Event('ended'));
   await tick();
-  assert.equal(button.title, 'Play reading (live audio uses credits)');
+  assert.equal(button.title, 'Play reading');
   assert.equal(highlighted(reply), undefined);
   assert.equal(reply.children[1].nodeName, 'STRONG');
   stream.scrollTop = 0;
@@ -377,7 +377,7 @@ for (const reason of ['stop', 'error', 'new turn', 'disabling autoplay']) {
     if (reason === 'stop') button.click();
     else if (reason === 'error') audio.dispatchEvent(new Event('error'));
     else if (reason === 'new turn') controls.view(start);
-    else controls.panel.children[0].dispatchEvent(new Event('change'));
+    else controls.panel.children[0].children[0].dispatchEvent(new Event('change'));
     await tick();
     assert.ok(follow.hidden);
     assert.equal(highlighted(opening), undefined);

@@ -83,7 +83,6 @@ test("voice follows accepted replies, visible artwork and Undo without a move or
   const start={revision:(await visit()).revision,id:randomUUID(),action:"start",story:"dock"};
   const a=await visit(start);
   assert.equal(a.game.voice,true);
-  assert.deepEqual(a.game.spokenWithReply,["rope.webp"]);
   assert.deepEqual(await visit(start),a);
   const play=async (view,target)=> {
     assert.equal(await (await visit(sound(view.revision,target))).text(),"audio");

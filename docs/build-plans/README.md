@@ -76,6 +76,8 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06L | Thinking sound effects and keys | Complete locally | [Plan](06l-thinking-effects/PLAN.md) · [Results](06l-thinking-effects/RESULTS.md) |
 | 06M | Consistent Thinking media | Complete locally | [Plan](06m-thinking-media/PLAN.md) · [Results](06m-thinking-media/RESULTS.md) |
 | 06N | Mixed Thinking narration | Complete locally | [Plan](06n-thinking-narration/PLAN.md) · [Results](06n-thinking-narration/RESULTS.md) · `943cbca` |
+| 06O | Thinking player audio and mobile menu | Complete locally | [Plan](06o-thinking-audio/PLAN.md) · [Results](06o-thinking-audio/RESULTS.md) · `306be09` |
+| 06P | Examining and moving illustrated objects | Complete locally | [Plan](06p-examined-objects/PLAN.md) · [Results](06p-examined-objects/RESULTS.md) · `54b0a13` |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

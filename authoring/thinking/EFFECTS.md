@@ -42,6 +42,6 @@ Keep the 1–32 listed MP3s beside `effects.json`. Use at most 64 KiB for the JS
 
 ## Listen in play
 
-Run `ai-adventure check` and start a fresh preview. Turn on **Sound effects** separately from narration. Both start off. The GM can choose one event and one loop on the same turn. The loop continues in the same place unless stopped or changed. Moving elsewhere clears it unless the GM chooses it again. Undo restores the earlier ambience without repeating an event.
+Run `ai-adventure check` and start a fresh preview. Turn on **Audio** to hear ambience, sound effects and any narrated replies. It starts off. Effects work even in a game without narration. The GM can choose one event and one loop on the same turn. The loop continues in the same place unless stopped or changed. Moving elsewhere clears it unless the GM chooses it again. Undo restores the earlier ambience without repeating an event.
 
 Try to reach the bell before you have a way to ring it. Now ring it and listen. Check that narration stays clear and that the words carry the clue with sound off. If your browser blocks playback, tap **Play sounds**. If a clip fails, try **Retry sounds**. A failure leaves the turn intact. Compare what you heard with the GM’s choices in [the playtest history](../PLAYTEST.md#check-sound-effects).

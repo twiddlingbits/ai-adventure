@@ -15,12 +15,21 @@ export function itemColumns(here, carrying) {
   return Math.round(Math.max(.3, Math.min(.7, share)) * 100) + '%';
 }
 
-function disclosure(title) {
-  const details = document.createElement('details');
-  const summary = document.createElement('summary');
-  summary.textContent = title;
-  details.append(summary);
-  return details;
+// Keep both the object and the transfer target visible, even in a short window.
+export function useCaptionPosition(box, strip, {width, height}, {innerWidth, innerHeight}, pointerY) {
+  const gap = 12, margin = 8;
+  const clamp = (value, limit) => Math.max(margin, Math.min(value, limit - margin));
+  const x = clamp(box.left + (box.width - width) / 2, innerWidth - width);
+  const above = top => top - height - gap;
+  for (const y of [above(box.top), box.bottom + gap, above(strip.top), strip.bottom + gap]) {
+    if (y < margin || y + height > innerHeight - margin) continue;
+    if (y < box.bottom && y + height > box.top) continue;
+    if (x < strip.right && x + width > strip.left && y < strip.bottom && y + height > strip.top) continue;
+    return {x, y};
+  }
+  const side = box.left >= innerWidth - box.right ? box.left - width - gap : box.right + gap;
+  const y = pointerY > innerHeight / 2 ? pointerY - height - 24 : pointerY + 24;
+  return {x:clamp(side, innerWidth - width), y:clamp(y, innerHeight - height)};
 }
 
 export function mobilePlayer() {
@@ -35,29 +44,25 @@ export function mobilePlayer() {
   const scene = find('#illustrated-scene');
   const home = find('#home');
   const homeLabel = home.textContent;
-  const place = disclosure('Location and exits');
-  const audio = disclosure('Audio options');
+  const place = document.createElement('section');
+  place.className = 'menu-location';
+  place.setAttribute('aria-label', 'Location and exits');
   open.textContent = 'Menu';
   open.setAttribute('aria-label', 'Game menu');
   find('#journey-title').textContent = 'Game menu';
   dialog.querySelector('.close-dialog').setAttribute('aria-label', 'Close game menu');
-  preferences.before(place, audio);
-  audio.append(preferences);
+  preferences.before(place);
   const items = find('.collections');
   const room = find('#illustrated-room').previousElementSibling;
   const pack = find('#illustrated-inventory').previousElementSibling;
   const labels = [room.firstChild, pack.firstChild];
   const normal = labels.map(label => label.data);
   const positions = new Map();
-  let panel, narration, here = 0, carrying = 0;
+  let panel, audio;
   const active = () => body.classList.contains('mobile-game');
 
-  function counts(roomCount, packCount) {
-    here = roomCount;
-    carrying = packCount;
+  function counts(here, carrying) {
     items.style.setProperty('--here', itemColumns(here, carrying));
-    labels[0].data = active() ? 'Here ' + here : normal[0];
-    labels[1].data = active() ? 'Carrying ' + carrying : normal[1];
   }
 
   // Move the real controls with their event handlers and current state. Restore
@@ -83,9 +88,13 @@ export function mobilePlayer() {
     const inForm = compact && !form.hidden;
     if (inForm && open.parentNode !== form) form.prepend(open);
     else if (!inForm && open.parentNode === form) find('#mobile-art-title').after(open);
-    if (narration) {
-      if (compact && narration.parentNode !== preferences) preferences.prepend(narration);
-      else if (!compact && narration.parentNode !== scene) open.before(narration);
+    // Opening the menu can dismiss the keyboard. Keep its checkbox reachable
+    // until the modal closes, even if the header now has room for it.
+    const inMenu = compact || (dialog.open && audio?.parentNode === preferences);
+    preferences.hidden = !inMenu || !audio || audio.hidden;
+    if (audio) {
+      if (inMenu && audio.parentNode !== preferences) preferences.prepend(audio);
+      else if (!inMenu && audio.parentNode !== scene) open.before(audio);
     }
   }
 
@@ -108,28 +117,26 @@ export function mobilePlayer() {
         find('#mobile-art-title').after(open);
         for (const [node, slot] of positions) slot.replaceWith(node);
         positions.clear();
-        narration = null;
+        audio = null;
         body.classList.remove('compact-game');
         body.style.removeProperty('--game-height');
         body.style.removeProperty('--game-top');
       }
-      counts(here, carrying);
+      labels[0].data = enabled ? 'Here' : normal[0];
+      labels[1].data = enabled ? 'Carrying' : normal[1];
     }
-    if (enabled) {
-      audio.hidden = preferences.hidden = !panel || panel.hidden;
-      if (panel) {
-        narration ??= panel.querySelector('.reply-narration');
-        for (const option of panel.querySelectorAll(':scope > label, :scope > small')) move(option, preferences);
-      }
+    if (enabled && panel && !audio) {
+      audio = panel.querySelector('.audio-option');
+      move(audio, preferences);
     }
     size();
   }
 
   open.addEventListener('click', () => {
-    place.open = audio.open = false;
     dialog.showModal();
     dialog.scrollTop = 0;
   });
+  dialog.addEventListener('close', size);
   dialog.addEventListener('click', event => {
     if (event.target.closest('.exit-action, #story-controls button')) dialog.close();
   }, true);
