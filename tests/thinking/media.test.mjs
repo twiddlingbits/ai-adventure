@@ -128,7 +128,7 @@ test("one GM request gets the four lists, one private observation records the ch
     assert.deepEqual(stable.effects,lists.effects.effects);
     assert.equal(dynamic.cast.narrator,"Guide");
     assert.equal(dynamic.ambience,null);
-    assert.doesNotMatch(input[1].content[0].text,/fallback|readings|bank.webp|\x22alt\x22/);
+    assert.doesNotMatch(input[1].content[0].text,/fallback|readings|bank.webp|\x22caption\x22/);
     const scene={location:"Landing",description:"The river.",objective:"Cross.",exits:[],inventory:[],
       optionalObjectives:[],image:"landing.webp",visibleObjects:[{name:"Branch",image:"branch.webp"}]};
     const value={reply:"Wait here. Last crossing of the night.",scene,edits:[],outcome:"playing",handout:null,newlySolved:[],

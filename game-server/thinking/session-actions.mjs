@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { pictureExitMarkers, pictureObjectTargets, pictureText, reverseView } from "./illustrations.mjs";
 import { start, submit, undo } from "../../engine/thinking/session.mjs";
-import { audioView } from "./voice.mjs";
+import { audioView, publicCaptions } from "./voice.mjs";
 import { castBrief } from "./casting.mjs";
 import { effectBrief, effectView } from "./effects.mjs";
 
@@ -36,7 +36,7 @@ export function browserActions(stories, provider) {
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;
     const reverse = story?.art ? reverseView(story,state.scene) : null;
-    const imageText = story?.art ? pictureText(story,state,reverse) : {};
+    const imageText = story?.art ? publicCaptions(story,saved,reverse) : {};
     return {revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
       ...audioView(story,saved,imageText,!!provider.speech),
       ...effectView(story,saved),

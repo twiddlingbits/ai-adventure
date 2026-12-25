@@ -18,7 +18,7 @@ const help = `AI Adventure
   ai-adventure build [folder] [--out <output-root>]
   ai-adventure play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
   ai-adventure prepare-voice [folder] [--file file.mp3] [--generate] [--export]
-  ai-adventure prepare-effect [folder] --file <file.mp3> --kind <ambience|event> --text <prompt> --duration <seconds> [--generate]
+  ai-adventure prepare-effect [folder] --file <file.mp3> --kind <ambience|event> --text <prompt> --duration <seconds> [--music] [--generate]
   ai-adventure voices [folder] --search <words> [--shared] [--page <token>]
   ai-adventure voices [folder] --sync
   ai-adventure voices [folder] --name <name> --bind <id> [--owner <id> --add]
@@ -110,7 +110,7 @@ async function main([command, ...args]) {
     voices:{search:string,shared:boolean,page:string,sync:boolean,name:string,bind:string,owner:string,add:boolean,
       audition:boolean,text:string,sample:string,seed:string,generate:boolean,select:string,save:boolean},
     "prepare-voice":{generate:boolean,file:string,export:boolean},
-    "prepare-effect":{file:string,kind:string,text:string,duration:string,generate:boolean},
+    "prepare-effect":{music:boolean,file:string,kind:string,text:string,duration:string,generate:boolean},
     play:{assistant:boolean, openai:boolean, playtest:boolean, voice:boolean, "allow-voice-design":boolean,port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
   const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:true });

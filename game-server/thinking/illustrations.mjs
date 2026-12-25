@@ -56,17 +56,19 @@ export function illustrate(story, directory, candidate) {
   images.forEach((image,i) => {
     const here = "images["+i+"]";
     const reverse = image?.kind === "reverse";
-    const keys = ["file","kind","alt",reverse ? "from" : "description"];
+    const keys = ["file","kind",reverse ? "from" : "description"];
+    if (image && Object.hasOwn(image,"alt")) throw Error(here+".alt is obsolete. Use caption for public text.");
+    if (reverse || image?.kind==="handout" || (image && Object.hasOwn(image,"caption"))) keys.push("caption");
     if (reverse && Object.hasOwn(image,"whenVisible")) keys.push("whenVisible");
     if (image && Object.hasOwn(image,"exitMarkers")) keys.push("exitMarkers");
     if (image && Object.hasOwn(image,"objectTargets")) keys.push("objectTargets");
     if (!fields(image, keys)) throw Error(here+" needs "+keys.join(", "));
-    const {file,kind,description,alt,exitMarkers=[]} = image;
+    const {file,kind,description,caption,exitMarkers=[]} = image;
     if (!mediaFile(file,".webp") || assets.has(file))
       throw Error(here+".file must be a unique lowercase WebP filename");
     if (!["location","object","handout","reverse"].includes(kind)) throw Error(here+".kind must be location, object, handout or reverse");
     if (keys.includes("objectTargets")) checkObjectTargets(image,objects,here);
-    if (!line(alt,1000)) throw Error(here+".alt needs one line of public text (up to 1000 characters)");
+    if (caption!==undefined && (!line(caption,1000) || caption!==caption.trim())) throw Error(here+".caption needs one line of public text (up to 1000 characters)");
     if (reverse) {
       if (!Array.isArray(image.from) || !image.from.length || !image.from.every(name=>locations.has(name)))
         throw Error(here+".from must list known location illustrations");
@@ -99,7 +101,7 @@ export function illustrate(story, directory, candidate) {
         bytes.readUInt32LE(4) !== bytes.length-8 || bytes.toString("latin1",8,12) !== "WEBP")
       throw Error(here+".file is not a WebP file: "+file);
     hash.update(createHash("sha256").update(bytes).digest());
-    assets.set(file,{alt,bytes,exitMarkers,objectTargets:image.objectTargets ?? []});
+    assets.set(file,{caption,bytes,exitMarkers,objectTargets:image.objectTargets ?? []});
   });
   // Give the model the names it can attach to exits at each location. The
   // coordinates and which views carry those markers are presentation details.
@@ -167,5 +169,5 @@ export function pictureText(story,state,reverse=reverseView(story,state.scene)) 
   const {image,visibleObjects,inventory} = state.scene;
   const files = new Set([image,reverse?.image,...visibleObjects.map(o=>o.image),...inventory.map(o=>o.image),
     ...state.history.map(turn=>turn.handout ?? turn.examined?.image)]);
-  return Object.fromEntries([...files].filter(Boolean).map(file=>[file,story.art.assets.get(file).alt]));
+  return Object.fromEntries([...files].filter(Boolean).map(file=>[file,story.art.assets.get(file).caption ?? null]));
 }

@@ -193,6 +193,7 @@ try {
         assert.match(guide,/pre-recorded narration/i);
         assert.match(guide,/EFFECTS\.md/);
         assert.match(run(cwd,"prepare-effect","--file","coin.mp3","--kind","event","--text","One coin on stone","--duration","1"),/--generate/);
+        assert.match(run(cwd,"prepare-effect","--music","--file","score.mp3","--kind","ambience","--text","Sparse strings","--duration","120"),/Eleven Music.*120 seconds/);
         mkdirSync(join(cwd,"voices"));
         writeFileSync(join(cwd,"voices","voices.json"),JSON.stringify({narrator:"Guide",
           voices:[{name:"Guide",description:"A warm, familiar storyteller.",fallback:"Talia"}]}));
@@ -229,7 +230,7 @@ try {
       copyFileSync(join(pkg, "authoring/classic/templates/cover.webp"), join(dir, file));
       const manifest = join(dir, "images.json");
       writeFileSync(manifest, JSON.stringify({theme:"journal", images:[
-        {file,kind:"location",description:"At the dock.",alt:"A dock."}
+        {file,kind:"location",description:"At the dock.",caption:"A dock."}
       ]}));
       const {review,revision,key} = JSON.parse(run(cwd,"describe-images"));
       const [copy] = readdirSync(review.directory);

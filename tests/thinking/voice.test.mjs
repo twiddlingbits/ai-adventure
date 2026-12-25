@@ -38,12 +38,12 @@ function project(t) {
   writeFileSync(join(root,"index.html"),"Test __DISCLOSURE__");
   mkdirSync(join(root,"images"));
   const images = [
-    {file:"dock.webp",kind:"location",alt:"Salt spray."},
-    {file:"other.webp",kind:"location",alt:"Undiscovered."},
-    {file:"rope.webp",kind:"object",alt:"A coil."},
-    {file:"card.webp",kind:"handout",alt:"VI. Six bells."},
+    {file:"dock.webp",kind:"location",caption:"Salt spray."},
+    {file:"other.webp",kind:"location",caption:"Undiscovered."},
+    {file:"rope.webp",kind:"object",caption:"A coil."},
+    {file:"card.webp",kind:"handout",caption:"VI. Six bells."},
   ].map(row=>({...row,description:secret}));
-  images.push({file:"back.webp",kind:"reverse",alt:"Gulls.",from:["dock.webp"]});
+  images.push({file:"back.webp",kind:"reverse",caption:"Gulls.",from:["dock.webp"]});
   writeFileSync(join(root,"images/images.json"), JSON.stringify({theme:"journal",images}));
   const bytes = readFileSync(new URL("../../authoring/classic/templates/cover.webp",import.meta.url));
   for (const {file} of images) writeFileSync(join(root,"images",file),bytes);
@@ -63,6 +63,47 @@ function visitor(url) {
     return JSON.parse(text);
   };
 }
+
+test("pictures without captions stay visible and silent until the GM quotes a public line", async t=>{
+  const root=project(t), path=join(root,"images/images.json");
+  const source=JSON.parse(readFileSync(path,"utf8"));
+  for (const kind of ["handout","reverse"]) {
+    const copy=structuredClone(source);
+    delete copy.images.find(i=>i.kind===kind).caption;
+    writeFileSync(path,JSON.stringify(copy));
+    assert.throws(()=>prepare(root),/caption/);
+  }
+  for (const image of source.images) if (["object","location"].includes(image.kind)) delete image.caption;
+  writeFileSync(path,JSON.stringify(source));
+  assert.doesNotMatch(prepare(root).files.get("images/images.json"),/Salt spray|A coil/);
+  const performed=[];
+  const speech={has:()=>false,async speak(_,segments) {
+    performed.push(...segments);
+    return new Response("audio",{headers:{"Content-Type":"audio/mpeg"}});
+  }};
+  let turn=0;
+  const send=async ()=>{
+    const first=!turn++;
+    return jsonReply({...first ? opening : move,reply:first ? "The dock creaks." : "The rope is wet.",
+      performance:{images:[{file:"rope.webp",quote:first ? secret : "The rope is wet."}]},playtest:quiet});
+  };
+  const server=await startPreviewServer(root,{playerDir:root,speech,send,playtest:true});
+  t.after(server.close);
+  const visit=visitor(server.url);
+  const start=await visit({revision:(await visit()).revision,id:randomUUID(),action:"start",story:"dock"});
+  const target={image:"rope.webp"};
+  assert.equal(start.game.imageText["dock.webp"],null);
+  assert.equal(start.game.imageText[target.image],null);
+  await visit(sound(start.revision,target),404);
+  await visit(sound(start.revision,{section:"room",index:0}),404);
+  const b=await visit({revision:start.revision,id:randomUUID(),action:"move",text:"Check rope"});
+  assert.equal(b.game.imageText[target.image],"The rope is wet.");
+  await visit(sound(b.revision,target));
+  assert.deepEqual(performed.map(s=>s.text),["The rope is wet."]);
+  const c=await visit({revision:b.revision,id:randomUUID(),action:"undo"});
+  assert.equal(c.game.imageText[target.image],null);
+  await visit(sound(c.revision,target),404);
+});
 
 test("voice follows accepted replies, visible artwork and Undo without a move or new GM call", async t=>{
   const root=project(t);
@@ -214,8 +255,8 @@ const cast = {narrator:"Guide",voices:[
   {name:"Dragon",description:"A low, dry rasp with a touch of mirth.",fallback:"Eldrin"},
 ]};
 const captions=[
-  {file:"rope.mp3",kind:"object",description:"Coil.",image:"rope.webp",text:"A coil."},
-  {file:"card.mp3",kind:"handout",description:"Clue.",image:"card.webp",text:"VI. Six bells."},
+  {file:"rope.mp3",kind:"object",image:"rope.webp"},
+  {file:"card.mp3",kind:"handout",image:"card.webp"},
 ];
 const intro={file:"bell.mp3",kind:"dialogue",description:"Warning.",text:opening.reply,voice:"Dragon",cue:"serious"};
 function narration(dir,list) {
@@ -333,7 +374,18 @@ test("portable narration works without a speech key, follows discoveries and rej
   assert.equal(rows[1].voices.parts[0].speaker,"Dragon");
   const images=join(dir,"images","images.json");
   writeFileSync(images,readFileSync(images,"utf8").replace("A coil.","Two coils."));
-  assert.throws(()=>prepare(dir),/alt text/);
+  const story=readThinkingFolder(dir);
+  assert.equal(story.narration.clips.get("rope.mp3").text,"Two coils.");
+  assert.doesNotMatch(prepare(dir).files.get("narration/narration.json"),/coil|Six bells/);
+  const manifest=join(dir,"narration/narration.json");
+  const original=readFileSync(manifest,"utf8");
+  for(const fields of [{text:"Two coils."},{description:"Coil."}]) {
+    writeFileSync(manifest,JSON.stringify({narration:[{...captions[0],...fields}]}));
+    assert.throws(()=>prepare(dir),/Remove text and description/);
+  }
+  writeFileSync(manifest,original);
+  writeFileSync(images,readFileSync(images,"utf8").replace('"caption":"Two coils.",',''));
+  assert.throws(()=>prepare(dir),/caption/);
 });
 
 test("GM mixes a recorded character into live narration, caches the result and preserves Undo",async t=>{

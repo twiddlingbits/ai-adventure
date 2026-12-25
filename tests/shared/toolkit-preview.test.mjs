@@ -89,7 +89,7 @@ test("private state distinguishes two endings across Undo without copying player
     "module.md":"Signal the boat. The buoy is scenery. " + secret,
     "listing.json":JSON.stringify({id:"boat",title:"On the pier",description:"A short trip."}),
     "images/images.json":JSON.stringify({theme:"journal",images:[
-      {kind:"object",file:"bell.webp",alt:"A bell",description:secret},
+      {kind:"object",file:"bell.webp",caption:"A bell",description:secret},
     ]}),
     "images/bell.webp":cover,
   });
@@ -196,7 +196,7 @@ test("Thinking preview protects the module, notebook and discoveries across sess
     exits: [], inventory: [], optionalObjectives: [] };
   const module = "Start at a foggy pier. A horn sounds. " + secret;
   const art = { theme: "journal",
-    images: [{ kind: "handout", file: "map.webp", alt: "A chart", description: secret }] };
+    images: [{ kind: "handout", file: "map.webp", caption: "A chart", description: secret }] };
   const folder = project({ "module.md": module, "listing.json": JSON.stringify({ id: "boat", title: "Cast Off", description: "A short trip." }),
     "images/images.json": JSON.stringify(art), "images/map.webp": cover });
   const requests = [];

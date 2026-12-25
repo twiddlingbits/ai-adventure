@@ -6,15 +6,22 @@ import { automaticSpeech, speechOptions, speechQueue, voiceControls } from '../.
 const start = {
   revision:'start', game:{
     voice:true, theme:'storybook', scene:{image:'quay.webp', visibleObjects:[{image:'bell.webp'}], inventory:[]},
-    reverse:{image:'shore.webp'}, history:[],
+    imageText:{'bell.webp':'A brass bell.'},reverse:{image:'shore.webp'}, history:[],
   },
 };
 const move = {
   revision:'move', game:{
     voice:true, theme:'storybook', scene:{image:'boat.webp', visibleObjects:[], inventory:[{image:'bell.webp'}]},
-    history:[{handout:'map.webp'}],
+    imageText:{'bell.webp':'A brass bell.','map.webp':'A map.'},history:[{handout:'map.webp'}],
   },
 };
+
+test('an uncaptioned object has no empty reading in either view', () => {
+  const game = structuredClone(start.game);
+  game.imageText['bell.webp'] = null;
+  for (const target of [{image:'bell.webp'},{section:'room',index:0}])
+    assert.equal(speechOptions(game).canPlay(target), false);
+});
 
 test('only the accepted reply plays automatically, never item or handout descriptions', () => {
   assert.deepEqual(automaticSpeech('start', null, start), [{reply:0}]);

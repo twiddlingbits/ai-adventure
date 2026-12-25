@@ -109,6 +109,43 @@ test("an effects-only adventure uses no speech key and only the current guest an
   assert.doesNotMatch(history,/secret|Coin drops|private test/);
 });
 
+test("one soundtrack crosses locations by file, stops outside the group and restores on undo",async t=>{
+  const {dir,folder}=project(t);
+  writeFileSync(join(folder,"theme.mp3"),"ID3:music");
+  writeFileSync(join(folder,"effects.json"),JSON.stringify({effects:[
+    ...manifest.effects,{file:"theme.mp3",kind:"ambience",description:"Music in the market and town hall."},
+  ]}));
+  const choices=["theme.mp3","theme.mp3",undefined,"breeze.mp3",null];
+  let index=0;
+  const send=async raw=>{
+    assert.match(JSON.parse(raw).input[0].content,/same file again/);
+    const location=["Market","Town Hall","Street","Road","Road"][index];
+    const turn=step("Look around.",{ambience:choices[index++]},{...scene,location});
+    // A sound change alone does not create an Undo checkpoint.
+    if (index===choices.length) turn.edits=[{write:"The wind has died down."}];
+    return body(turn);
+  };
+  const server=await startPreviewServer(dir,{playerDir:dir,send,playtest:true});
+  t.after(server.close);
+  const visit=visitor(server.url);
+  let state=await visit();
+  async function act(action="move") {
+    state=await visit({revision:state.revision,id:randomUUID(),action,
+      ...action==="start" ? {story:"square"} : action==="move" ? {text:"Go"} : {}});
+    return state.game.effects.ambience;
+  }
+  const theme=await act("start");
+  assert.ok(theme);
+  assert.equal(await act(),theme);
+  assert.equal(await act(),null);
+  const wind=await act();
+  assert.ok(wind && wind!==theme);
+  assert.equal(await act(),null);
+  assert.equal(await act("undo"),wind);
+  assert.equal(await act("undo"),null);
+  assert.equal(await act("undo"),theme);
+});
+
 test("effects and speech share a turn without routing effects to TTS, and persist in local saves",async t=>{
   const {dir}=project(t);
   let calls=0;
@@ -161,6 +198,26 @@ test("builds include approved effects only, bind saves to bytes and reject unkno
   unlinkSync(join(folder,"effects.json"));
   buildAdventure(dir,out);
   assert.ok(!readdirSync(dest).includes("effects"));
+});
+
+test("music uses the same collection and preparation, with room for a longer loop",async t=>{
+  const {dir,folder}=project(t);
+  const calls=[];
+  const api={generate:async opts=>{calls.push(opts);return Buffer.concat([Buffer.from("ID3!"),Buffer.alloc(1024*1024)]);}};
+  const options={file:"theme.mp3",kind:"ambience",text:"Spare strings",music:true,duration:"90"};
+  await prepareEffect(dir,options,api);
+  for (const bad of [{kind:"event"},{duration:"2"},{duration:"601"},{music:"true"}])
+    await assert.rejects(prepareEffect(dir,{...options,...bad,generate:true},api));
+  assert.deepEqual(calls,[]);
+  await prepareEffect(dir,{...options,generate:true},api);
+  assert.deepEqual(calls,[{text:options.text,music:true,duration:90,loop:true,confirm:true}]);
+  assert.ok(!prepare(dir).files.has("effects/theme.mp3"));
+  const write=kind=>writeFileSync(join(folder,"effects.json"),JSON.stringify({effects:[
+    {file:options.file,kind,description:"Music in the orchard."}]}));
+  write("ambience");
+  assert.ok(prepare(dir).files.has("effects/theme.mp3"));
+  write("event");
+  assert.throws(()=>prepare(dir),/1 MiB/);
 });
 
 test("author effects preview is free and generation can never overwrite an approved clip",async t=>{

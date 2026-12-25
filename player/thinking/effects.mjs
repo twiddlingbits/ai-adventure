@@ -22,16 +22,69 @@ export function effectControls(panel, option) {
     status.textContent = blocked ? 'Playback blocked.' : failed ? 'Sound unavailable.' : '';
   }
 
-  function volume(audio) {
-    const level = audio.loop ? 0.2 : 0.55;
-    // Some mobile browsers leave volume under hardware control.
-    try { audio.volume = speaking ? level / 4 : level; } catch {}
-    audio.muted = speaking && audio.volume === 1;
+  // Keep the same audio element and playhead through every change of gain.
+  // Some phones ignore media volume. Route those clips through Web Audio
+  // once it is running. Never divert them into a suspended context.
+  let context, hardwareVolume;
+  function mix(clip, fade = false) {
+    const {audio} = clip;
+    if (!audio) return;
+    if (clip.frame) cancelAnimationFrame(clip.frame);
+    const level = (audio.loop ? 0.2 : 0.55) * (speaking ? 0.5 : 1);
+    if (!clip.gain) {
+      if (!fade) {
+        try { audio.volume = level; } catch {}
+      }
+      if (audio.volume === 1) {
+        if (context?.state !== 'running') return;
+        try {
+          const gain = context.createGain();
+          gain.connect(context.destination);
+          clip.source = context.createMediaElementSource(audio);
+          clip.source.connect(gain);
+          clip.gain = gain;
+          fade = false;
+        } catch { return; }
+      }
+    }
+    const start = clip.gain?.gain.value ?? audio.volume;
+    const set = value => {
+      if (clip.gain) clip.gain.gain.value = value;
+      else audio.volume = value;
+    };
+    if (!fade || start === level) return set(level);
+    const then = performance.now();
+    const duration = speaking ? 120 : 500;
+    function step() {
+      const progress = Math.min(1, (performance.now() - then) / duration);
+      set(progress === 1 ? level : start + (level - start) * progress);
+      clip.frame = progress === 1 ? null : requestAnimationFrame(step);
+    }
+    clip.frame = requestAnimationFrame(step);
   }
+
+  function enableMixer() {
+    if (!enabled() || !globalThis.AudioContext || context?.state === 'running' || hardwareVolume === false) return;
+    if (hardwareVolume === undefined) {
+      const probe = document.createElement('audio');
+      try { probe.volume = 0.5; } catch {}
+      hardwareVolume = probe.volume !== 0.5;
+      if (!hardwareVolume) return;
+    }
+    try { context ??= new AudioContext(); } catch { return; }
+    void context.resume().then(() => {
+      for (const clip of Object.values(clips)) if (!clip.gain) mix(clip);
+    }).catch(() => {});
+  }
+  document.addEventListener('click', enableMixer);
+  option.label.addEventListener('change', enableMixer);
 
   function release(clip) {
     clip.controller.abort();
     if (!clip.audio) return;
+    if (clip.frame) cancelAnimationFrame(clip.frame);
+    clip.source?.disconnect();
+    clip.gain?.disconnect();
     clip.audio.pause();
     clip.audio.removeAttribute('src');
     clip.audio.load();
@@ -77,7 +130,7 @@ export function effectControls(panel, option) {
       if (signal.aborted) return;
       const audio = clip.audio = new Audio();
       audio.loop = kind === 'ambience';
-      volume(audio);
+      mix(clip);
       audio.addEventListener('error', () => failed(clip), {signal});
       if (!audio.loop) audio.addEventListener('ended', () => stop(kind), {signal});
       audio.src = clip.url = URL.createObjectURL(blob);
@@ -111,6 +164,7 @@ export function effectControls(panel, option) {
   function view(state) {
     revision = state?.revision;
     effects = state?.game.effects;
+    enableMixer();
     sync();
   }
   function autoplay(action, previous, current) {
@@ -120,8 +174,9 @@ export function effectControls(panel, option) {
     if (enabled() && effects.event) void load('event', revision);
   }
   function duck(active) {
+    if (active === speaking) return;
     speaking = active;
-    for (const clip of Object.values(clips)) if (clip.audio) volume(clip.audio);
+    for (const clip of Object.values(clips)) mix(clip, true);
   }
   return {view, autoplay, duck};
 }

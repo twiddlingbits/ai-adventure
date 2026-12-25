@@ -23,9 +23,10 @@ export function speechOptions(game) {
     const {reply, image, section, index} = target;
     if (Number.isInteger(reply)) return reply >= 0 && reply <= game.history.length &&
       (live || recordings.replies.includes(reply));
-    if (image) return images.has(image) && (live || recordings.images.includes(image));
+    if (image) return images.has(image) && !!game.imageText?.[image] && (live || recordings.images.includes(image));
     const items = section === 'room' ? game.scene?.visibleObjects : section === 'inventory' ? game.scene?.inventory : null;
-    return live && Number.isInteger(index) && !!items?.[index];
+    const item = Number.isInteger(index) && items?.[index];
+    return live && !!item && (!item.image || canPlay({image:item.image}));
   }
   return {
     live, canPlay,

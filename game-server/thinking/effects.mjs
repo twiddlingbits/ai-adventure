@@ -7,7 +7,7 @@ import { checkClip, mediaLine, mediaFile } from "./media.mjs";
 export const effectInstructions = `
 
 ## Sound effects
-Choose sound effects from "effects" when they bring the module to life. Kind "ambience" loops. An "event" plays once. Optionally add "effects" to the usual response, for example {"effects":{"ambience":"wind.mp3","event":"clink.mp3"}}. Use exact filenames of the matching kind and only what the player could hear now. The current "ambience" continues in the same location if omitted. Use null to stop it. Keep essential clues in the reply. Silence is fine.`;
+Choose music and sounds from "effects" in the spirit of the module. There is one background loop ("ambience") for music or environmental sound and one single-play "event". Use the private descriptions to choose. Optionally add {"effects":{"ambience":"wind.mp3","event":"clink.mp3"}} to the usual response. Choose exact filenames of the matching kind. The current "ambience" continues in the same location if omitted. For a group of scenes select the same file again on entering each new location. It continues without restarting. Omit it on leaving the group, set it to null for silence or choose a different loop. Keep clues in the text and respect what has actually happened.`;
 
 const stat = path=>lstatSync(path,{throwIfNoEntry:false});
 
@@ -33,10 +33,11 @@ export function withEffects(story,directory) {
         !["ambience","event"].includes(kind) || !mediaLine(description) || Object.keys(item).length!==3)
       throw Error("Each sound effect needs a unique lowercase MP3 file, kind ambience or event, and a one-line description up to 320 characters.");
     const data = stat(join(folder,file));
-    if (!data?.isFile() || data.nlink!==1 || data.size>1024*1024 || (total+=data.size)>16*1024*1024)
-      throw Error("Check effects/"+file+". Use local MP3s up to 1 MiB each and 16 MiB total.");
+    const limit = (kind==="ambience" ? 10 : 1)*1024*1024;
+    if (!data?.isFile() || data.nlink!==1 || data.size>limit || (total+=data.size)>32*1024*1024)
+      throw Error("Check effects/"+file+". Use local MP3s up to 10 MiB per background, 1 MiB per event and 32 MiB total.");
     const bytes = sourceFile(folder,file);
-    checkClip(bytes,"sound effect");
+    checkClip(bytes,"effect",limit);
     hash.update(file).update(bytes);
     clips.set(file,{file,bytes,kind});
   }
@@ -73,7 +74,7 @@ export function savedEffects(saved,command,state) {
 export function effectView(story,saved) {
   if (!story.effects) return {};
   const {ambience,event} = current(saved) ?? {};
-  // The player can keep the same loop running across a turn without knowing
+  // The player can keep the same loop running across scenes without knowing
   // the file name, description, other available choices or private run ID.
   return {effects:{ambience:ambience ? createHash("sha256").update(saved.soundtrack.id+":"+ambience)
     .digest("hex").slice(0,24) : null,event:!!event}};

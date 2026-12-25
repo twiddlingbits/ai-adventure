@@ -1,5 +1,7 @@
 # 045 · Let the Game Master choose prepared pictures by filename
 
+[062](062-thinking-backgrounds.md) supersedes this record on public image captions.
+
 [Decision 057](057-thinking-opening.md) supersedes this record on the authored opening picture choices.
 
 Accepted for local Thinking play. Extends [044 · Scene and voice](044-thinking-scene-and-voice.md) and [043 · Prompt cache](043-thinking-cache.md).

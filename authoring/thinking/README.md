@@ -109,12 +109,12 @@ Give the Game Master choices that express the intent of `module.md`. Use any com
 
 | Collection and file | Required list | What goes in each entry | What the GM chooses |
 | --- | --- | --- | --- |
-| [Images](ILLUSTRATIONS.md) in `images/images.json` | `images` | `file`, `kind`, `description`, public `alt` | A location, objects and a newly revealed handout. The player controls the reverse view. |
+| [Images](ILLUSTRATIONS.md) in `images/images.json` | `images` | `file`, `kind`, `description`, public `caption` | A location, objects and a newly revealed handout. The player controls the reverse view. |
 | [Voices](VOICES.md) in `voices/voices.json` | `voices` | `name`, `description`, preset `fallback` | Performers and acting directions for live narration. The narrator stays consistent between lines of dialogue. |
-| [Narration](NARRATION.md) in `narration/narration.json` | `narration` | `file`, `kind`, `description`, exact `text` | Recorded passages to mix with live speech. Object and handout clips follow their images. |
-| [Sound effects](EFFECTS.md) in `effects/effects.json` | `effects` | `file`, `kind`, `description` | Looping ambience, a one-time event, both or silence. |
+| [Narration](NARRATION.md) in `narration/narration.json` | `narration` | `file` and `kind` with `description` and exact `text` for replies or `image` for captions | Recorded passages to mix with live speech. Object and handout clips follow their images. |
+| [Music and sounds](EFFECTS.md) in `effects/effects.json` | `effects` | `file`, `kind`, `description` | One music or environmental loop, a one-time event, both or silence. |
 
-Each JSON file holds one object. Its named list is an array of objects. All the entry fields above are strings. Give each GM choice a private `description` on one line, up to 320 characters. Describe what a player will see or hear and any difference that matters when choosing. Leave technical generation instructions out. Public image text goes in `alt`. A reverse image uses a `from` list in place of `description` because the player turns around.
+Each JSON file holds one object. Its named list is an array of objects. All the entry fields above are strings. Give each GM choice a private `description` on one line, up to 320 characters. Describe what a player will see or hear and any difference that matters when choosing. Leave technical generation instructions out. Public image text goes in `caption`. Supply it for handouts, reverse views and objects with a recording. Omit it elsewhere if it would repeat the story. A reverse image uses a `from` list in place of `description` because the player turns around.
 
 Keep each prepared WebP or MP3 beside its list. Use its exact filename in `file`. Before the extension use 1–59 lowercase letters, digits or hyphens, starting with a letter or digit. Avoid reserved device names. Use regular files without links. A voice has a `name` because it can perform many readings. Its finished pre-recorded narration goes in `narration/`. Keep account IDs, keys, auditions and private bindings out of all four lists.
 
@@ -134,7 +134,7 @@ Use an object for something the player can interact with now. Use a handout for 
 
 An adventure can have a cast just as it can have a collection of illustrations. [Cast a Thinking adventure](VOICES.md) explains how to audition voices and enable live narration during play. You can also [mix recorded and live narration](NARRATION.md). Try a line of dialogue surrounded by narration. Listen for the same narrator on both sides, even if the mood changes. Check handout clues word for word.
 
-You can also [prepare sound effects](EFFECTS.md) for the GM to choose during play. Try a background loop of water against the pilings and a single knock at the post office door. The player can turn on **Audio** for narrated replies, ambience and sound effects. Item and handout readings wait for **Play**.
+You can also [prepare music and sound effects](EFFECTS.md) for the GM to choose during play. Try a background loop of water against the pilings and a single knock at the post office door. The player can turn on **Audio** for narrated replies, ambience and sound effects. Item and handout readings wait for **Play**.
 
 ## How time passes
 

@@ -10,7 +10,7 @@ function scene(revision, ambience = 'loop-a', event = true) {
 }
 
 // Mount the actual panel. No audio device, server, saved game or provider.
-function player(t, {optedIn = true, blocked = false, fixedVolume = false, respond} = {}) {
+function player(t, {optedIn = true, blocked = false, fixedVolume = false, mixer = false, respond} = {}) {
   class Element extends EventTarget {
     children = [];
     append(...nodes) { this.children.push(...nodes); }
@@ -34,12 +34,30 @@ function player(t, {optedIn = true, blocked = false, fixedVolume = false, respon
     load() {}
   }
   const storage = new Map();
+  let time = 0, frame = 0;
+  const frames = new Map();
+  function advance(ms) {
+    time += ms;
+    const pending = [...frames.values()];
+    frames.clear();
+    pending.forEach(run => run(time));
+  }
+  class Mixer {
+    async resume() { this.state = 'running'; }
+    createGain() { return {gain:{value:1},connect(){},disconnect(){}}; }
+    createMediaElementSource(clip) {
+      return {connect(node){ clip.level = node.gain; }, disconnect(){ clip.disconnected = true; }};
+    }
+  }
   const split = Object.assign(new EventTarget(), {matches:true});
   if (optedIn) storage.set('thinking-recorded-audio', 'on');
   for (const [name, value] of Object.entries({
     document:Object.assign(new EventTarget(), {
-      createElement:() => new Element(), querySelectorAll:() => [], body:{classList:{contains:() => false}},
+      createElement:tag => tag === 'audio' && fixedVolume ? Object.freeze({volume:1}) : new Element(),
+      querySelectorAll:() => [], body:{classList:{contains:() => false}},
     }),
+    performance:{now:() => time}, requestAnimationFrame:run => { frames.set(++frame, run); return frame; },
+    cancelAnimationFrame:id => frames.delete(id), AudioContext:mixer ? Mixer : undefined,
     window:new EventTarget(), Audio:Clip, MediaSource:undefined,
     matchMedia:() => split,
     localStorage:{getItem:key => storage.get(key), setItem:(key,value) => storage.set(key, value)},
@@ -70,7 +88,7 @@ function player(t, {optedIn = true, blocked = false, fixedVolume = false, respon
     label.dispatchEvent(new Event('change'));
   }
   const retry = () => panel.children.find(node => /sounds$/.test(node.textContent));
-  return {controls, panel, split, form, requests, storage, effects, audio, revoked, toggle, retry, allow:() => { blocked = false; }};
+  return {controls, panel, split, form, requests, storage, effects, audio, revoked, toggle, retry, advance, allow:() => { blocked = false; }};
 }
 
 test('effects-only games offer one free opt-in, never replaying an earlier event', async t => {
@@ -109,7 +127,10 @@ test('a restored loop survives ordinary renders and accepted moves, with one eve
   await tick();
   assert.ok(audio[0].loop && !audio[1].loop);
   assert.ok(audio.every(clip => clip.playing));
+  audio[0].currentTime = 17;
+  next.game.scene = {location:'Another room with the same loop'};
   controls.view(next);
+  assert.equal(audio[0].currentTime, 17);
   controls.autoplay('move', start, next);
   await tick();
   assert.deepEqual(requests.map(r => r.body), [
@@ -228,8 +249,8 @@ test('failed loads and decoding release resources and wait for a deliberate retr
   assert.equal(retry().hidden, true);
 });
 
-test('effects soften under narration and turning off Audio stops both', async t => {
-  const {controls, audio, toggle} = player(t);
+test('music and events fade under narration and turning off Audio stops both', async t => {
+  const {controls, audio, toggle, advance} = player(t);
   const state = scene('1');
   state.game.voice = true;
   state.game.recordings = {images:[],replies:[0],live:false};
@@ -239,10 +260,18 @@ test('effects soften under narration and turning off Audio stops both', async t 
   controls.autoplay('start', null, state);
   await tick();
   const speech = audio.find(clip => clip.volume === 1);
-  assert.equal(audio.filter(clip => clip.volume < normal).length, 2);
+  advance(60);
+  assert.ok(audio[0].volume > normal/2 && audio[0].volume < normal);
+  advance(60);
+  assert.equal(audio[0].volume, normal/2);
+  assert.ok(audio.every(clip => clip.playing && !clip.muted));
+  assert.equal(audio.find(clip => clip !== speech && !clip.loop).volume, 0.55/2);
   assert.ok(speech.playing);
   speech.dispatchEvent(new Event('ended'));
   await tick();
+  advance(250);
+  assert.ok(audio[0].volume > normal/2 && audio[0].volume < normal);
+  advance(250);
   assert.equal(audio[0].volume, normal);
   const next = scene('2');
   next.game.voice = true;
@@ -257,10 +286,36 @@ test('effects soften under narration and turning off Audio stops both', async t 
   controls.view(null);
 });
 
-test('fixed-volume devices keep effects audible until delayed speech actually starts', async t => {
+for (const mode of ['stop', 'error', 'fixed']) test('live speech preserves the loop through '+mode, async t => {
+  const {controls, audio, advance, toggle, panel, requests} = player(t, {fixedVolume:mode === 'fixed'});
+  const state = scene('1', 'theme', false);
+  state.game.voice = true;
+  controls.view(state);
+  toggle(true);
+  await tick();
+  const loop = audio[0];
+  loop.currentTime = 23;
+  const level = loop.volume;
+  controls.autoplay('start', null, state);
+  await tick();
+  advance(120);
+  assert.ok(loop.playing && !loop.muted);
+  assert.equal(loop.volume, mode === 'fixed' ? level : level/2);
+  if (mode === 'error') audio[1].dispatchEvent(new Event('error'));
+  else panel.children.find(child => child.textContent === 'Stop audio').dispatchEvent(new Event('click'));
+  await tick();
+  advance(500);
+  assert.ok(loop.playing && !loop.muted && !audio[1].playing);
+  assert.equal(loop.volume, level);
+  assert.equal(loop.currentTime, 23);
+  assert.equal(requests.length, 2);
+  controls.view(null);
+});
+
+test('fixed-volume devices use gain during delayed speech without muting, then release nodes', async t => {
   let deliver;
-  const {controls, audio} = player(t, {
-    fixedVolume:true, respond:target => target.effect ? null : new Promise(done => { deliver = done; }),
+  const {controls, audio, advance} = player(t, {
+    fixedVolume:true, mixer:true, respond:target => target.effect ? null : new Promise(done => { deliver = done; }),
   });
   const state = scene('1');
   state.game.voice = true;
@@ -271,9 +326,14 @@ test('fixed-volume devices keep effects audible until delayed speech actually st
   assert.deepEqual(audio.map(clip => clip.playing && !clip.muted), [true,true]);
   deliver(new Response(null, {headers:{'Content-Type':'audio/mpeg'}}));
   await tick();
-  assert.ok(audio[0].muted && audio[1].muted && audio[2].playing);
+  advance(120);
+  assert.ok(audio.every(clip => clip.playing && !clip.muted));
+  assert.equal(audio[0].level.value, 0.1);
+  assert.equal(audio[1].level.value, 0.275);
   audio[2].dispatchEvent(new Event('ended'));
   await tick();
-  assert.ok(!audio[0].muted && !audio[1].muted);
+  advance(500);
+  assert.equal(audio[0].level.value, 0.2);
   controls.view(null);
+  assert.ok(audio[0].disconnected && audio[1].disconnected);
 });

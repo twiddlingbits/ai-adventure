@@ -8,7 +8,7 @@ description: Illustrate a playable scene, add a reverse view and keep pictures, 
 
 Draw the moment **before** the player acts. Then draw the moment that proves the action mattered. A gate swings open, a dragon opens one eye or the light goes out. Good illustrations let players notice the consequences of their own choices.
 
-Images follow the [same conventions as voices, narration and sound effects](README.md#images-voices-narration-and-sound-effects). The private `description` helps the GM choose an image. The public `alt` gives the player equivalent information and can be read aloud for an object or handout. Choose images from the facts in the story. An illustration alone cannot put an object within reach.
+Images follow the [same conventions as voices, narration and sound effects](README.md#images-voices-narration-and-sound-effects). The private `description` helps the GM choose an image. The public `caption` gives the player equivalent information and can be read aloud for an object or handout. Choose images from the facts in the story. An illustration alone cannot put an object within reach.
 
 ## Illustrate your first location
 
@@ -27,16 +27,16 @@ Save this list as `images/images.json`. The two required fields are a `theme` st
     {
       "file": "landing.webp", "kind": "location",
       "description": "The opening view across the river from the landing. Use until the boat arrives.",
-      "alt": "A short rope hangs from a bell above the flood. One window shines on the far bank."
+      "caption": "A short rope hangs from a bell above the flood. One window shines on the far bank."
     },
     {
       "file": "bank.webp", "kind": "reverse", "from": ["landing.webp"],
-      "alt": "Behind you, wet grass rises from the timbers of the landing."
+      "caption": "Behind you, wet grass rises from the timbers of the landing."
     },
     {
       "file": "branch.webp", "kind": "object",
       "description": "The long fallen branch on the landing at first, then wherever the player takes or leaves it.",
-      "alt": "A long straight branch forks at one end."
+      "caption": "A long straight branch forks at one end."
     }
   ]
 }
@@ -82,10 +82,10 @@ An artist can draw exactly what you asked for and still get the puzzle wrong. **
 
 Start a review whenever an illustration changes **or the story changes what the player should see**. A new character, an object moved into the foreground or a different description of a room can make an untouched illustration wrong.
 
-1. First, [list what should be visible or absent in each affected view](#check-the-story-against-each-view). Keep this in `tests/`. Put the finished WebPs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `alt` text. Run `ai-adventure describe-images` from the adventure folder.
+1. First, [list what should be visible or absent in each affected view](#check-the-story-against-each-view). Keep this in `tests/`. Put the finished WebPs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `caption` text. Run `ai-adventure describe-images` from the adventure folder.
 2. Pass **only the `review` object** to a new vision-capable agent, task or thread with no inherited context. It contains a temporary directory of randomly named copies and the inspection instructions. Keep the filename key, prompts, original names, captions, module, tests and conversation out of that session. If your tool cannot start a fresh reviewer, use a new chat with just the copies and the brief. Mark unseen images unchecked.
 3. Match the observations back to `key`. Account for every ID, including unchanged locations. Mark any missing observation **unchecked**. As the authoring assistant, compare each actual view and its blind observations with your list from step 1. Only then consult `ART-PROMPTS.md` to trace a discrepancy.
-4. Keep the selection condition and add concise visible details to the private `description`. For example, “Until the boat arrives. The rope ends high above the railing. One window shines across the water.” The module and game state decide what is true and reachable. The GM receives the description as text. A reverse view uses `from` and optional `whenVisible`, so review its appearance and public `alt` separately.
+4. Keep the selection condition and add concise visible details to the private `description`. For example, “Until the boat arrives. The rope ends high above the railing. One window shines across the water.” The module and game state decide what is true and reachable. The GM receives the description as text. A reverse view uses `from` and optional `whenVisible`, so review its appearance and public `caption` separately.
 5. Pipe UTF-8 JSON in this form to `ai-adventure describe-images --apply` using the returned `revision` and original filenames. Include only reviewed entries. Each description replaces the whole line, up to 320 characters.
 
 ```json
@@ -216,27 +216,29 @@ This second example uses the [quay opening](README.md#what-the-player-sees) in `
       "objectTargets": [{"image": "boat.webp", "x": 20, "y": 38, "width": 42, "height": 30}],
       "exitMarkers": [{"marker": "gangplank", "x": 67, "y": 56}],
       "description": "At the quay while the mail boat is moored, including the first scene. The gangplank leads aboard.",
-      "alt": "A small boat rides against the pilings beneath the post office window."
+      "caption": "A small boat rides against the pilings beneath the post office window."
     },
     {
       "file": "boat.webp",
       "kind": "object",
       "description": "The mail boat, viewed from the quay.",
-      "alt": "A narrow gangplank leads onto the deck."
+      "caption": "A narrow gangplank leads onto the deck."
     },
     {
       "file": "timetable.webp",
       "kind": "handout",
       "description": "Show only when the player reads the timetable on deck.",
-      "alt": "Last collection at the quay an hour before high tide."
+      "caption": "Last collection at the quay an hour before high tide."
     }
   ]
 }
 ```
 
 - Choose `storybook` for light paper or `journal` for a dark background. You make this choice for the adventure.
-- `description` tells the Game Master what the picture shows and when to use it. `alt` is public as soon as the picture appears. Describe what a player could learn by looking, including any words that matter. Keep the explanation of the puzzle private.
-- Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds, descriptions and available marker names. It cannot see the pixels, coordinates or `alt`.
+- `description` tells the Game Master what the picture shows and when to use it. `caption` is public as soon as the picture appears. Describe what a player could learn by looking, including any words that matter. Keep the explanation of the puzzle private.
+- Give a handout its legible words and a reverse view its own description in `caption`. An [object recording](NARRATION.md) also needs a caption. For other objects and locations, add one only if the picture gives information the story leaves out. Use one line of 1–1,000 characters. Omit the field if it adds nothing. The viewer still opens and the private description stays hidden. An object without public words has no Play button. The live GM can supply words by quoting its public reply.
+- In an older draft rename `alt` to `caption` and remove redundant captions where permitted. The old field is rejected.
+- Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds, descriptions and available marker names. It cannot see the pixels, coordinates or `caption`.
 
 Start on the quay. Look for the boat in the location illustration and object list, the `gangplank` door over the boat and both exits in the panel. The bag and lantern have names only. The timetable should stay hidden. Check your handouts at phone size.
 
@@ -281,7 +283,7 @@ You can mark an exit on a handout too. For example, here is the picture that app
   "file": "low-view.webp",
   "kind": "handout",
   "description": "Show only when examining the straw hive reveals the badger gap.",
-  "alt": "At ground level a narrow track leads under the hedge to the orchard.",
+  "caption": "At ground level a narrow track leads under the hedge to the orchard.",
   "exitMarkers": [
     {"from": "yard.webp", "marker": "badger-gap", "x": 50, "y": 51}
   ]
@@ -308,7 +310,7 @@ Here are the two reverse entries from the orchard’s `images` array. Both refer
     "kind": "reverse",
     "from": ["orchard-swarm.webp", "orchard.webp"],
     "whenVisible": "gate.webp",
-    "alt": "Looking back from the orchard, a low gap runs under the hawthorn on the left. A rusty bolt holds the gate shut on the right.",
+    "caption": "Looking back from the orchard, a low gap runs under the hawthorn on the left. A rusty bolt holds the gate shut on the right.",
     "objectTargets": [{"image": "gate.webp", "x": 58, "y": 23, "width": 32, "height": 50}],
     "exitMarkers": [
       {"marker": "badger-gap", "x": 19, "y": 65},
@@ -320,7 +322,7 @@ Here are the two reverse entries from the orchard’s `images` array. Both refer
     "kind": "reverse",
     "from": ["orchard-swarm.webp", "orchard.webp"],
     "whenVisible": "gate-open.webp",
-    "alt": "Looking back from the orchard, the badger gap is on the left and the open gate on the right. Across the grass, two hives stand under the eaves.",
+    "caption": "Looking back from the orchard, the badger gap is on the left and the open gate on the right. Across the grass, two hives stand under the eaves.",
     "objectTargets": [{"image": "gate-open.webp", "x": 58, "y": 23, "width": 32, "height": 50}],
     "exitMarkers": [
       {"marker": "badger-gap", "x": 19, "y": 65},
@@ -332,7 +334,7 @@ Here are the two reverse entries from the orchard’s `images` array. Both refer
 
 **If Turn around disappears**, check the current scene.
 
-1. The forward filename must be in `from`. A reverse view has `alt` and no `description`. The player interface chooses it automatically.
+1. The forward filename must be in `from`. A reverse view has `caption` and no `description`. The player interface chooses it automatically.
 2. Exactly one reverse entry must match. `whenVisible` checks the **image** of an object in `visibleObjects`. An item in inventory or a note saying “gate open” cannot select that view. Omit `whenVisible` for an unchanging reverse. An unconditional view alongside a matching conditional one makes the choice ambiguous.
 3. Every exit marker on that view must match a known exit marker in the current scene. If the far side contains a secret route, leave that marker off until you have a view that can safely show it.
 

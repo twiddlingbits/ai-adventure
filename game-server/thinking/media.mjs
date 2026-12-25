@@ -12,8 +12,8 @@ export function mediaFile(file, extension) {
     !/^(con|prn|aux|nul|com\d|lpt\d)$/.test(value);
 }
 
-export function checkClip(bytes,kind="narration") {
-  if (!bytes || bytes.length<4 || bytes.length>4*1024*1024 ||
+export function checkClip(bytes,kind="narration",maxBytes=4*1024*1024) {
+  if (!bytes || bytes.length<4 || bytes.length>maxBytes ||
       (bytes.toString("latin1",0,3)!=="ID3" && !(bytes[0]===255 && (bytes[1]&0xe0)===0xe0)))
     throw Error("Expected an MP3 "+kind+" clip.");
 }

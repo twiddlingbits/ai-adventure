@@ -57,7 +57,7 @@ function blindReview({ art, hash }) {
     coordinator: "Send ONLY review to a new agent with no inherited context. Include unchanged backgrounds. " +
       "Separately list what the module puts in or out of view for each state, including return visits. " +
       "After the blind review, use key to account for every ID. Mark missing observations unchecked. " +
-      "Inspect each location illustration itself against the list, observations and public alt text. " +
+      "Inspect each location illustration itself against the list, observations and public captions. " +
       "Check icons and clickable areas separately. An icon cannot prove a detail appears in the scene. " +
       "Follow ILLUSTRATIONS.md. Report omissions, unexpected details and unchecked views. " +
       "Append prompt history to ART-PROMPTS.md. Report clear corrections and ask about story choices. " +

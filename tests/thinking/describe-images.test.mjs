@@ -16,10 +16,10 @@ function draft(t) {
   writeFileSync(join(root,"listing.json"),JSON.stringify({id:"island",title:"Island",description:"A journey."}));
   const file = join(dir,"images.json");
   const images = [
-    {file:"quay.webp",kind:"location",description:"On shore.",alt:"Timbers.",exitMarkers:[{marker:"boat",x:5,y:25}]},
-    {file:"bank.webp",kind:"reverse",from:["quay.webp"],alt:"Across the water."},
-    {file:"raft.webp",kind:"object",description:"When tied up.",alt:"A raft."},
-    {file:"chart.webp",kind:"handout",description:"On inspection.",alt:"The coast."}
+    {file:"quay.webp",kind:"location",description:"On shore.",caption:"Timbers.",exitMarkers:[{marker:"boat",x:5,y:25}]},
+    {file:"bank.webp",kind:"reverse",from:["quay.webp"],caption:"Across the water."},
+    {file:"raft.webp",kind:"object",description:"When tied up.",caption:"A raft."},
+    {file:"chart.webp",kind:"handout",description:"On inspection.",caption:"The coast."}
   ];
   const art = readFileSync(new URL("../../authoring/classic/templates/cover.webp",import.meta.url));
   for (const image of images) writeFileSync(join(dir,image.file),art);
@@ -73,7 +73,7 @@ test("only reviewed private descriptions change, leaving public text, layout and
   assert.equal(readFileSync(file,"utf8"),original.replace('"On shore."',JSON.stringify(description))
     .replace("On inspection.","On inspection. Two islands."));
   const {art} = readThinkingFolder(root);
-  assert.equal(art.assets.get("quay.webp").alt,"Timbers.");
+  assert.equal(art.assets.get("quay.webp").caption,"Timbers.");
   assert.deepEqual(art.images[0],{kind:"location",file:"quay.webp",description,markers:["boat"]});
   assert.equal(art.images.length,3);
   assert.equal(art.images[1].description,"When tied up.");
@@ -96,7 +96,7 @@ test("invalid partial edits and oversized input leave the original untouched", a
   const {root,dir,file,apply} = draft(t);
   const old = readFileSync(file);
   const valid = {file:"raft.webp",description:"When tied up. Three logs."};
-  for (const invalid of [valid,null,{...valid,alt:"spoiler"},{...valid,file:"bank.webp"},
+  for (const invalid of [valid,null,{...valid,caption:"spoiler"},{...valid,file:"bank.webp"},
     {...valid,file:"../module.md"},{...valid,description:"x".repeat(321)},{...valid,description:"two\nlines"}]) {
     await assert.rejects(apply([valid,invalid]));
     assert.deepEqual(readFileSync(file),old);

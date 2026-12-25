@@ -1,5 +1,7 @@
 # 060 · Use the same conventions for Thinking media
 
+[062](062-thinking-backgrounds.md) supersedes this record on background audio and public image captions.
+
 This supersedes the file location in [059](059-thinking-cast.md) and extends [045](045-illustrated-thinking.md) and [058](058-spoken-thinking.md). The owner requested a hard cut. No compatibility reader or save migration is provided.
 
 [061](061-thinking-narration.md) extends these conventions to pre-recorded narration and replaces the cast’s readings.

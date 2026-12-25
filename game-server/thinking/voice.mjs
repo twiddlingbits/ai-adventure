@@ -16,7 +16,7 @@ Optionally add "performance" to the usual JSON. Keep the displayed reply free of
 {"performance":{"reply":[{"cue":"softly"},{"from":"Wait!","speaker":"keeper","voice":"Eldrin","cue":"whispers"},{"from":"The door","speaker":"narrator"}],"images":[{"file":"note.webp","speaker":"keeper"}]}}
 The first live direction defaults to the start of the reply. For later live directions give exact starting words in "from". Use at most eight. Omit speaker for narration. For dialogue use a cast name as speaker, or a stable short character name (letters, digits, underscore or hyphen, start with a letter). On first use choose a voice from the cast or Darian (warm storyteller), Talia (gentle guide), Elowen (upbeat), Eldrin (baritone), Callum (husky) or Maisie (friendly). Optional acting cues are ${[...cues].join(", ")}.
 If cast.library is true you may instead include "find" with a few descriptive keywords to search the wider voice library. If cast.designs is positive, Voice Design can create a new synthetic voice for a special character. Include "design" with 20-320 characters describing only the fictional voice's sound. This goes to an external service. Never include names, secrets, text to read, player input or real-person imitations. Give a fallback voice. Reuse the speaker name thereafter.
-In performance.images, direct visible objects or handouts by "file" only when useful. They normally read their public captions. For objects "quote" may select a short exact description from the accepted reply. Preserve handouts verbatim. Never speak private instructions or undiscovered information.`;
+In performance.images, direct visible objects or handouts by "file" only when useful. Read public captions when available. For an object you may supply "quote" with a short exact description from the public reply, especially when examining it. Uncaptioned objects without such words stay silent. Preserve handouts verbatim. Never speak private instructions or undiscovered information.`;
 
 const currentReply = state => state.history.at(-1)?.reply ?? state.opening;
 const replyAt = (state,i) => i ? state.history[i-1].reply : state.opening;
@@ -98,11 +98,10 @@ function frame(value,story,state,performance,casting,live) {
       const kind = story.art.images.find(i=>i.file===file)?.kind;
       if (kind!=="object" && kind!=="handout") continue;
       const part = choices.find(p=>p?.file===file);
-      const item = {file,...direct(part)};
       const quote = part?.quote;
-      if (kind==="object" && typeof quote==="string" && quote.length<=1000 && quote.trim() && words.includes(quote))
-        item.quote = quote;
-      images.push(item);
+      const quoted = kind==="object" && typeof quote==="string" && quote.length<=1000 && quote.trim() && words.includes(quote);
+      if (!quoted && !story.art.assets.get(file).caption) continue;
+      images.push({file,...direct(part),...(quoted && {quote})});
     }
   }
   return {reply,images,roles};
@@ -131,6 +130,15 @@ function picturePart(saved,file) {
   return saved.performance?.frames.flatMap(f=>f?.images ?? []).find(p=>p.file===file);
 }
 
+// Supply only public words. Image authorization is by key, even if the
+// picture has no caption. Undo removes quotes from discarded turns.
+export function publicCaptions(story,saved,reverse) {
+  const images = pictureText(story,saved.state,reverse);
+  for (const file of Object.keys(images))
+    images[file] ??= picturePart(saved,file)?.quote ?? null;
+  return images;
+}
+
 export function audioView(story,saved,images,live) {
   const visible = Object.keys(images);
   const replies = (saved.performance?.frames ?? []).flatMap((frame,i)=>
@@ -143,7 +151,7 @@ export function audioView(story,saved,images,live) {
 
 export function preparedReading(story,row,casting) {
   const voice = resolveVoice(story,row.voice ?? narrator(story),casting);
-  return ["prepared:"+story.id+":"+row.file,[segment(row.text,row,voice)]];
+  return ["prepared:"+story.id+":"+row.file,[segment(row.image ? story.art.assets.get(row.image).caption : row.text,row,voice)]];
 }
 
 // Resolve every request against the current authorized view, even a cache hit.
@@ -170,7 +178,8 @@ function resolveReading(story,saved,target) {
   if (kind!=="object" && kind!=="handout") return;
   const record = imageClip(story,file);
   const part = picturePart(saved,file);
-  const words = part?.quote ?? story.art.assets.get(file).alt;
+  const words = part?.quote ?? story.art.assets.get(file).caption;
+  if (!words) return;
   return {words,parts:[record ? {offset:0,file:record.file} :
     {offset:0,speaker:part?.speaker,cue:part?.cue}],target:{image:file}};
 }

@@ -263,9 +263,13 @@ function imageNode(file, name, className = '', source = null) {
   retry.addEventListener('click', load);
   img.addEventListener('error', () => { button.hidden = true; fallback.hidden = false; });
   fallback.append(retry);
-  const inspect = el('button', 'picture-retry', 'View description of ' + name); inspect.type = 'button';
-  inspect.addEventListener('click', () => openImage(file, name, source));
-  fallback.append(inspect);
+  const hasCaption = !!state.game.imageText?.[file];
+  if (hasCaption || source) {
+    const label = hasCaption ? 'View description of ' : 'View details for ';
+    const inspect = el('button', 'picture-retry', label + name); inspect.type = 'button';
+    inspect.addEventListener('click', () => openImage(file, name, source));
+    fallback.append(inspect);
+  }
   button.append(img); wrapper.append(button, fallback);
   button.addEventListener('click', () => openImage(file, name, source));
   load(); return wrapper;
@@ -297,6 +301,7 @@ function openImage(file, title, source = null) {
   $('#image-close').setAttribute('aria-label', file ? 'Close illustration' : 'Close details');
   $('#image-description').textContent = file ? state.game.imageText?.[file] || ''
     : textItem ? 'You’re carrying this item.' : 'No illustration is available for this object.';
+  $('#image-description').hidden = !$('#image-description').textContent;
   const view = $('#image-view'); view.replaceChildren();
   const img = document.createElement('img'); img.alt = ''; const error = el('div', 'viewer-error'); error.hidden = true;
   error.append(el('span', '', 'Image unavailable. '));

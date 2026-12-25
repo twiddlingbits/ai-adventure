@@ -59,7 +59,7 @@ Open `ILLUSTRATIONS.md`, `VOICES.md`, `NARRATION.md` and `EFFECTS.md` beside the
 
 Use one private `ELEVENLABS_API_KEY` per environment. Your laptop key covers authoring and local play. A hosted site uses its own key. Run `ai-adventure prepare-voice` to estimate the whole list. Add `--file last-crossing.mp3` for one clip. Add `--generate` to spend credits on the requested recordings. Use `--export` to copy prepared clips into `narration/`. Auditions, bindings and synced library entries stay under `.ai-adventure/voices/`.
 
-Use `ai-adventure prepare-effect --file clink.mp3 --kind event --duration 1 --text "One small coin landing on stone"` to preview an effects job. Add `--generate` only to pay for generation. Approve clips in `effects/effects.json`. Prepared sound effects work without a speech key.
+Use `ai-adventure prepare-effect --file clink.mp3 --kind event --duration 1 --text "One small coin landing on stone"` to preview an effects job. Add `--generate` only to pay for generation. Approve clips in `effects/effects.json`. For instrumental music, preview `ai-adventure prepare-effect --music --file crossing.mp3 --kind ambience --duration 90 --text "Quiet strings with a gentle sway"`. Music and environmental sounds share one background loop. Selecting the same file again in another location keeps it playing. Prepared effects work without a speech key.
 
 ElevenLabs receives the words to perform and delivery cues. This can include a name or other details repeated in the story. Cached recordings live in `.ai-adventure/speech/`. Back up recordings you want to keep and delete private recordings you no longer need. Set `AI_ADVENTURE_VOICE_HOME` to the same private working directory for preparation and play if using the multi-story development menu. Each server or preparation process allows up to 100 new speech requests and 10,000 input characters across its sessions. A restart resets those local limits. Provider limits and charges are separate. An interrupted request can still cost credits.
 
@@ -88,11 +88,11 @@ If you installed the previous CLI globally, uninstall it with `npm uninstall --g
 
 ## Update a Thinking adventure
 
-If your draft has a starting scene in JSON, update the source before rebuilding. Players with saves from that format will need to start a new game.
+Update older drafts before rebuilding, including any with a JSON opening, an `alt` field on an image or a copied image script in the narration list. After conversion, start a new game. Old saves stay with their original build.
 
 1. Add a single-line `title` beside `id` and `description` in `listing.json`. A heading in `module.md` is optional.
 2. Replace the scene block in `module.md` with prose. Explain where the player starts, what they carry, the known exits, their goal and which clues they can see. Keep the whole module within 12,000 characters. The Game Master uses it to write the introduction and fill in the panel.
-3. For illustrated play, remove `opening` from `images/images.json`. Keep `theme` and `images`. Describe when to show each picture.
+3. For illustrated play, remove `opening` from `images/images.json`. Keep `theme` and `images`. Describe when to show each picture. Rename `alt` to `caption`. Keep captions for handouts, reverse views and recorded objects. Omit them for other pictures if redundant. On object and handout recordings use `image` and remove `text` and `description`. Check the MP3 against the caption. Reply recordings still require both fields.
 4. Move your cast to `voices/voices.json` and provide the `voices` array. Give effects a top-level `effects` array with a full MP3 `file`, `kind` (`event` or `ambience`) and `description` for each entry. Use a new save for the revised adventure.
 5. Run `ai-adventure check` and `ai-adventure test`. Build into a fresh folder with `ai-adventure build --out ../new-build`. Start a new game and check the introduction, panel and pictures for missing clues or spoilers.
 

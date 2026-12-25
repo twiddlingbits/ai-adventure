@@ -77,7 +77,7 @@ test("illustrated web adventures leave the paired text comparisons unchanged",()
   assert.equal(sample.hollow.image,"hut.webp");
   assert.deepEqual(pictureExitMarkers(cave,sample.hollow).map(m=>m.exit),sample.hollow.exits.map(e=>e.label));
   assert.equal(pictureObjectTargets(cave,sample.hollow).length,3);
-  assert.ok(bees.module.includes(bees.art.assets.get(page).alt.match(/“.*”/u)[0]));
+  assert.ok(bees.module.includes(bees.art.assets.get(page).caption.match(/“.*”/u)[0]));
   for (const file of ["orchard.webp","orchard-swarm.webp"]) {
     assert.ok(bees.art.images.some(i=>i.file===file && i.kind==="location"));
   }
@@ -150,7 +150,8 @@ test("the manifest identifies each picture once and invalid references fail befo
   assert.throws(()=>read(c=>c.images[0].file="../secret.webp"), /file/);
   assert.throws(()=>read(c=>c.images[0].id="redundant"), /needs/);
   assert.throws(()=>read(c=>c.images[0].kind="other"), /kind/);
-  assert.throws(()=>read(c=>c.images[0].alt=" "), /alt/);
+  assert.throws(()=>read(c=>c.images[0].caption=" "), /caption/);
+  assert.throws(()=>read(c=>c.images[0].alt="legacy"),/obsolete/);
   assert.throws(()=>read(()=>{}),/kitchen.webp/);
   writeFileSync(join(dir,"kitchen.webp"),"wrong file");
   assert.throws(()=>read(()=>{}), /WebP/);
@@ -235,7 +236,7 @@ test("the cached artist brief and one private correction cover the whole illustr
     assert.equal(story.content[0].prompt_cache_breakpoint.mode,"explicit");
     assert.equal(JSON.parse(frame.content).notebook,initial.memory);
     assert.deepEqual(JSON.parse(frame.content).puzzlesSolved,["Unlatched the door"]);
-    assert.ok(!Object.hasOwn(images[0],"alt"));
+    assert.ok(!Object.hasOwn(images[0],"caption"));
   }
 });
 
@@ -355,7 +356,7 @@ function markerManifest(t) {
   const files = [["kitchen.webp","location"],["yard.webp","location"],["key.webp","object"],[page,"handout"]];
   const manifest = {
     theme:"storybook",
-    images:files.map(([file,kind])=>({file,kind,description:file,alt:file})),
+    images:files.map(([file,kind])=>({file,kind,description:file,caption:file})),
   };
   for (const [file] of files) writeFileSync(join(dir,file),bees.art.assets.get(file).bytes);
   return (change=()=>{})=>{

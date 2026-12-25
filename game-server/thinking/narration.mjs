@@ -7,7 +7,9 @@ import { narrator } from "./casting.mjs";
 import { checkClip, mediaFile, mediaLine } from "./media.mjs";
 
 const stat = path=>lstatSync(path,{throwIfNoEntry:false});
-const fields = ["file","kind","description","text","voice","cue","image"];
+const fields = ["file","kind","voice","cue"];
+const scripts = [...fields,"description","text"];
+const captions = [...fields,"image"];
 
 // A script is the public transcript of one approved recording. Image clips
 // follow discovery of that image and never enter the GM's reply choices.
@@ -31,18 +33,23 @@ export function withNarration(story,directory,preparing=false) {
   const files = new Set();
   let total = 0;
   for (const item of list) {
-    const {file,kind,description,text,voice=narrator(story),cue,image} = item ?? {};
-    if (!mediaFile(file,".mp3") || files.has(file) || Object.keys(item).some(field=>!fields.includes(field)) ||
-        !mediaLine(description) || !mediaLine(text,2000) || text!==text.trim() ||
-        !names.has(voice) || (cue!==undefined && !cues.has(cue)))
-      throw Error("Each narration needs a unique lowercase MP3 file, kind, description and exact text. Check the optional voice and cue.");
+    const {file,kind,description,voice=narrator(story),cue,image} = item ?? {};
+    const readsImage = kind==="object" || kind==="handout";
+    const allowed = readsImage ? captions : scripts;
+    if (!mediaFile(file,".mp3") || files.has(file) || !names.has(voice) || (cue!==undefined && !cues.has(cue)))
+      throw Error("Each narration needs a unique lowercase MP3 file and kind. Check the optional voice and cue.");
+    if (Object.keys(item).some(field=>!allowed.includes(field)))
+      throw Error(readsImage ? "Use image alone for a recorded caption. Remove text and description from that recording." :
+        "Use only file, kind, description, text and optional voice and cue for a reply recording.");
     files.add(file);
-    if (kind==="object" || kind==="handout") {
-      if (images.has(image) || !story.art?.images.some(i=>i.file===image && i.kind===kind) ||
-          story.art.assets.get(image).alt!==text)
-        throw Error("Use one recording per object or handout image. Match its kind and public alt text exactly.");
+    const text = readsImage ? story.art?.assets.get(image)?.caption : item.text;
+    if (readsImage) {
+      if (images.has(image) || !story.art?.images.some(i=>i.file===image && i.kind===kind) || !text)
+        throw Error("Use one recording per object or handout image. Match its kind and give the image a caption.");
       images.set(image,file);
-    } else if ((kind==="narration" || kind==="dialogue") && image===undefined) {
+    } else if (kind==="narration" || kind==="dialogue") {
+      if (!mediaLine(description) || !mediaLine(text,2000) || text!==text.trim())
+        throw Error("Give each reply recording a private description and exact text.");
       choices.push({file,kind,description,text,voice});
     } else throw Error("Choose narration or dialogue for a reply, or object or handout with a matching image.");
     const data = stat(join(folder,file));

@@ -35,6 +35,31 @@ test("a confirmed effect and seamless ambience use the fixed MP3 endpoint and on
   }
 });
 
+test("instrumental music uses the composition endpoint only during confirmed preparation",async ()=>{
+  const calls=[];
+  const {generate}=createEffects({apiKey,secondsLimit:603,fetch(url,options){
+    calls.push({url,...options});
+    return calls.length===1 ? audio(Buffer.concat([marker,Buffer.alloc(1048576)])) :
+      new Response(apiKey,{status:403});
+  }});
+  const job={...input,music:true,text:"Quiet strings.",duration:600,loop:true};
+  for (const bad of [{duration:2.99},{duration:601},{loop:false},{confirm:false},{music:"yes"}])
+    await assert.rejects(generate({...job,...bad}));
+  assert.equal(calls.length,0);
+  assert.ok((await generate(job)).length>1048576);
+  const [call]=calls;
+  assert.equal(call.url,"https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128");
+  assert.equal(call.headers["xi-api-key"],apiKey);
+  assert.equal(call.redirect,"error");
+  const data=JSON.parse(call.body);
+  assert.deepEqual(data,{model_id:"music_v2_5",force_instrumental:true,music_length_ms:600000,prompt:data.prompt});
+  assert.match(data.prompt,/^Quiet strings\. .*loop/);
+  await assert.rejects(generate({...job,duration:3,loop:false}),/Music permission/);
+  assert.equal(JSON.parse(calls[1].body).prompt,job.text);
+  await assert.rejects(generate(job),/batch limit/);
+  assert.equal(calls.length,2);
+});
+
 test("validate configuration, consent, prompt and duration before reserving a request", async () => {
   for (const options of [{ apiKey: "" }, { apiKey: "bad\nkey" }, { callLimit: -1 }, { secondsLimit: NaN }, { timeoutMs: 0 }])
     assert.throws(() => createEffects({ apiKey, ...options }));

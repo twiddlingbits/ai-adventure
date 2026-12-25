@@ -1,5 +1,7 @@
 # 061 · Select recordings within a spoken reply
 
+[062](062-thinking-backgrounds.md) supersedes this record on image-bound recordings.
+
 This replaces the recording layout in [059](059-thinking-cast.md) and extends [060](060-thinking-media.md). The owner requested a hard cut.
 
 ## Why

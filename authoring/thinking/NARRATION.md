@@ -31,13 +31,13 @@ Put `narration/narration.json` and the approved MP3s together in the adventure f
 | --- | --- |
 | `file` | Unique lowercase MP3 filename, such as `last-crossing.mp3`. |
 | `kind` | Use `narration` for a passage or `dialogue` for a spoken line. Use `object` or `handout` to read an image’s public caption. |
-| `description` | Private guidance for choosing the recording, on one line up to 320 characters. |
-| `text` | Exact spoken words, including punctuation, on one line up to 2,000 characters. Omit surrounding spaces and acting tags. |
+| `description` | For reply passages only. Private guidance for choosing the recording, on one line up to 320 characters. |
+| `text` | For reply passages only. Exact spoken words, including punctuation, on one line up to 2,000 characters. Omit surrounding spaces and acting tags. |
 | `voice` | Optional cast or preset name. Defaults to the narrator. |
 | `cue` | Optional acting direction for preparation, such as `softly`, `warmly`, `whispers` or `serious`. It cannot change a finished recording. |
-| `image` | Required only for an object or handout. Give the exact image filename and copy its public `alt` into `text`. Use one recording per image. |
+| `image` | Required only for an object or handout. Give the exact image filename. Its public `caption` supplies the script. Use one recording per image. |
 
-For example, a handout entry could be `{"file":"note.mp3","kind":"handout","description":"The ferryman’s farewell note.","image":"note.webp","text":"I kept your seat.","voice":"Ferryman"}`. The clip becomes playable when the image does. The arrival reply covers the location.
+For a picture with `caption` set to “I kept your seat.”, the whole recording entry can be `{"file":"note.mp3","kind":"handout","image":"note.webp","voice":"Ferryman"}`. The player can listen once the picture is available. The image already determines the words and when the recording applies. The loader rejects `text` and `description` on image recordings. The arrival reply covers the location.
 
 ## How the GM chooses
 
@@ -72,7 +72,7 @@ ai-adventure check
 ai-adventure build
 ```
 
-Omit `--file` for the whole list. Generation sends the selected words and cues to ElevenLabs, even for passages a player has yet to discover. Export copies prepared audio from the private cache to the named files. Existing MP3s count as finished. If you change the script, cue or voice, move the old MP3 outside the adventure and prepare a replacement. Listen to every file before sharing. Validation cannot tell what someone actually said in a recording.
+Omit `--file` for the whole list. Generation sends the selected words and cues to ElevenLabs, even for passages a player has yet to discover. Export copies prepared audio from the private cache to the named files. Existing MP3s count as finished. If you change the script, image caption, cue or voice, move the old MP3 outside the adventure and prepare a replacement. Listen to every file before sharing. Validation cannot tell what someone actually said in a recording.
 
 Use 1–128 entries within 64 KiB. The reply choices sent to the GM must fit in 12,000 bytes, including filenames, descriptions, transcripts and voice names. Object and handout recordings stay outside that allowance. Supply regular MP3s up to 4 MiB each and 64 MiB together. For smooth transitions use the same format as live speech, 44.1 kHz at 128 kbps. Only listed clips ship. Test the build with and without `--voice`. Compare [the private history](../PLAYTEST.md#check-narrator-and-character-voices) to what you heard. Check [who pays for speech](../PUBLISH.md#who-pays-for-speech) before sharing.
 
