@@ -1,5 +1,16 @@
 import {el} from '../shared/story-card.js';
 
+// Count repeated uses of each file across both item lists in a single render.
+// Picking up an unrelated item must not reset a movie or its Pause setting.
+export function itemSlots() {
+  const counts = new Map();
+  return file => {
+    const index = counts.get(file) ?? 0;
+    counts.set(file,index+1);
+    return 'tile' + index;
+  };
+}
+
 // Keep the browser's own buffer and playhead. No blob fetch, extra poster or
 // second video for the close-up. A slot describes a place on the page, not a
 // permanent entitlement to a picture.
@@ -12,15 +23,23 @@ export function illustrationPlayer() {
       if (clip) {
         clip.visible = isIntersecting;
         clip.sync();
-      } else if (isIntersecting && target.isConnected && stills.has(target)) {
-        observer.unobserve(target);
-        stills.get(target)();
-        stills.delete(target);
+      } else if (stills.has(target)) {
+        const still = stills.get(target);
+        still.visible = isIntersecting;
+        showStill(target, still);
       }
     }
   });
+  function showStill(target, still) {
+    if (!still.visible || !target.isConnected || document.hidden ||
+        (document.querySelector('dialog[open]') && !target.closest?.('dialog[open]'))) return;
+    observer.unobserve(target);
+    stills.delete(target);
+    still.load();
+  }
   function update() {
     for (const clip of clips.values()) clip.sync();
+    for (const [target, still] of stills) showStill(target, still);
   }
   // IntersectionObserver sees through a modal backdrop. Stop the covered
   // movies until the player returns to the story.
@@ -32,7 +51,7 @@ export function illustrationPlayer() {
   });
 
   function defer(img, load) {
-    stills.set(img, load);
+    stills.set(img, {load,visible:false});
     observer.observe(img);
   }
   function mount(slot, url, picture, button, inspect) {

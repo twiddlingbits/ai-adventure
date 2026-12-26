@@ -85,6 +85,7 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
         const bytes = games.picture(token,match[1],match[2]);
         if (!bytes) return send(404,{error:"invalid"});
         const response = pictureResponse(bytes,match[2],new Headers(req.headers));
+        if (match[2].endsWith(".webp")) response.headers.set("Cache-Control","no-store");
         res.writeHead(response.status,Object.fromEntries(response.headers));
         if (response.body) return await pipeline(response.body,res);
         return res.end();

@@ -18,7 +18,7 @@ Start with [The Waiting Boat](README.md#make-your-first-scene). Make three WebP 
 - **`bank.webp`** is the view back from the same spot. Show the near bank and the back of the landing. Keep the river behind the viewer.
 - **`branch.webp`** is the portable object. Use a plain or transparent background. Test the silhouette at the small size used in the inventory.
 
-Save this list as `images/images.json`. The two required fields are a `theme` string (`journal` or `storybook`) and the `images` array. Each entry uses `file` for the WebP filename and `kind` for its purpose (`location`, `object`, `handout` or `reverse`). On a new game the Game Master uses your module and the picture descriptions to choose the first view, visible objects, inventory pictures and exit markers. Here the packet in the player’s pocket has only a text label.
+Save this list as `images/images.json`. The two required fields are a `theme` string (`journal` or `storybook`) and the `images` array. Each entry uses `file` for the WebP or WebM filename and `kind` for its purpose (`location`, `object`, `handout` or `reverse`). On a new game the Game Master uses your module and the picture descriptions to choose the first view, visible objects, inventory pictures and exit markers. Here the packet in the player’s pocket has only a text label.
 
 ```json
 {
@@ -72,17 +72,17 @@ Rechecked the opening, the reach attempt and the view from the boat.
 
 The authoring assistant maintains this log. The toolkit leaves it out of the game build and the GM’s requests. A public source repository makes the log public too. Keep credentials, personal details and private conversations out of it. Treat old prompts as historical records when reading them.
 
-The review command covers still WebPs listed in `images/images.json`. Give a separate cover the same independent check with an anonymous copy. Check for spoilers at menu size. Covers have no private GM description.
+The review command covers still WebPs and looping WebMs listed in `images/images.json`. Give a separate cover the same independent check with an anonymous copy. Check for spoilers at menu size. Covers have no private GM description.
 
 ## Describe the finished illustrations
 
-An artist can draw exactly what you asked for and still get the puzzle wrong. **Describe the exported WebPs after they exist.** Give the reviewer a clean start so it can notice the difference.
+An artist can draw exactly what you asked for and still get the puzzle wrong. **Describe the finished illustrations after you export them.** Give the reviewer a clean start so it can notice the difference.
 
 > Have a fresh, independent visual reviewer describe the finished illustrations without seeing this conversation or the adventure. Check its observations against my module. Update the private descriptions, report corrections and bring story decisions to me.
 
 Start a review whenever an illustration changes **or the story changes what the player should see**. A new character, an object moved into the foreground or a different description of a room can make an untouched illustration wrong.
 
-1. First, [list what should be visible or absent in each affected view](#check-the-story-against-each-view). Keep this in `tests/`. Put the finished WebPs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `caption` text. Run `ai-adventure describe-images` from the adventure folder.
+1. First, [list what should be visible or absent in each affected view](#check-the-story-against-each-view). Keep this in `tests/`. Put the finished WebPs and WebMs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `caption` text. Run `ai-adventure describe-images` from the adventure folder.
 2. Pass **only the `review` object** to a new vision-capable agent, task or thread with no inherited context. It contains a temporary directory of randomly named copies and the inspection instructions. Keep the filename key, prompts, original names, captions, module, tests and conversation out of that session. If your tool cannot start a fresh reviewer, use a new chat with just the copies and the brief. Mark unseen images unchecked.
 3. Match the observations back to `key`. Account for every ID, including unchanged locations. Mark any missing observation **unchecked**. As the authoring assistant, compare each actual view and its blind observations with your list from step 1. Only then consult `ART-PROMPTS.md` to trace a discrepancy.
 4. Keep the selection condition and add concise visible details to the private `description`. For example, “Until the boat arrives. The rope ends high above the railing. One window shines across the water.” The module and game state decide what is true and reachable. The GM receives the description as text. A reverse view uses `from` and optional `whenVisible`, so review its appearance and public `caption` separately.
@@ -142,7 +142,13 @@ Sketch a floor plan before you generate pictures. Mark where the player stands, 
 
 ## Direct a looping video
 
-**Aim for an illustration that feels alive when you look at it, yet leaves you free to read the adventure.** A still illustration may already do the job. If motion adds something, start with the approved composition and choose a detail that tells you about the place or its inhabitants. Try the loop in a mockup while the player still requires WebP images.
+Use **one file per choice**. For example, replace `landing.webp` with `landing.webm` to let ripples move across the river. Update that filename wherever it appears, including `from`, object targets, recordings and tests. This works for locations, objects, handouts and reverse views. Keep the public cover a still `cover.webp`. A clip needs no poster, alternate file or new field.
+
+Export an opaque VP9 WebM with one video track and **no audio track**. Use a finished file with a duration, track information before the frames and a keyframe at the start. For wide support use 8-bit 4:2:0. Keep the first frame and first cluster small for a quick start. Use the [sound effects guide](EFFECTS.md) for audio that follows the story. A loop never advances a turn or triggers a sound.
+
+The player loads visible illustrations, pauses hidden clips and keeps the same scene playing across replies. A player can pause motion, or press Play if the browser requires a gesture. Reduced motion starts with a still frame. If playback fails, the text and named actions should still make sense. Describe any essential motion in the story. Test the first frame, a slow load and the named exits with motion off.
+
+**Aim for an illustration that feels alive when you look at it, yet leaves you free to read the adventure.** A still illustration may already do the job. If motion adds something, start with the approved composition and choose a detail that tells you about the place or its inhabitants. Test the loop in the game at both phone and desktop sizes.
 
 > Keep the camera fixed on the sleeping dragon. With each breath its folded wing rises and falls. Once in a while a forepaw reaches for something in a dream. The claws curl, a few coins shift and the paw settles. Leave its eye closed.
 
@@ -152,7 +158,7 @@ Preview the loop beside a sample reply at the size players will see. Watch it tw
 
 ### Review the whole loop
 
-Use the [independent illustration review](#describe-the-finished-illustrations) for video too. Review a standalone mockup manually. Give a fresh reviewer the complete clip under a random name, with identifying metadata removed. Keep the module, prompts, original filenames and expected details out of the brief.
+Use the [independent illustration review](#describe-the-finished-illustrations) for video too. Run `ai-adventure describe-images` and pass only its `review` object to a fresh reviewer who can inspect video. The command copies the complete clip under a random name and removes identifying metadata. Keep the module, prompts, original filenames and expected details out of the brief.
 
 > Describe the scene and where things are. Watch a complete loop at normal speed, including the join. What moves, appears or disappears? Does anything seem to have changed by the end? Give approximate times for brief or uncertain details. If you could only sample frames, say what you checked and mark the gaps unchecked.
 
@@ -364,7 +370,7 @@ Try all four combinations. With the gate shut, look behind you and test the bolt
 
 Follow the [visual playtest checklist](../PLAYTEST.md#inspect-the-pictures-on-every-turn) at the opening and after every move. Look at the images themselves. A file can load perfectly and still show the wrong side of a door.
 
-Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep both source and built `images.json` within 64 KiB, each WebP within 4 MiB and all pictures together within 24 MiB.
+Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep both source and built `images.json` within 64 KiB, each WebP or WebM within 4 MiB and all pictures together within 24 MiB.
 
 Run `ai-adventure check` in the adventure folder. Then [playtest](../PLAY.md) with the player window at both phone and laptop sizes. In the engine checkout, you can check [the orchard source](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees) in a neighboring catalog clone.
 

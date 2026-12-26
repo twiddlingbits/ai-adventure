@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {illustrationPlayer} from '../../player/thinking/video.mjs';
+import {illustrationPlayer,itemSlots} from '../../player/thinking/video.mjs';
 
 // Exercise the real controller with independent visibility, decoding and play
 // events. No media, clock, saved journey or network is needed for these tests.
@@ -67,6 +67,40 @@ function setup(t, {supported = true, reduce = false} = {}) {
   const modal = open => { dialogOpen = open; modalChanged(); };
   return {media, place, visible, requests, observed, doc, motion, modal};
 }
+
+test('taking another item preserves a paused tile while duplicate files keep separate players',t=>{
+  const {place,visible,requests} = setup(t);
+  const before = itemSlots();
+  before('key.webp');
+  const first = place('/glow.webm',before('glow.webm'));
+  visible(first.video);
+  first.toggle.fire('click');
+  const after = itemSlots();
+  const next = place('/glow.webm',after('glow.webm'));
+  visible(next.video);
+  assert.equal(next.video,first.video);
+  assert.equal(next.video.paused,true);
+  assert.deepEqual(requests,['/glow.webm']);
+  assert.notEqual(place('/glow.webm',after('glow.webm')).video,first.video);
+});
+
+test('hidden tabs and modal backdrops wait to load stills, but a visible dialog can request one',t=>{
+  const {media,visible,modal,doc,requests} = setup(t);
+  const still = {isConnected:true};
+  doc.hidden = true;
+  media.defer(still,()=>requests.push('scene'));
+  visible(still);
+  modal(true);
+  doc.hidden = false;
+  doc.fire('visibilitychange');
+  assert.deepEqual(requests,[]);
+  const detail = {isConnected:true,closest:()=>true};
+  media.defer(detail,()=>requests.push('detail'));
+  visible(detail);
+  assert.deepEqual(requests,['detail']);
+  modal(false);
+  assert.deepEqual(requests,['detail','scene']);
+});
 
 test('no hidden requests, including stills and handouts, and no new source on redraw', t => {
   const {media, place, visible, requests, observed, modal, doc} = setup(t);

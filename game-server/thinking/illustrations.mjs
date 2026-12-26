@@ -34,7 +34,7 @@ function checkObjectTargets(image, objects, here) {
 }
 
 // Choose a folder explicitly. Public names never become filesystem paths at request time.
-export function illustrate(story, directory, candidate) {
+export function illustrate(story, directory, candidate, reviewImages = false) {
   if (!lstatSync(directory).isDirectory()) throw Error("Expected a picture directory");
   // Author tools can check an edit against the same limits before replacing the file.
   const source = candidate ?? localFile(directory,"images.json",65536);
@@ -96,14 +96,17 @@ export function illustrate(story, directory, candidate) {
       if (names.has(key)) throw Error(path+" repeats a marker on the same picture");
       names.add(key);
     }
-    const bytes = localFile(directory,file,4*1024*1024);
+    const sourceBytes = localFile(directory,file,4*1024*1024);
+    // Use the same anonymous stream in builds, play and review. Never expose
+    // export notes or container attachments to a player.
+    const bytes = video ? reviewWebM(sourceBytes) : sourceBytes;
     total += bytes.length;
     if (total > 24*1024*1024) throw Error("The picture set exceeds 24 MiB");
-    if (video) reviewWebM(bytes);
-    else if (bytes.length < 20 || bytes.toString("latin1",0,4) !== "RIFF" ||
-        bytes.readUInt32LE(4) !== bytes.length-8 || bytes.toString("latin1",8,12) !== "WEBP")
+    if (!video && (bytes.length < 20 || bytes.toString("latin1",0,4) !== "RIFF" ||
+        bytes.readUInt32LE(4) !== bytes.length-8 || bytes.toString("latin1",8,12) !== "WEBP"))
       throw Error(here+".file is not a WebP file: "+file);
-    hash.update(createHash("sha256").update(bytes).digest());
+    // Review expires even on metadata edits. Saves depend only on playable data.
+    hash.update(createHash("sha256").update(reviewImages ? sourceBytes : bytes).digest());
     assets.set(file,{caption,bytes,exitMarkers,objectTargets:image.objectTargets ?? []});
   });
   // Give the model the names it can attach to exits at each location. The

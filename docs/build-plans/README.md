@@ -86,7 +86,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06V | Thinking audio controls and reading | Complete locally | [Plan](06v-thinking-audio/PLAN.md) · [Results](06v-thinking-audio/RESULTS.md) |
 | 06W | Simpler audio and game layout | Complete locally | [Plan](06w-player-polish/PLAN.md) · [Results](06w-player-polish/RESULTS.md) · `f2edcc4` |
 | 06X | Recover interrupted openings and audio | Complete locally | [Plan](06x-player-recovery/PLAN.md) · [Results](06x-player-recovery/RESULTS.md) · `e856a43` |
-| 06Y | Silent WebM illustrations | Proposal for review | [Plan](06y-thinking-video/PLAN.md) |
+| 06Y | Silent WebM illustrations | In progress | [Plan](06y-thinking-video/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

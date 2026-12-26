@@ -40,7 +40,7 @@ ai-adventure play --assistant
 
 For private Thinking feedback, add `--playtest` to either play command. Each new game gets a file in `.ai-adventure/playtests/`. The [playtest guide](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/PLAYTEST.md) explains how to compare revisions and report the GM’s feedback to the author.
 
-For illustrated adventures, [record each art prompt](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/thinking/ILLUSTRATIONS.md#keep-a-prompt-history) in `ART-PROMPTS.md` beside the module. Run `ai-adventure describe-images` to prepare the finished WebPs for an independent review. The guide explains how to apply the descriptions afterward.
+For illustrated adventures, [record each art prompt](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/thinking/ILLUSTRATIONS.md#keep-a-prompt-history) in `ART-PROMPTS.md` beside the module. Run `ai-adventure describe-images` to prepare the finished stills and silent video loops for an independent review. The guide explains how to apply the descriptions afterward.
 
 ## Choose a Game Master for local testing
 
@@ -55,7 +55,7 @@ Pre-recorded narration comes with the adventure and needs no speech key. For liv
 
 Run `ai-adventure play --assistant --voice` or `ai-adventure play --openai --voice`. Press Play on a reply, handout or item close-up. The arrival reply covers the location. Under **Audio**, set **Narration/SFX** and **Background** independently. Both start on. Use your device volume for speech and the three squares for the background level. Your browser remembers that level and both checkboxes across games on the same site. Item and handout readings always wait for Play. A browser can require a tap to begin playback. Add `--playtest` for private images, voices, narration and sound effects diagnostics in the same history.
 
-Open `ILLUSTRATIONS.md`, `VOICES.md`, `NARRATION.md` and `EFFECTS.md` beside the guide printed by `ai-adventure guide --thinking`. The private lists are `images` in `images/images.json`, `voices` in `voices/voices.json`, `narration` in `narration/narration.json` and `effects` in `effects/effects.json`. Supply a one-line `description` of up to 320 characters per GM choice. Reference a WebP or MP3 by `file` and a reusable voice by `name`. The GM chooses as part of the normal turn. It can select a recorded line in `performance.reply` and use live speech for the surrounding prose.
+Open `ILLUSTRATIONS.md`, `VOICES.md`, `NARRATION.md` and `EFFECTS.md` beside the guide printed by `ai-adventure guide --thinking`. The private lists are `images` in `images/images.json`, `voices` in `voices/voices.json`, `narration` in `narration/narration.json` and `effects` in `effects/effects.json`. Supply a one-line `description` of up to 320 characters per GM choice. Reference a WebP, silent VP9 WebM or MP3 by `file` and a reusable voice by `name`. The GM chooses as part of the normal turn. It can select a recorded line in `performance.reply` and use live speech for the surrounding prose.
 
 Use one private `ELEVENLABS_API_KEY` per environment. Your laptop key covers authoring and local play. A hosted site uses its own key. Run `ai-adventure prepare-voice` to estimate the whole list. Add `--file last-crossing.mp3` for one clip. Add `--generate` to spend credits on the requested recordings. Use `--export` to copy prepared clips into `narration/`. Auditions, bindings and synced library entries stay under `.ai-adventure/voices/`.
 

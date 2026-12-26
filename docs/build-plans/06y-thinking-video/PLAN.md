@@ -1,6 +1,6 @@
 # 06Y · Silent WebM illustrations
 
-**Proposal for review.** The player currently accepts WebP. Wait for approval before implementing video.
+**Approved for local implementation.** Include the animated Lair and the single-arch exit marker in the local preview. Keep publication separate.
 
 ## One choice per illustration
 

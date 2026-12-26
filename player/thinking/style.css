@@ -154,8 +154,14 @@ body[data-illustration-theme="storybook"] .turn { border-color:#cbb48d; }
 .motion-toggle:hover:enabled { background:#9d8b5536; border-radius:50%; }
 .motion-toggle:focus-visible { outline:2px solid currentColor; }
 .image-tools .motion-toggle { padding:0; }
-.turn-content > .motion-toggle { display:grid; margin:0 auto; }
 .compact-game .motion-toggle { height:36px; width:36px; }
+/* A scrolled handout may leave just its controls beside the scene controls. */
+.turn-content > .motion-toggle {
+  display:flex; gap:8px; width:fit-content; max-width:100%; margin:0 auto;
+  padding-inline:10px; font:14px/1.3 system-ui,sans-serif;
+}
+.turn-content > .motion-toggle::after { content:attr(aria-label); }
+.turn-content > .motion-toggle:hover:enabled { border-radius:4px; }
 .compact-game .view-divider { gap:0; }
 #image-description { white-space:pre-wrap; overflow-wrap:anywhere; }
 @media(max-width:920px) {

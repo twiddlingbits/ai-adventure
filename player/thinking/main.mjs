@@ -2,7 +2,7 @@ import { el, storyCard, publicCards, journeyAction, classicReplayToken } from ".
 import { voiceControls } from "./voice.mjs";
 import { postAction, openingProblem } from "./requests.mjs";
 import { mobilePlayer, routeButtons, useCaptionPosition } from "./mobile.mjs";
-import { illustrationPlayer, videoThumbnail } from "./video.mjs";
+import { illustrationPlayer, itemSlots, videoThumbnail } from "./video.mjs";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
 const preview = import.meta.env?.MODE === 'toolkit';
@@ -572,7 +572,7 @@ for (const section of ['room','inventory']) {
 }
 registerDrops($('#location-picture'), 'room', false);
 
-function illustratedItems(target, entries, section) {
+function illustratedItems(target, entries, section, nextSlot) {
   target.replaceChildren();
   if (!entries.length) { target.append(el('p', 'illustrated-empty', 'Nothing yet')); return; }
   entries.forEach((item,index) => {
@@ -595,7 +595,7 @@ function illustratedItems(target, entries, section) {
       document.body.classList.add('dragging-item');
     });
     figure.addEventListener('dragend', endDrag);
-    const picture = imageNode(item.image, item.name, 'item-picture', source, section + index);
+    const picture = imageNode(item.image, item.name, 'item-picture', source, nextSlot(item.image));
     const img = picture.querySelector('img');
     if (img) img.draggable = false;
     const button = picture.querySelector('.picture-button');
@@ -710,8 +710,9 @@ function renderScene(scene, illustrated) {
   inventory.classList.toggle('illustrated-items', illustrated);
   if (illustrated) {
     renderPainting(scene);
-    illustratedItems(room, scene.visibleObjects, 'room');
-    illustratedItems(inventory, scene.inventory, 'inventory');
+    const nextSlot = itemSlots();
+    illustratedItems(room, scene.visibleObjects, 'room', nextSlot);
+    illustratedItems(inventory, scene.inventory, 'inventory', nextSlot);
     mobile.counts(scene.visibleObjects.length, scene.inventory.length);
   } else {
     // Text scenes have inventory names and prose, without a separate list of nearby objects.

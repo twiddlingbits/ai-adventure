@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readThinkingFolder } from "../game-server/thinking/folder.mjs";
 import { illustrate } from "../game-server/thinking/illustrations.mjs";
-import { reviewWebM } from "../game-server/thinking/webm.mjs";
 import { sourceFile } from "../game-server/shared/adventure-folder.mjs";
 
 const task = "Use a fresh independent session. Inspect only the supplied images. Do not read source files, guides or other context. " +
@@ -44,14 +43,14 @@ function forReview(bytes) {
   return copy;
 }
 
-function blindReview({ art, hash }) {
+function blindReview({art,hash}) {
   const directory = mkdtempSync(join(tmpdir(), "illustrations-"));
   const key = {};
   try {
     for (const [file, {bytes}] of art.assets) {
       const video = file.endsWith(".webm");
       const id = randomUUID() + (video ? ".webm" : ".webp");
-      writeFileSync(join(directory, id), video ? reviewWebM(bytes) : forReview(bytes), {flag:"wx", mode:0o600});
+      writeFileSync(join(directory, id), video ? bytes : forReview(bytes), {flag:"wx", mode:0o600});
       key[id] = file;
     }
   } catch (error) {
@@ -91,7 +90,8 @@ const stale = () => Error("The adventure changed. Run describe-images again befo
 
 export async function describeImages(dir, apply, input = process.stdin) {
   const edits = apply && await readEdits(input);
-  const story = readThinkingFolder(dir);
+  const current = () => readThinkingFolder(dir,true,{reviewImages:true});
+  const story = current();
   if (!story.art) throw Error("Provide a Thinking adventure with images/images.json and finished WebP or WebM illustrations.");
   if (!apply) return blindReview(story);
 
@@ -128,7 +128,7 @@ export async function describeImages(dir, apply, input = process.stdin) {
   const fd = openSync(temp,"wx", lstatSync(target).mode & 0o666);
   try {
     try { writeFileSync(fd, revised); } finally { closeSync(fd); }
-    if (readThinkingFolder(dir).hash !== story.hash) throw stale();
+    if (current().hash !== edits.revision) throw stale();
     renameSync(temp,target);
   } catch (error) {
     unlinkSync(temp);

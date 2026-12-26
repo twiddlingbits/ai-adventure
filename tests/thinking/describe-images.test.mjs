@@ -6,6 +6,7 @@ import test from "node:test";
 import { readThinkingFolder } from "../../game-server/thinking/folder.mjs";
 import { describeImages } from "../../toolkit/describe-images.mjs";
 import { webm } from "./webm-fixture.mjs";
+import { prepare } from "../../scripts/shared/build-adventure.mjs";
 
 const frontMatter = '---\nid: island\ntitle: "Island"\n---\n';
 
@@ -67,12 +68,18 @@ test("blind review preserves timed video and applies only checked descriptions f
   const copy = readFileSync(join(review.directory,id));
   assert.equal(copy.length,original.length);
   assert.doesNotMatch(copy.toString("latin1"),/private/i);
+  assert.deepEqual(readThinkingFolder(root).art.assets.get("tide.webm").bytes,copy);
+  assert.deepEqual(prepare(root).files.get("images/tide.webm"),copy);
   assert.deepEqual(readFileSync(clip),original);
+  writeFileSync(clip,copy);
+  const built = readThinkingFolder(root);
+  writeFileSync(clip,original);
+  assert.deepEqual(readThinkingFolder(root),built);
   assert.match(review.task,/normal speed.*join.*timestamps.*state changes.*unsampled.*unchecked/);
   assert.doesNotMatch(JSON.stringify(review),/tide|solution|quay/i);
   const apply = changes=>describeImages(root,true,[JSON.stringify({revision,images:changes})]);
   // Even a metadata-only edit invalidates the coordinator's key.
-  writeFileSync(clip,webm({title:"new title"}));
+  writeFileSync(clip,webm({title:"private outcomes"}));
   const edit = {file:"tide.webm",description:"When the tide turns. A wave breaks."};
   await assert.rejects(apply([edit]),/adventure changed/);
   writeFileSync(clip,original);
