@@ -140,6 +140,16 @@ Sketch a floor plan before you generate pictures. Mark where the player stands, 
 
 **Turn the camera for the reverse view.** Supply the sketch and illustration as references. Rotate the view 180 degrees in place. A mirror image would still show the far bank. A real turn reveals what was behind the player. Check which side catches the light, where the shoreline continues and how the route looks from the adjoining location.
 
+## Direct a looping video
+
+**Aim for an illustration that feels alive when you look at it, yet leaves you free to read the adventure.** A still illustration may already do the job. If motion adds something, start with the approved composition and choose a detail that tells you about the place or its inhabitants. Try the loop in a mockup while the player still requires WebP images.
+
+> Keep the camera fixed on the sleeping dragon. With each breath its folded wing rises and falls. Once in a while a forepaw reaches for something in a dream. The claws curl, a few coins shift and the paw settles. Leave its eye closed.
+
+Give the picture quiet stretches between gestures. A twitch can suggest a dream. Opening the eye could tell the player the dragon has woken up. Save a change like that for the moment the story calls for it. Keep exits and objects easy to point at throughout the loop.
+
+Preview the loop beside a sample reply at the size players will see. Watch it twice, including the join. Then read the full reply and type a move while it plays. If you keep losing your place, space the gestures farther apart or make them smaller. If a gesture disappears at phone size, try one clearer movement.
+
 ## Plan pictures that change
 
 Write a row for each visible change before commissioning art. Name the event, the lasting fact to remember and what the player can now see. Use the same terms in the module, picture descriptions, labels and test cases.
