@@ -18,6 +18,7 @@ const draftKey = 'thinking-gesture-draft';
 let gestureDraft = null, draggedItem = null;
 const master = $('#master-select');
 const fast = $('#fast-mode');
+fast.closest('label').hidden = preview;
 const fastKey = 'thinking-fast-mode';
 try { fast.checked = localStorage.getItem(fastKey) !== 'off'; } catch { fast.checked = true; }
 fast.addEventListener('change', () => {

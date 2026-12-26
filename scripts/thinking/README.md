@@ -14,7 +14,7 @@ To try both engines, run `npm run dev:adventures`. This rebuilds the catalog and
 
 During Thinking play, use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget. Classic keeps its own provider settings and spending limit.
 
-A new browser starts with Astra. To change the initial choice, run `npm run dev:thinking -- terra-high` or `npm run dev:thinking -- terra-low`. A saved browser preference takes precedence. **Fast mode** starts on and can be switched off independently. It costs twice the Standard rate per token on these models. The server records the tier OpenAI actually served.
+A new browser starts with Astra. To change the initial choice, run `npm run dev:thinking -- terra-high` or `npm run dev:thinking -- terra-low`. A saved browser preference takes precedence. Open **Menu** to turn **Fast mode** on or off. It starts on, and the browser remembers your choice. It costs twice the Standard rate per token on these models. The server records the tier OpenAI actually served.
 
 - Check the scene for the current location, exits, inventory and goals. In text-only stories on a narrow screen, open the location above the story. Reading the panel is free.
 - Select an **Exits** button to try that route as a normal paid move. A blocked exit can still stop you. Any text you were composing stays in the input.

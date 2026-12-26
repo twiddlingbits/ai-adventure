@@ -22,7 +22,10 @@
     </div>
     <a class="brand" href="/" aria-label="AI Adventure home"><span class="brand-mark">✧</span><span>AI Adventure<small>Local preview</small></span></a>
   </header>
-  <div class="master-bar" hidden><div class="master-group"><label for="master-select">GAME MASTER</label><select id="master-select" disabled></select></div><label class="fast-mode" for="fast-mode"><input id="fast-mode" type="checkbox" checked><span>Fast mode <small>2× cost</small></span></label></div>
+  <div class="master-bar" hidden>
+    <div class="master-group"><label for="master-select">GAME MASTER</label><select id="master-select" disabled></select></div>
+    <button type="button" id="journey-open" aria-haspopup="dialog" aria-controls="journey-dialog" aria-label="Game menu">Menu</button>
+  </div>
   <main>
     <div id="status" class="notice" role="status" aria-live="polite"></div>
     <div id="retry-area" class="retry-area" hidden data-nosnippet>
@@ -52,7 +55,6 @@
         <div class="story-controls" id="story-controls"><button id="undo" type="button">↶ UNDO</button><button id="restart" type="button">START AGAIN</button><button id="home" type="button">ALL ADVENTURES</button></div></div>
         <aside id="illustrated-scene" class="illustrated-scene" aria-label="Current scene" tabindex="-1" hidden>
           <div id="mobile-art-title" class="mobile-art-title"></div>
-          <button type="button" id="journey-open" aria-haspopup="dialog" aria-controls="journey-dialog" aria-label="Journey notes and settings" hidden>Notes</button>
           <div id="location-picture"></div>
           <div id="mobile-routes" role="group" aria-label="Other exits" hidden></div>
           <div id="scene-contents" role="region" aria-label="Location and items" tabindex="0">
@@ -85,10 +87,14 @@
 </div>
 <div id="drag-caption" hidden aria-hidden="true"></div>
 <dialog id="journey-dialog" aria-labelledby="journey-title">
-  <div class="dialog-head"><h2 id="journey-title">Journey notes</h2>
-    <button class="close-dialog" type="button" aria-label="Close journey notes" autofocus>×</button>
+  <div class="dialog-head"><h2 id="journey-title">Game menu</h2>
+    <button class="close-dialog" type="button" aria-label="Close game menu" autofocus>×</button>
   </div>
   <div id="notes-content"></div>
+  <label class="fast-mode">
+    <input id="fast-mode" type="checkbox" checked>
+    <span>Fast mode <small>2× cost</small></span>
+  </label>
   <div id="notes-voice" class="voice-controls" hidden></div>
 </dialog>
 <dialog id="puzzles-dialog" aria-labelledby="puzzles-title">

@@ -47,10 +47,6 @@ export function mobilePlayer() {
   const place = document.createElement('section');
   place.className = 'menu-location';
   place.setAttribute('aria-label', 'Location and exits');
-  open.textContent = 'Menu';
-  open.setAttribute('aria-label', 'Game menu');
-  find('#journey-title').textContent = 'Game menu';
-  dialog.querySelector('.close-dialog').setAttribute('aria-label', 'Close game menu');
   preferences.before(place);
   const items = find('.collections');
   const room = find('#illustrated-room').previousElementSibling;
@@ -98,17 +94,17 @@ export function mobilePlayer() {
     if (enabled !== active()) {
       body.classList.toggle('mobile-game', enabled);
       home.textContent = enabled ? 'Home' : homeLabel;
-      open.hidden = !enabled;
+      dialog.close();
       find('#mobile-routes').hidden = !enabled;
       if (enabled) {
+        find('#mobile-art-title').after(open);
         move(items, scene);
         move(find('#scene-contents'), place);
         for (const goal of place.querySelectorAll('.illustrated-objective')) move(goal, notes);
         move(find('#story-controls'), notes);
         move(find('.master-bar'), notes);
       } else {
-        dialog.close();
-        find('#mobile-art-title').after(open);
+        find('.master-bar').append(open);
         for (const [node, slot] of positions) slot.replaceWith(node);
         positions.clear();
         audio = null;

@@ -32,10 +32,13 @@ html { scroll-padding-top:calc(var(--bar-height,60px) + 16px); }
 .master-bar select { min-height:42px; min-width:120px; padding:6px 24px 6px 8px; background:#15201b; color:#f1ecd7; border:0; font:14px Arial,sans-serif; }
 .master-bar select:focus-visible { outline:2px solid #d4b66a; outline-offset:-3px; }
 .master-bar select:disabled { opacity:.55; }
-.master-bar .fast-mode { display:inline-flex; align-items:center; gap:7px; min-height:38px; color:#eee7cf; font:13px/1.2 Arial,sans-serif; letter-spacing:0; cursor:pointer; }
-.fast-mode input { width:17px; height:17px; margin:0; accent-color:#d4b66a; }
-.fast-mode input:focus-visible { outline:2px solid #d4b66a; outline-offset:3px; }
-.fast-mode small { display:block; color:#c8c2a5; font:11px/1.2 Arial,sans-serif; }
+.master-bar #journey-open { min-height:44px; padding:0 14px; border:1px solid #a49b6e; background:#15201b; color:#f1ecd7; font:14px Arial,sans-serif; }
+.master-bar #journey-open:hover:enabled { background:#2b3e32; }
+.fast-mode { display:flex; align-items:center; gap:10px; min-height:48px; margin:8px 0; font:16px Arial,sans-serif; cursor:pointer; }
+.fast-mode input { width:18px; height:18px; margin:0; accent-color:var(--art-accent,#395637); }
+.fast-mode input:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.fast-mode span { display:flex; flex:1; align-items:baseline; justify-content:space-between; gap:8px; }
+.fast-mode small { font-size:13px; }
 @media(max-width:520px) { .master-bar { gap:8px; padding:8px; flex-wrap:wrap; } .master-bar label { font-size:9px; } .master-group { flex:1 1 190px; } .master-bar select { min-width:90px; width:100%; flex:1; } }
 
 /* Journal colors are the default for text adventures. Illustrated games can also use Storybook. */
@@ -459,7 +462,7 @@ body[data-illustration-theme="storybook"] :is(.voice-controls, .audio-option) { 
 }
 /* The phone player keeps the art, nearby objects and command in view.
    Only the transcript scrolls with the story. Longer lists scroll within their group. */
-#journey-open, #mobile-routes { display:none; }
+#mobile-routes { display:none; }
 body.mobile-game { --game-top:0px; --game-height:100dvh; overflow:hidden; background:var(--art-paper); }
 .mobile-game .thinking-page {
   position:fixed; top:var(--game-top); left:0; width:100%; height:var(--game-height);
@@ -574,16 +577,16 @@ body.mobile-game .story-layout::before { content:none; }
 .mobile-game #progress:empty { display:none; }
 .mobile-game .ending { margin:20px 0 8px; }
 .mobile-game .ending h2 { font-size:26px; margin:12px 0; }
-.mobile-game #journey-dialog {
-  background:var(--art-paper); color:var(--art-ink); padding:0 18px 10px; max-height:90dvh;
+#journey-dialog {
+  background:var(--art-paper,#fbefd4); color:var(--art-ink,#38291d); padding:0 18px 10px; max-height:90dvh;
   width:min(360px, 100% - 28px); border-radius:14px;
 }
-.mobile-game #journey-dialog .dialog-head {
-  position:sticky; top:0; align-items:center; color:inherit; background:var(--art-paper); z-index:1;
-  border-bottom:1px solid var(--art-rule);
+#journey-dialog .dialog-head {
+  position:sticky; top:0; align-items:center; color:inherit; background:inherit; z-index:1;
+  border-bottom:1px solid var(--art-rule,#aa85577a);
 }
-.mobile-game #journey-title { font:italic 24px Georgia,serif; letter-spacing:normal; margin:0; }
-.mobile-game #journey-dialog .close-dialog { color:inherit; width:44px; height:44px; }
+#journey-title { font:italic 24px Georgia,serif; letter-spacing:normal; margin:0; }
+#journey-dialog .close-dialog { color:inherit; width:44px; height:44px; }
 .mobile-game #journey-dialog .master-bar { position:static; flex-wrap:wrap; height:auto; margin-top:12px; }
 .mobile-game #journey-dialog .story-controls { margin:16px 0; gap:8px; }
 .mobile-game #journey-dialog .story-controls button {
