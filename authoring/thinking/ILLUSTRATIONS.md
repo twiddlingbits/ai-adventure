@@ -158,6 +158,8 @@ Preview the loop beside a sample reply at the size players will see. Watch it tw
 
 ### Review the whole loop
 
+Try the view at phone size with motion paused. Can a player still spot the way out and learn what matters? In a climb, two showers of tiny stones can be easy to miss. Describe the rattle in the reply and place the loose stones in the adventure. A player who pauses to read should get the same chance to notice the danger.
+
 Use the [independent illustration review](#describe-the-finished-illustrations) for video too. Run `ai-adventure describe-images` and pass only its `review` object to a fresh reviewer who can inspect video. The command copies the complete clip under a random name and removes identifying metadata. Keep the module, prompts, original filenames and expected details out of the brief.
 
 > Describe the scene and where things are. Watch a complete loop at normal speed, including the join. What moves, appears or disappears? Does anything seem to have changed by the end? Give approximate times for brief or uncertain details. If you could only sample frames, say what you checked and mark the gaps unchecked.
