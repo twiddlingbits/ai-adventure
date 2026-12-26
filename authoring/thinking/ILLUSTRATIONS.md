@@ -150,6 +150,16 @@ Give the picture quiet stretches between gestures. A twitch can suggest a dream.
 
 Preview the loop beside a sample reply at the size players will see. Watch it twice, including the join. Then read the full reply and type a move while it plays. If you keep losing your place, space the gestures farther apart or make them smaller. If a gesture disappears at phone size, try one clearer movement.
 
+### Review the whole loop
+
+Use the [independent illustration review](#describe-the-finished-illustrations) for video too. Review a standalone mockup manually. Give a fresh reviewer the complete clip under a random name, with identifying metadata removed. Keep the module, prompts, original filenames and expected details out of the brief.
+
+> Describe the scene and where things are. Watch a complete loop at normal speed, including the join. What moves, appears or disappears? Does anything seem to have changed by the end? Give approximate times for brief or uncertain details. If you could only sample frames, say what you checked and mark the gaps unchecked.
+
+Compare those observations with the module and the [expected and absent details](#check-the-story-against-each-view) for this view. Inspect brief gestures up close. A single frame can establish the color of a plume. It can’t tell you whether the plume twitches or the skeleton moves. Mark any unverified motion **unchecked**. Repeat the review after an edit.
+
+Keep timing notes in the review. Draft the same private `description` the GM gets for a still, with the selection condition, visible landmarks and meaningful recurring motion. Players can look up at any point in the loop. For example, “Floor before the first climb. The sleeping dragon paws at the gold with its eye shut. The red plume on the half-buried skeleton’s helmet stirs. A path zigzags up the left wall to a bright ledge.” Use the motion description only when players see the video.
+
 ## Plan pictures that change
 
 Write a row for each visible change before commissioning art. Name the event, the lasting fact to remember and what the player can now see. Use the same terms in the module, picture descriptions, labels and test cases.
