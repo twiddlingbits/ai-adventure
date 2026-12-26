@@ -19,6 +19,7 @@ Before planning or building, read the [requirements](docs/requirements/README.md
 ## Changes and releases
 
 - Treat branches, pull requests and pushes to main as development. Merge tested changes without bumping the npm version on each merge. Never publish from a push. Keep test adventures and walkthroughs in `examples/`. Public story changes go to the separate catalog. Site-only changes go to Take a Lantern.
+- When asked to push everything, [handle unreleased toolkit changes](docs/development.md#push-work-across-repositories) without asking for an early release. Push tested engine and compatible website changes to their respective `main` branches. Push dependent catalog work to a review branch until the matching release is verified. Report the branch and what still needs to merge.
 - A request to release authorizes that release. Follow the [release checklist](docs/development.md#npm-releases) and handle tests, artifact review, direct npm publication, GitHub Release and verification. No separate owner review of the commit, checksum or npm staging page is needed.
 - Pair each verified npm release with an immutable `vX.Y.Z` Git tag and a GitHub Release at that exact commit. Update and test the website's published npm pin and lockfile as part of the same release. Keep its catalog revision independent. Production deployment needs owner authorization.
 
