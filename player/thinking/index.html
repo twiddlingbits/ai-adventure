@@ -24,7 +24,11 @@
   </header>
   <div class="master-bar" hidden>
     <div class="master-group"><label for="master-select">GAME MASTER</label><select id="master-select" disabled></select></div>
-    <button type="button" id="journey-open" aria-haspopup="dialog" aria-controls="journey-dialog" aria-label="Game menu">Menu</button>
+    <button type="button" id="journey-open" aria-haspopup="dialog" aria-controls="journey-dialog" aria-label="Game menu" title="Game menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M3 5.5h18 M3 12h18 M3 18.5h18"/>
+      </svg>
+    </button>
   </div>
   <main>
     <div id="status" class="notice" role="status" aria-live="polite"></div>
@@ -48,7 +52,7 @@
         <div id="story-stream" role="region" aria-label="Story so far" tabindex="0">
         <div class="story-flourish" aria-hidden="true"><svg viewBox="0 0 64 50" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M31 18C23 5 6 1 4 11c-2 10 19 12 25 11C18 22 5 30 12 36c5 5 15-5 17-8M33 18C41 5 58 1 60 11c2 10-19 12-25 11 11 0 24 8 17 14-5 5-15-5-17-8"/><path d="M29 12q-1-6-6-8m12 8q1-6 6-8m-9 42c-12-9-12-23 0-28 12 5 12 19 0 28Z"/><path stroke-width="4" d="M26 27h12m-12 7h12m-9 6h6"/><circle cx="32" cy="15" r="5" fill="currentColor"/></svg></div><h1 id="illustrated-title" class="illustrated-title" tabindex="-1"></h1><div id="transcript" class="transcript" aria-live="polite" aria-relevant="additions"></div>
         <button id="view-scene" class="picture-jump" type="button">↑ See the scene and your things</button>
-        <section id="ending" class="ending" hidden aria-live="polite"><div class="ending-rule">✦ <span id="ending-label"></span> ✦</div><h2 id="ending-title" tabindex="-1"></h2><div class="ending-actions"><button id="ending-home" type="button">BACK TO HOME</button><button id="ending-more" type="button" aria-expanded="false" aria-controls="ending-options">UNDO OR PLAY AGAIN ▾</button></div><div id="ending-options" hidden><button id="ending-undo" type="button">↶ UNDO</button><button id="ending-restart" type="button">PLAY AGAIN</button></div></section>
+        <section id="ending" class="ending" hidden aria-live="polite"><div class="ending-rule" id="ending-label"></div><h2 id="ending-title" tabindex="-1"></h2><div class="ending-actions"><button id="ending-home" type="button">BACK TO HOME</button><button id="ending-more" type="button" aria-expanded="false" aria-controls="ending-options">UNDO OR PLAY AGAIN ▾</button></div><div id="ending-options" hidden><button id="ending-undo" type="button">↶ UNDO</button><button id="ending-restart" type="button">PLAY AGAIN</button></div></section>
         </div>
         <button type="button" id="follow-narration" hidden>Follow narration ↓</button>
         <form id="command-form" class="command-form"><div class="command-box"><span aria-hidden="true">›</span><input id="command" aria-label="Your move" autocomplete="off" maxlength="1000" placeholder="What do you do?" required><button id="send" type="submit" aria-label="Send command">SEND</button></div><p class="prompt-hint" id="progress" role="status"></p></form>
@@ -90,7 +94,7 @@
   <div class="dialog-head"><h2 id="journey-title">Game menu</h2>
     <button class="close-dialog" type="button" aria-label="Close game menu" autofocus>×</button>
   </div>
-  <div id="notes-content"></div>
+  <div id="menu-controls"></div>
   <label class="fast-mode">
     <input id="fast-mode" type="checkbox" checked>
     <span>Fast mode <small>2× cost</small></span>

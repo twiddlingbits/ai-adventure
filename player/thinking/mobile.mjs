@@ -39,15 +39,11 @@ export function mobilePlayer() {
   const dialog = find('#journey-dialog');
   const open = find('#journey-open');
   const form = find('#command-form');
-  const notes = find('#notes-content');
+  const controls = find('#menu-controls');
   const preferences = find('#notes-voice');
   const scene = find('#illustrated-scene');
   const home = find('#home');
   const homeLabel = home.textContent;
-  const place = document.createElement('section');
-  place.className = 'menu-location';
-  place.setAttribute('aria-label', 'Location and exits');
-  preferences.before(place);
   const items = find('.collections');
   const room = find('#illustrated-room').previousElementSibling;
   const pack = find('#illustrated-inventory').previousElementSibling;
@@ -99,10 +95,10 @@ export function mobilePlayer() {
       if (enabled) {
         find('#mobile-art-title').after(open);
         move(items, scene);
-        move(find('#scene-contents'), place);
-        for (const goal of place.querySelectorAll('.illustrated-objective')) move(goal, notes);
-        move(find('#story-controls'), notes);
-        move(find('.master-bar'), notes);
+        move(find('#story-controls'), controls);
+        move(find('.master-bar'), controls);
+        // Keep the location, exits, task and puzzles together below all settings.
+        move(find('#scene-contents'), dialog);
       } else {
         find('.master-bar').append(open);
         for (const [node, slot] of positions) slot.replaceWith(node);

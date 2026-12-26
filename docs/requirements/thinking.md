@@ -32,7 +32,7 @@ Let a player try *The Hollow That Answers* and *Telling the Bees* in a local web
 
 Let players choose Astra (low effort by default), Terra High or Terra Low before starting or between moves. Remember the selection in this browser. Changing it must preserve the story, notebook, undo history and any unsent command. Corrections and retries stay with the original selection.
 
-Group the Game Master label and model in one control. Offer Fast mode beside it, on by default in the browser, with the additional cost visible. Remember the setting separately from the model. Keep both choices through corrections and retries. Reserve enough for the requested tier and charge the tier actually served.
+Group the Game Master label and model in one control. Open the game menu with a three-line button labeled “Game menu” for screen readers. Put Fast mode in that menu, on by default in the browser, with the additional cost visible. Remember the setting separately from the model. Keep both choices through corrections and retries. Reserve enough for the requested tier and charge the tier actually served.
 
 Record moves, replies, proposed edits, accepted state and usage privately for diagnosis. Keep refresh, retry and undo reliable. Do not share transcripts or let experimental stories leak into Classic builds. See [04C](../build-plans/04c-thinking-web/PLAN.md).
 
@@ -75,7 +75,9 @@ While the Game Master prepares the opening, show a visible wait message even whe
 
 If the Game Master does not answer, show the connection message and **Try again** on the selected card. Use the original request when the outcome is uncertain. An acknowledged failure leaves the previous journey available. Give the remote service a minute to reply and allow the local desktop assistant up to 16 minutes.
 
-On phones, keep the illustration, Here, Carrying and the move box in view while the story scrolls. In a short window, give the location title’s space to the picture and move the items beside it. Keep exits without a visible door available by name. The game menu shows the objective, puzzle progress and available journey controls. Show the location and all exits in their own expanded section without a disclosure. Keep the Here and Carrying headings free of counts. Put Audio in the header when there’s room and in the menu when the keyboard is open. Turning around, resizing or inspecting an item must preserve a draft move. Allow scrolling to reach every control even on exceptionally short screens.
+On phones, keep the illustration, Here, Carrying and the move box in view while the story scrolls. In a short window, give the location title’s space to the picture and move the items beside it. Keep exits without a visible door available by name. Keep journey controls, the Game Master picker, Fast mode and Audio together at the top of the illustrated game menu. Match the picker to the page theme. Below them keep the location, all exits, task and puzzle progress together, expanded without a disclosure. Keep the Here and Carrying headings free of counts. Keep the menu accessible beside the command box when the keyboard is open. Turning around, resizing or inspecting an item must preserve a draft move. Allow scrolling to reach every control even on exceptionally short screens.
+
+At the end of a journey, center Victory or Defeat in bold serif capitals between two fine rules. Set the journey title below it in 26-pixel italics on desktop and 24-pixel italics on phones.
 
 Highlight the approximate spoken phrase in the opening and GM replies at every width. Keep the whole text readable and keep highlighting through a resize. Leave desktop scrolling under the reader's control. In the mobile layout, follow the spoken passage automatically. If the reader scrolls away, let them resume following with one tap. Clear the highlight when playback ends or the journey changes. Reading an item or handout leaves the transcript alone.
 

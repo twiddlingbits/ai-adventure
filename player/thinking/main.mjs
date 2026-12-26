@@ -800,6 +800,7 @@ function renderStory() {
     transcript.append(row);
   });
   $('#ending').hidden = !ended;
+  $('#ending-label').dataset.outcome = game.outcome;
   $('#ending-label').textContent = game.outcome === 'won' ? 'VICTORY' : 'DEFEAT';
   $('#ending-title').textContent = game.outcome === 'won' ? 'Your journey is complete' : 'Your journey ends here';
   form.hidden = ended; $('#story-controls').hidden = ended; $('#ending-options').hidden = !more; $('#ending-more').setAttribute('aria-expanded', String(more));
