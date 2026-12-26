@@ -2,6 +2,7 @@ import { el, storyCard, publicCards, journeyAction, classicReplayToken } from ".
 import { voiceControls } from "./voice.mjs";
 import { postAction, openingProblem } from "./requests.mjs";
 import { mobilePlayer, routeButtons, useCaptionPosition } from "./mobile.mjs";
+import { illustrationPlayer, videoThumbnail } from "./video.mjs";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
 const preview = import.meta.env?.MODE === 'toolkit';
@@ -243,7 +244,9 @@ function imageURL(file) {
   if (hosted) return '/api/thinking?' + new URLSearchParams({story: state.game.story, file});
   return '/api/thinking/images/' + encodeURIComponent(state.game.story) + '/' + encodeURIComponent(file);
 }
-function imageNode(file, name, className = '', source = null) {
+const media = illustrationPlayer();
+const motionControls = new WeakMap();
+function imageNode(file, name, className, source = null, slot = className) {
   const wrapper = el('div', 'picture ' + className);
   if (!file) {
     const button = el('button', 'picture-button picture-placeholder', '✳'); button.type = 'button';
@@ -253,11 +256,26 @@ function imageNode(file, name, className = '', source = null) {
   }
   const button = el('button', 'picture-button'); button.type = 'button';
   button.setAttribute('aria-label', 'Enlarge ' + name);
+  const enlarge = () => openImage(file, name, source, wrapper);
+  button.addEventListener('click', enlarge);
+  wrapper.append(button);
+  const url = imageURL(file);
+  const hasCaption = !!state.game.imageText?.[file];
+  let inspect;
+  if (hasCaption || source) {
+    const label = hasCaption ? 'View description of ' : 'View details for ';
+    inspect = el('button', 'picture-retry', label + name); inspect.type = 'button';
+    inspect.addEventListener('click', enlarge);
+  }
+  if (file.endsWith('.webm')) {
+    motionControls.set(wrapper, media.mount(slot, url, wrapper, button, inspect));
+    return wrapper;
+  }
   const img = document.createElement('img'); img.alt = '';
   const fallback = el('div', 'picture-error'); fallback.hidden = true;
   fallback.append(el('span', '', 'Image unavailable. '));
   const retry = el('button', 'picture-retry', 'Try again'); retry.type = 'button';
-  const load = () => { wrapper.classList.remove('loaded'); fallback.hidden = true; button.hidden = false; img.src = imageURL(file); };
+  const load = () => { wrapper.classList.remove('loaded'); fallback.hidden = true; button.hidden = false; img.src = url; };
   img.addEventListener('load', () => {
     if (className === 'location-picture') wrapper.style.setProperty('--ratio', String(img.naturalWidth / img.naturalHeight));
     wrapper.classList.add('loaded');
@@ -265,19 +283,15 @@ function imageNode(file, name, className = '', source = null) {
   retry.addEventListener('click', load);
   img.addEventListener('error', () => { button.hidden = true; fallback.hidden = false; });
   fallback.append(retry);
-  const hasCaption = !!state.game.imageText?.[file];
-  if (hasCaption || source) {
-    const label = hasCaption ? 'View description of ' : 'View details for ';
-    const inspect = el('button', 'picture-retry', label + name); inspect.type = 'button';
-    inspect.addEventListener('click', () => openImage(file, name, source));
-    fallback.append(inspect);
-  }
-  button.append(img); wrapper.append(button, fallback);
-  button.addEventListener('click', () => openImage(file, name, source));
-  load(); return wrapper;
+  if (inspect) fallback.append(inspect);
+  button.append(img); wrapper.append(fallback);
+  media.defer(img, load);
+  return wrapper;
 }
-function openImage(file, title, source = null) {
+let restoreVideo;
+function openImage(file, title, source = null, picture = null) {
   if (!state?.game || imageDialog.open) return;
+  if (restoreVideo) clearViewer();
   const textItem = typeof source?.item === 'string';
   const canMove = !textItem && currentItem(source);
   const examine = $('#image-examine');
@@ -305,6 +319,11 @@ function openImage(file, title, source = null) {
     : textItem ? 'You’re carrying this item.' : 'No illustration is available for this object.';
   $('#image-description').hidden = !$('#image-description').textContent;
   const view = $('#image-view'); view.replaceChildren();
+  if (file?.endsWith('.webm')) {
+    restoreVideo = media.enlarge(picture, view, zoom);
+    imageDialog.showModal(); $('#image-close').focus();
+    return;
+  }
   const img = document.createElement('img'); img.alt = ''; const error = el('div', 'viewer-error'); error.hidden = true;
   error.append(el('span', '', 'Image unavailable. '));
   const retry = el('button', 'picture-retry', 'Try again'); retry.type = 'button';
@@ -314,7 +333,14 @@ function openImage(file, title, source = null) {
 }
 for (const close of imageDialog.querySelectorAll('.close-image')) close.addEventListener('click', () => imageDialog.close());
 $('#image-zoom').addEventListener('click', () => { const zoomed = $('#image-view').classList.toggle('zoomed'); $('#image-zoom').setAttribute('aria-pressed', String(zoomed)); $('#image-zoom').textContent = zoomed ? 'Fit to window' : 'Zoom in'; });
-imageDialog.addEventListener('close', () => { $('#image-view').replaceChildren(); $('#image-description').textContent = ''; });
+function clearViewer() {
+  restoreVideo?.();
+  restoreVideo = null;
+  $('#image-view').replaceChildren();
+  $('#image-description').textContent = '';
+  media.discard();
+}
+imageDialog.addEventListener('close', () => { if (!imageDialog.open) clearViewer(); });
 function canMakeMove() {
   return inStory && !busy && !pending && state?.game?.outcome === 'playing' && !state.game.paused;
 }
@@ -400,6 +426,9 @@ function useText(source, target) {
 function submitItem(text) {
   void sendNew('move', {text}, {gesture:true});
 }
+function itemPicture(section, index) {
+  return $('#illustrated-' + section).children[index].querySelector('.picture');
+}
 function paintedObject(item, {index,x,y,width,height}) {
   const area = el('button','painted-object');
   area.type = 'button';
@@ -411,13 +440,13 @@ function paintedObject(item, {index,x,y,width,height}) {
   area.setAttribute('aria-haspopup','dialog');
   labelMarker(area,text,x+width/2,y);
   area.addEventListener('click', () => {
-    if (!draggedItem && itemsIn('room').includes(item)) openImage(item.image,item.name,source);
+    if (!draggedItem && itemsIn('room')[index] === item) openImage(item.image,item.name,source,itemPicture('room', index));
   });
   return area;
 }
 const useDialog = $('#use-dialog');
 $('#use-cancel').addEventListener('click', () => useDialog.close());
-useDialog.addEventListener('close', () => $('#use-targets').replaceChildren());
+useDialog.addEventListener('close', () => { $('#use-targets').replaceChildren(); media.discard(); });
 function chooseTarget(source) {
   if (!currentItem(source)) return;
   const list = $('#use-targets');
@@ -425,14 +454,17 @@ function chooseTarget(source) {
   $('#use-title').textContent = 'Use ' + source.item.name + ' on…';
   for (const section of ['room','inventory']) {
     const targets = el('div');
-    for (const item of itemsIn(section)) {
+    for (const [index,item] of itemsIn(section).entries()) {
       if (item === source.item) continue;
       const button = el('button');
       button.type = 'button';
-      if (item.image) {
+      if (item.image?.endsWith('.webm')) {
+        const frame = videoThumbnail(itemPicture(section, index).querySelector('video'));
+        if (frame) button.append(frame);
+      } else if (item.image) {
         const img = el('img');
         img.alt = '';
-        img.src = imageURL(item.image);
+        media.defer(img, () => { img.src = imageURL(item.image); });
         img.addEventListener('error', () => img.remove());
         button.append(img);
       }
@@ -554,7 +586,7 @@ function illustratedItems(target, entries, section) {
       event.dataTransfer.effectAllowed = 'linkMove';
       event.dataTransfer.setData('text/plain', '');
       event.dataTransfer.setDragImage(dragAnchor, 0, 0);
-      dragIcon.replaceChildren(img?.naturalWidth ? img.cloneNode() : '✳');
+      dragIcon.replaceChildren(img?.naturalWidth ? img.cloneNode() : videoThumbnail(picture.querySelector('video')) ?? '✳');
       const pickingUp = section === 'room';
       const destination = pickingUp ? $('#illustrated-inventory') : $('#illustrated-room');
       transferPreview.textContent = pickingUp ? 'Pick up' : 'Drop here';
@@ -562,7 +594,7 @@ function illustratedItems(target, entries, section) {
       document.body.classList.add('dragging-item');
     });
     figure.addEventListener('dragend', endDrag);
-    const picture = imageNode(item.image, item.name, 'item-picture', source);
+    const picture = imageNode(item.image, item.name, 'item-picture', source, section + index);
     const img = picture.querySelector('img');
     if (img) img.draggable = false;
     const button = picture.querySelector('.picture-button');
@@ -579,37 +611,52 @@ function renderPainting(scene) {
   const container = $('#location-picture');
   const {reverse} = state.game;
   if (!reverse) facingBack = false;
-  const mount = el('div', 'painting');
-  container.replaceChildren(mount);
+  const mount = container.querySelector('.painting') ?? el('div', 'painting');
+  if (!mount.isConnected) container.append(mount);
+  container.querySelector('.view-divider')?.remove();
+  const divider = el('div','view-divider');
   const turn = el('button','turn-around','Turn around');
   function paint() {
     const view = facingBack ? reverse : state.game;
     const image = facingBack ? reverse.image : scene.image;
     $('#mobile-routes').replaceChildren(...routeButtons(scene.exits, view.exitMarkers, exitControl));
     turn.setAttribute('aria-pressed',String(facingBack));
-    const picture = imageNode(image, scene.location + (facingBack ? ' (reverse view)' : ''), 'location-picture');
+    const name = scene.location + (facingBack ? ' (reverse view)' : '');
+    // Keep the movie in place. Rebuild every action against the new revision.
+    let picture = mount.firstElementChild;
+    const url = imageURL(image);
+    if (picture?.dataset.url !== url || picture.dataset.name !== name) {
+      picture = imageNode(image, name, 'location-picture');
+      picture.dataset.url = url;
+      picture.dataset.name = name;
+      mount.replaceChildren(picture);
+    } else {
+      for (const action of picture.querySelectorAll('.exit-marker, .painted-object')) action.remove();
+    }
     for (const marker of view.exitMarkers ?? []) {
       if (!marker.handout) picture.append(exitControl(marker.exit,marker));
     }
     for (const target of view.objectTargets ?? []) {
       picture.append(paintedObject(scene.visibleObjects[target.index],target));
     }
-    mount.replaceChildren(picture);
+    divider.querySelector('.motion-toggle')?.remove();
+    const toggle = motionControls.get(picture);
+    if (toggle) divider.prepend(toggle);
+    if ((reverse || toggle) && !divider.isConnected) container.append(divider);
+    media.discard();
   }
   if (!scene.image) {
     $('#mobile-routes').replaceChildren(...routeButtons(scene.exits, [], exitControl));
-    mount.append(el('div', 'location-placeholder', scene.location));
+    mount.replaceChildren(el('div', 'location-placeholder', scene.location));
     return;
   }
   if (reverse) {
-    const divider = el('div','view-divider');
     turn.type = 'button';
     turn.addEventListener('click', () => {
       facingBack = !facingBack;
       paint();
     });
     divider.append(turn);
-    container.append(divider);
   }
   paint();
 }
@@ -709,7 +756,11 @@ function showPendingMove(text) {
   });
 }
 function renderStory() {
-  if (!state.game) return;
+  if (!state.game || !inStory) {
+    for (const id of ['#location-picture', '#illustrated-room', '#illustrated-inventory', '#transcript']) $(id).replaceChildren();
+    facingBack = false;
+    return;
+  }
   const game = state.game, ended = game.outcome !== 'playing';
   const illustrated = game.theme === 'journal' || game.theme === 'storybook';
   document.body.dataset.illustrationTheme = illustrated ? game.theme : '';
@@ -726,17 +777,20 @@ function renderStory() {
   game.history.forEach((turn, index) => {
     const row = turnRow(index, turn.text, narration(turn.reply));
     voice?.attach(row.lastElementChild, {reply:index + 1}, 'GM reply ' + (index + 1));
-    if (illustrated && turn.handout) {
-      const picture = imageNode(turn.handout, 'Discovery', 'handout-picture');
-      voice?.attach(picture, {image:turn.handout}, 'handout from move ' + (index + 1));
-      for (const marker of game.exitMarkers ?? []) {
-        if (marker.handout === turn.handout) picture.append(exitControl(marker.exit, marker));
+    if (illustrated && (turn.handout || turn.examined)) {
+      // Historical pictures are read-only, even if the item is still nearby.
+      const picture = turn.handout
+        ? imageNode(turn.handout, 'Discovery', 'handout-picture', null, 'turn' + index)
+        : imageNode(turn.examined.image, turn.examined.name, 'examined-picture', null, 'turn' + index);
+      if (turn.handout) {
+        voice?.attach(picture, {image:turn.handout}, 'handout from move ' + (index + 1));
+        for (const marker of game.exitMarkers ?? []) {
+          if (marker.handout === turn.handout) picture.append(exitControl(marker.exit, marker));
+        }
       }
       row.lastElementChild.append(picture);
-    } else if (illustrated && turn.examined) {
-      const {image, name} = turn.examined;
-      // Historical pictures are read-only, even if the item is still nearby.
-      row.lastElementChild.append(imageNode(image, name, 'examined-picture'));
+      const toggle = motionControls.get(picture);
+      if (toggle) row.lastElementChild.append(toggle);
     }
     transcript.append(row);
   });
@@ -750,6 +804,7 @@ function render() {
   if (!state) return;
   if (renderedRevision !== null && state.revision !== renderedRevision) {
     imageDialog.close();
+    clearViewer();
     useDialog.close();
     puzzleDialog.close();
     endDrag();
@@ -760,7 +815,10 @@ function render() {
   syncModel();
   if (state.game?.voice || state.game?.effects) voice ??= voiceControls(form, $('.story-layout'));
   voice?.view(inStory ? state : null, busy || !!pending);
-  if (!unchangedWhileWaiting) renderStory();
+  if (!unchangedWhileWaiting) {
+    renderStory();
+    media.discard();
+  }
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
   document.title = story.hidden ? catalogTitle : $('#illustrated-title').textContent + (preview ? ' · Local preview' : ' · ' + catalogTitle.split(/ [·|] /)[0]);
   masterBar.hidden = preview || (story.hidden && (hosted || !state.stories.length));
@@ -787,6 +845,7 @@ function render() {
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
   for (const exit of document.querySelectorAll('.exit-action')) exit.disabled = !canMakeMove();
   for (const control of imageDialog.querySelectorAll('.close-image, #image-zoom')) control.disabled = false;
+  for (const control of document.querySelectorAll('.motion-toggle')) control.disabled = false;
   $('#retry').disabled = retryArea.hidden;
   master.disabled = locked || !selectedModel;
   document.querySelectorAll('.close-dialog').forEach((node) => { node.disabled = false; });
