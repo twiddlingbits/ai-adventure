@@ -87,6 +87,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06W | Simpler audio and game layout | Complete locally | [Plan](06w-player-polish/PLAN.md) · [Results](06w-player-polish/RESULTS.md) · `f2edcc4` |
 | 06X | Recover interrupted openings and audio | Complete locally | [Plan](06x-player-recovery/PLAN.md) · [Results](06x-player-recovery/RESULTS.md) · `e856a43` |
 | 06Y | Silent WebM illustrations | Complete locally | [Plan](06y-thinking-video/PLAN.md) · [Results](06y-thinking-video/RESULTS.md) · `c013935` |
+| 06Z | Play a location animation once | In progress | [Plan](06z-play-once/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
