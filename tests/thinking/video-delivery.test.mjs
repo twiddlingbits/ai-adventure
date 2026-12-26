@@ -40,7 +40,7 @@ test("an ETag or range never bypasses the current saved view",async()=>{
   const scene = {location:"Dock",description:"Rising water.",objective:"Cross",optionalObjectives:[],
     image:file,exits:[],visibleObjects:[],inventory:[]};
   const images = [{file,kind:"location",description:"Private tide"}];
-  const art = {theme:"journal",images,reverseViews:[],assets:new Map([[file,{bytes,exitMarkers:[],objectTargets:[]}]])};
+  const art = {theme:"journal",images,reverseViews:[],assets:new Map([[file,{bytes,loop:false,exitMarkers:[],objectTargets:[]}]])};
   const story = {id:"tide",title:"Tide",hash:"abc",module:"A river.",art};
   const provider = {name:"test",respond:()=>async frame=>({
     reply:"High water.",memory:null,outcome:"playing",scene:frame.phase==="start" ? scene : {...scene,image:null},
@@ -59,6 +59,7 @@ test("an ETag or range never bypasses the current saved view",async()=>{
   assert.equal((await get({range:"bytes=0-1"})).status,404);
   const first = await act(await visit.json(),{action:"start",story:"tide"});
   assert.equal(first.game.scene.image,file);
+  assert.equal(first.game.locationLoop,false);
   assert.doesNotMatch(JSON.stringify(first),/Private tide/);
   const response = await get({range:"bytes=0-3"});
   assert.equal(response.status,206);
@@ -69,9 +70,10 @@ test("an ETag or range never bypasses the current saved view",async()=>{
   assert.equal((await get({...match,cookie:""})).status,404);
   const second = await act(first,{action:"move",text:"Leave"});
   assert.equal(second.game.scene.image,null);
+  assert.ok(!Object.hasOwn(second.game,"locationLoop"));
   const gone = await get({...match,range:"bytes=0-1"});
   assert.equal(gone.status,404);
   assert.equal(gone.headers.has("etag"),false);
-  await act(second,{action:"undo"});
+  assert.equal((await act(second,{action:"undo"})).game.locationLoop,false);
   assert.equal((await get(match)).status,304);
 });

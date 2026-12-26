@@ -54,17 +54,34 @@ test("a fresh reviewer sees anonymous WebPs only, including reverse views", asyn
   }
 });
 
+test("only location WebMs accept a boolean loop setting, separate from the GM briefing",t=>{
+  const {dir,root,file,images} = draft(t);
+  const entry = {kind:"location",file:"tide.webm",description:"Water rises."};
+  writeFileSync(join(dir,entry.file),webm());
+  function load(image) {
+    writeFileSync(file,JSON.stringify({theme:"journal",images:[...images,image]}));
+    return readThinkingFolder(root);
+  }
+  for (const loop of [null,1,"false"]) assert.throws(()=>load({...entry,loop}),/loop must/);
+  for (const kind of ["object","handout","reverse"]) assert.throws(()=>load({...entry,loop:false,kind,caption:"Water."}),/loop must/);
+  assert.throws(()=>load({...entry,file:"still.webp",loop:false}),/loop must/);
+  assert.equal(load({...entry,loop:true}).art.assets.get(entry.file).loop,true);
+  assert.deepEqual(load({...entry,loop:false}).art.images,load(entry).art.images);
+});
+
 test("blind review preserves timed video and applies only checked descriptions from this revision",async t=>{
   const {dir,root,file,images} = draft(t);
   const clip = join(dir,"tide.webm");
   const original = webm({title:"private solution"});
   writeFileSync(clip,original);
-  images.push({kind:"location",file:"tide.webm",description:"When the tide turns.",caption:"Water rises."});
+  images.push({kind:"location",file:"tide.webm",loop:false,description:"When the tide turns.",caption:"Water rises."});
   writeFileSync(file,JSON.stringify({theme:"journal",images}));
   const {review,key,revision} = await describeImages(root);
   t.after(()=>rmSync(review.directory,{recursive:true,force:true}));
   const id = Object.keys(key).find(id=>key[id]==="tide.webm");
   assert.match(id,/^[a-f0-9-]{36}\.webm$/);
+  assert.deepEqual(review.playOnce,[id]);
+  assert.equal(JSON.parse(prepare(root).files.get("images/images.json")).images.at(-1).loop,false);
   const copy = readFileSync(join(review.directory,id));
   assert.equal(copy.length,original.length);
   assert.doesNotMatch(copy.toString("latin1"),/private/i);

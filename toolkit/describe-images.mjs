@@ -8,7 +8,7 @@ import { sourceFile } from "../game-server/shared/adventure-folder.mjs";
 
 const task = "Use a fresh independent session. Inspect only the supplied images. Do not read source files, guides or other context. " +
   "Open every supplied WebP as an image, one at a time. " +
-  "Watch each WebM through a complete loop at normal speed, including the join back to the first frame. " +
+  "Watch each WebM from start to finish at normal speed. For playOnce IDs inspect the final held pose. For all other clips check the join back to the first frame. " +
   "Separate enduring details from motion. Give approximate timestamps for gestures, appearances, disappearances, " +
   "apparent state changes and visible jumps. Report your coverage. Mark unsampled intervals, motion and joins " +
   "you could not verify as unchecked. A contact sheet verifies only the frames shown. " +
@@ -46,25 +46,27 @@ function forReview(bytes) {
 function blindReview({art,hash}) {
   const directory = mkdtempSync(join(tmpdir(), "illustrations-"));
   const key = {};
+  const playOnce = [];
   try {
-    for (const [file, {bytes}] of art.assets) {
+    for (const [file, {bytes,loop}] of art.assets) {
       const video = file.endsWith(".webm");
       const id = randomUUID() + (video ? ".webm" : ".webp");
       writeFileSync(join(directory, id), video ? bytes : forReview(bytes), {flag:"wx", mode:0o600});
       key[id] = file;
+      if (loop === false) playOnce.push(id);
     }
   } catch (error) {
     rmSync(directory,{recursive:true,force:true});
     throw error;
   }
   return {
-    review: {directory, task},
+    review: {directory, task, ...(playOnce.length ? {playOnce} : {})},
     coordinator: "Send ONLY review to a new agent with no inherited context. Include unchanged backgrounds. " +
       "Separately list what the module puts in or out of view for each state, including return visits. " +
       "After the blind review, use key to account for every ID. Mark missing observations unchecked. " +
       "Inspect each location illustration itself against the list, observations and public captions. " +
       "Check icons and clickable areas separately. An icon cannot prove a detail appears in the scene. " +
-      "Compare the whole loop and join with the expected and absent details. Record times for conflicts, " +
+      "Check the entire clip against the expected and absent details, including the final pose for playOnce IDs or the join for loops. Record times for conflicts, " +
       "including brief misleading events. Keep the coverage report outside the game. " +
       "Follow ILLUSTRATIONS.md. Report omissions, unexpected details and unchecked views. " +
       "Append prompt history to ART-PROMPTS.md. Report clear corrections and ask about story choices. " +

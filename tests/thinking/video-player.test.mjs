@@ -56,10 +56,10 @@ function setup(t, {supported = true, reduce = false} = {}) {
     });
   }
   const media = illustrationPlayer();
-  function place(url = '/room.webm', slot = 'room') {
+  function place(url = '/room.webm', slot = 'room', loop = true) {
     const picture = new Node(), button = new Node();
     picture.append(button);
-    const toggle = media.mount(slot, url, picture, button);
+    const toggle = media.mount(slot, url, picture, button, undefined, loop);
     const [label, retry] = picture.children[1].children;
     return {picture, button, video:button.children[0], toggle, label, retry};
   }
@@ -67,6 +67,92 @@ function setup(t, {supported = true, reduce = false} = {}) {
   const modal = open => { dialogOpen = open; modalChanged(); };
   return {media, place, visible, requests, observed, doc, motion, modal};
 }
+
+test('a completed location stays on its final frame through redraw, modal and visibility changes until replay', t=>{
+  const {place,visible,modal,doc,motion,requests,media} = setup(t);
+  const mount = () => place('/once.webm','room',false);
+  const {video,toggle} = mount();
+  visible(video);
+  assert.equal(video.loop,false);
+  assert.equal(video.paused,false);
+  video.duration = 5;
+  video.currentTime = 5;
+  video.pause();
+  video.fire('ended');
+  modal(true); modal(false);
+  doc.hidden = true; doc.fire('visibilitychange');
+  doc.hidden = false; doc.fire('visibilitychange');
+  motion.matches=true; motion.fire('change');
+  motion.matches=false; motion.fire('change');
+  assert.equal(mount().video,video);
+  visible(video,false); visible(video);
+  assert.equal(video.paused,true);
+  assert.equal(video.currentTime,5);
+  assert.equal(toggle.title,'Replay illustration');
+  toggle.fire('click');
+  assert.equal(video.currentTime,0);
+  assert.equal(video.paused,false);
+  video.currentTime = 2;
+  toggle.fire('click');
+  visible(video);
+  assert.equal(video.paused,true);
+  toggle.fire('click');
+  assert.equal(video.currentTime,2);
+  assert.equal(requests.length,1);
+  video.isConnected=false;
+  media.discard();
+  const next = mount();
+  assert.notEqual(next.video,video);
+  visible(next.video);
+  assert.equal(next.video.paused,false);
+});
+
+test('turning around preserves a single-play front until the player leaves', t => {
+  const {media, place, visible, requests} = setup(t);
+  const front = () => place('/front.webm', 'room', false);
+  const {video} = front();
+  visible(video);
+  video.currentTime = 4;
+  video.fire('ended');
+  media.retainFront('/front.webm');
+  video.isConnected = false;
+  media.discard();
+  assert.equal(video.paused, true);
+  media.retainFront(null);
+  const backToFront = front();
+  assert.equal(backToFront.video, video);
+  video.isConnected = true;
+  visible(video);
+  assert.equal(backToFront.toggle.title, 'Replay illustration');
+  assert.equal(video.currentTime, 4);
+  assert.deepEqual(requests, ['/front.webm']);
+  video.isConnected = false;
+  media.discard();
+  assert.ok(video.released);
+  assert.notEqual(front().video, video);
+});
+
+test('reduced motion and a refused autoplay show the settled pose of a single-play view', async t=>{
+  const {place,visible,motion} = setup(t,{reduce:true});
+  const {video,toggle} = place('/door.webm','room',false);
+  visible(video);
+  video.duration = 3;
+  video.fire('loadedmetadata');
+  assert.equal(video.paused,true);
+  assert.ok(video.currentTime > 2.99);
+  toggle.fire('click');
+  assert.equal(video.paused,false);
+  assert.equal(video.currentTime,0);
+  motion.matches=false; motion.fire('change');
+  const next=place('/arrive.webm','room',false);
+  next.video.blocked=true;
+  visible(next.video);
+  await Promise.resolve();
+  next.video.duration=4;
+  next.video.fire('loadedmetadata');
+  assert.ok(next.video.currentTime > 3.99);
+  assert.equal(next.toggle.title,'Replay illustration');
+});
 
 test('taking another item preserves a paused tile while duplicate files keep separate players',t=>{
   const {place,visible,requests} = setup(t);

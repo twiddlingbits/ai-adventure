@@ -269,7 +269,8 @@ function imageNode(file, name, className, source = null, slot = className) {
     inspect.addEventListener('click', enlarge);
   }
   if (file.endsWith('.webm')) {
-    motionControls.set(wrapper, media.mount(slot, url, wrapper, button, inspect));
+    const loop = className !== 'location-picture' || facingBack || state.game.locationLoop !== false;
+    motionControls.set(wrapper, media.mount(slot, url, wrapper, button, inspect, loop));
     return wrapper;
   }
   const img = document.createElement('img'); img.alt = '';
@@ -619,6 +620,7 @@ function renderPainting(scene) {
   const turn = el('button','turn-around','Turn around');
   function paint() {
     const view = facingBack ? reverse : state.game;
+    media.retainFront(facingBack ? imageURL(scene.image) : null);
     const image = facingBack ? reverse.image : scene.image;
     $('#mobile-routes').replaceChildren(...routeButtons(scene.exits, view.exitMarkers, exitControl));
     turn.setAttribute('aria-pressed',String(facingBack));
@@ -758,6 +760,7 @@ function showPendingMove(text) {
   });
 }
 function renderStory() {
+  media.retainFront(null);
   if (!state.game || !inStory) {
     for (const id of ['#location-picture', '#illustrated-room', '#illustrated-inventory', '#transcript']) $(id).replaceChildren();
     facingBack = false;
@@ -1005,7 +1008,14 @@ async function sendPending(autoplay = false) {
     const action = pending.action, restoredDraft = gestureDraft?.id === pending.id ? gestureDraft.text : null; keepPending(null); clearGestureDraft(); state = data; inStory = !!state.game; more = false; sessionStorage.removeItem('thinking-home');
     status.textContent = action === 'undo' ? 'Last change undone.' : '';
     if (action === 'move') command.value = restoredDraft ?? '';
-    if (action === 'start') command.value = '';
+    if (action === 'start') {
+      command.value = '';
+      // A new journey can open on the same illustration as the old one.
+      facingBack = false;
+      $('#location-picture').replaceChildren();
+      media.retainFront(null);
+      media.discard();
+    }
     completed = true; completedAction = action;
   } finally {
     busy = false;

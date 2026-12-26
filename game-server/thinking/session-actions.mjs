@@ -44,6 +44,7 @@ export function browserActions(stories, provider) {
       ...audioView(story,saved,imageText,!!provider.speech),
       ...effectView(story,saved),
       ...(story.art ? {theme:story.art.theme,imageText,reverse,
+        ...(story.art.assets.get(state.scene.image)?.loop === false ? {locationLoop:false} : {}),
         exitMarkers:pictureExitMarkers(story,state.scene,state.history),
         objectTargets:pictureObjectTargets(story,state.scene)} : {}),
       story:story.id, opening:state.opening,

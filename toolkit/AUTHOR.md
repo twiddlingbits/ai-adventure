@@ -33,7 +33,7 @@ After a story or art change, list what should be visible or absent in each affec
 
 Follow “Keep a prompt history” in the Thinking guide’s `ILLUSTRATIONS.md`. Append every generation or edit to `ART-PROMPTS.md` in this folder. Include filename, date, exact prompt, tool, ordered references, revision and review result. Keep prior attempts. Leave personal information out.
 
-After exporting the still WebPs or silent VP9 WebMs, run `ai-adventure describe-images`. Send **only** `review` to an independent vision agent or thread with no inherited context. Withhold this chat, original filenames, prompts, caption text, module and tests. Check full loops at normal speed, including the join and any apparent changes of state. Mark unseen intervals unchecked. Compare observations afterward. Preserve selection conditions when applying descriptions. Recheck edited art independently. Correct clear prompt mistakes and report them. Ask the author about story or clue changes. A review-only request permits no edits.
+After exporting the still WebPs or silent VP9 WebMs, run `ai-adventure describe-images`. Send **only** `review` to an independent vision agent or thread with no inherited context. Withhold this chat, original filenames, prompts, caption text, module and tests. Watch at normal speed. Check each join or, for a location WebM with `"loop": false`, the held final pose. Verify apparent state changes, reduced motion and targets. Mark unseen intervals unchecked. Compare observations afterward. Preserve selection conditions when applying descriptions. Recheck edited art independently. Correct clear prompt mistakes and report them. Ask the author about story or clue changes. A review-only request permits no edits.
 
 ## Choose your Game Master
 

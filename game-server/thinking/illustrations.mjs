@@ -63,6 +63,11 @@ export function illustrate(story, directory, candidate, reviewImages = false) {
     if (reverse && Object.hasOwn(image,"whenVisible")) keys.push("whenVisible");
     if (image && Object.hasOwn(image,"exitMarkers")) keys.push("exitMarkers");
     if (image && Object.hasOwn(image,"objectTargets")) keys.push("objectTargets");
+    if (image && Object.hasOwn(image,"loop")) {
+      if (image.kind !== "location" || !mediaFile(image.file,".webm") || typeof image.loop !== "boolean")
+        throw Error(here+".loop must be a boolean on a location WebM");
+      keys.push("loop");
+    }
     if (!fields(image, keys)) throw Error(here+" needs "+keys.join(", "));
     const {file,kind,description,caption,exitMarkers=[]} = image;
     const video = mediaFile(file,".webm");
@@ -107,7 +112,7 @@ export function illustrate(story, directory, candidate, reviewImages = false) {
       throw Error(here+".file is not a WebP file: "+file);
     // Review expires even on metadata edits. Saves depend only on playable data.
     hash.update(createHash("sha256").update(reviewImages ? sourceBytes : bytes).digest());
-    assets.set(file,{caption,bytes,exitMarkers,objectTargets:image.objectTargets ?? []});
+    assets.set(file,{caption,bytes,exitMarkers,objectTargets:image.objectTargets ?? [],loop:image.loop});
   });
   // Give the model the names it can attach to exits at each location. The
   // coordinates and which views carry those markers are presentation details.

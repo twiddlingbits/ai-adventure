@@ -16,6 +16,10 @@ export function itemSlots() {
 // permanent entitlement to a picture.
 export function illustrationPlayer() {
   const clips = new Map(), stills = new Map();
+  let retainedFront = null;
+  // Turning around temporarily detaches the front view. A single-play
+  // location should keep its position until we actually leave that scene.
+  function retainFront(url) { retainedFront = url; }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const observer = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
@@ -47,17 +51,17 @@ export function illustrationPlayer() {
   for (const dialog of document.querySelectorAll('dialog')) dialogs.observe(dialog, {attributeFilter:['open']});
   document.addEventListener('visibilitychange', update);
   reduced.addEventListener('change', () => {
-    for (const clip of clips.values()) clip.setMotion(!reduced.matches);
+    for (const clip of clips.values()) clip.preference(reduced.matches);
   });
 
   function defer(img, load) {
     stills.set(img, {load,visible:false});
     observer.observe(img);
   }
-  function mount(slot, url, picture, button, inspect) {
+  function mount(slot, url, picture, button, inspect, loop = true) {
     let clip = [...clips.values()].find(item => item.slot === slot && item.url === url);
     if (!clip) {
-      clip = illustrationClip(slot, url, !reduced.matches);
+      clip = illustrationClip(slot, url, !reduced.matches, loop);
       clips.set(clip.video, clip);
       observer.observe(clip.video);
     }
@@ -71,9 +75,10 @@ export function illustrationPlayer() {
   function discard() {
     for (const [video, clip] of clips) {
       if (video.isConnected) continue;
+      video.pause();
+      if (!video.loop && clip.url === retainedFront) continue;
       observer.unobserve(video);
       clips.delete(video);
-      video.pause();
       video.removeAttribute('src');
       video.load();
     }
@@ -83,12 +88,13 @@ export function illustrationPlayer() {
       stills.delete(img);
     }
   }
-  return {defer, mount, enlarge, discard};
+  return {defer, mount, enlarge, retainFront, discard};
 }
 
-function illustrationClip(slot, url, motion) {
+function illustrationClip(slot, url, motion, loop) {
   const video = el('video');
-  video.muted = video.defaultMuted = video.loop = video.playsInline = true;
+  video.muted = video.defaultMuted = video.playsInline = true;
+  video.loop = loop;
   video.preload = 'auto';
   video.disablePictureInPicture = true;
   video.draggable = false;
@@ -106,8 +112,23 @@ function illustrationClip(slot, url, motion) {
   const unsupported = 'This browser can’t play this illustration.';
   let failure = supported ? '' : unsupported;
   let loaded = false, started = false, enlarged = false;
+  // A one-time scene change belongs to this view, never to the game clock.
+  // Hold the resulting pose until the player explicitly requests a replay.
+  let finished = !loop && !motion;
   let picture, button, inspect;
-  const clip = {slot, url, video, toggle, visible:false, setMotion, bind, sync, enlarge};
+  const clip = {slot, url, video, toggle, visible:false, preference, bind, sync, enlarge};
+  function showLastFrame() {
+    if (finished && Number.isFinite(video.duration) && video.duration > 0)
+      video.currentTime = Math.max(0,video.duration - 0.001);
+  }
+  function preference(reduce) {
+    if (finished) return;
+    if (reduce && !loop) {
+      finished = true;
+      showLastFrame();
+    }
+    setMotion(!reduce);
+  }
   function setMotion(enabled) {
     motion = enabled;
     reflect();
@@ -128,7 +149,7 @@ function illustrationClip(slot, url, motion) {
     if (inspect) inspect.hidden = !failure || enlarged;
     toggle.hidden = !!failure;
     toggle.classList.toggle('playing', motion);
-    toggle.title = motion ? 'Pause illustration' : 'Play illustration';
+    toggle.title = finished ? 'Replay illustration' : motion ? 'Pause illustration' : 'Play illustration';
     toggle.setAttribute('aria-label', toggle.title);
   }
   function fail(reason) {
@@ -146,13 +167,13 @@ function illustrationClip(slot, url, motion) {
       started = true;
       video.src = url;
     }
-    if (!motion) video.pause();
+    if (!motion || finished || (!loop && video.ended)) video.pause();
     else if (video.paused) video.play().catch(error => {
       if (error.name === 'AbortError' || failure || !video.isConnected) return;
       if (error.name === 'NotSupportedError') fail(video.error?.code === 4 ? 'Illustration unavailable.' : unsupported);
       else {
         // The browser may require a gesture even for a silent inline video.
-        setMotion(false);
+        preference(true);
       }
     });
   }
@@ -186,14 +207,29 @@ function illustrationClip(slot, url, motion) {
       reflect();
     };
   }
-  toggle.addEventListener('click', () => setMotion(!motion));
+  toggle.addEventListener('click', () => {
+    if (finished) {
+      finished = false;
+      if (started) video.currentTime = 0;
+    }
+    setMotion(!motion);
+  });
   retry.addEventListener('click', () => {
     failure = '';
     started = false;
     reflect();
     sync();
   });
-  video.addEventListener('loadedmetadata', reflect);
+  video.addEventListener('loadedmetadata', () => {
+    showLastFrame();
+    reflect();
+  });
+  video.addEventListener('ended', () => {
+    if (loop) return;
+    finished = true;
+    motion = false;
+    reflect();
+  });
   video.addEventListener('loadeddata', () => {
     loaded = true;
     reflect();

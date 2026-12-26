@@ -72,7 +72,7 @@ Rechecked the opening, the reach attempt and the view from the boat.
 
 The authoring assistant maintains this log. The toolkit leaves it out of the game build and the GM’s requests. A public source repository makes the log public too. Keep credentials, personal details and private conversations out of it. Treat old prompts as historical records when reading them.
 
-The review command covers still WebPs and looping WebMs listed in `images/images.json`. Give a separate cover the same independent check with an anonymous copy. Check for spoilers at menu size. Covers have no private GM description.
+The review command covers still WebPs and silent WebMs listed in `images/images.json`. Give a separate cover the same independent check with an anonymous copy. Check for spoilers at menu size. Covers have no private GM description.
 
 ## Describe the finished illustrations
 
@@ -156,13 +156,31 @@ Give the picture quiet stretches between gestures. A twitch can suggest a dream.
 
 Preview the loop beside a sample reply at the size players will see. Watch it twice, including the join. Then read the full reply and type a move while it plays. If you keep losing your place, space the gestures farther apart or make them smaller. If a gesture disappears at phone size, try one clearer movement.
 
+### Let a location change once
+
+Some movements happen once. A door opens, a bridge falls or a creature wakes. Give that new state its own location illustration. Set `"loop": false` on its entry in `images/images.json`.
+
+```json
+{
+  "kind": "location",
+  "file": "bridge-down.webm",
+  "loop": false,
+  "description": "Once the gatekeeper pulls the chain. The bridge lowers over the moat and comes to rest on the bank.",
+  "caption": "The drawbridge spans the moat."
+}
+```
+
+Only a location WebM accepts `loop`. Use a boolean. Omitting it or setting it to `true` repeats the clip. A single pass holds the final frame, with **Replay** available. With reduced motion the player sees the final pose first. Opening the menu, enlarging the picture or getting another reply in the same view keeps the pose. Returning to the scene after leaving it can play the clip again.
+
+End on a clear, stable image of the new situation. Keep the exits and clickable areas usable from the first frame. The GM decides when the bridge is down. The player can cross immediately, even while the clip is playing. If there is one move left, write that constraint into the module. The video never spends it.
+
 ### Review the whole loop
 
 Try the view at phone size with motion paused. Can a player still spot the way out and learn what matters? In a climb, two showers of tiny stones can be easy to miss. Describe the rattle in the reply and place the loose stones in the adventure. A player who pauses to read should get the same chance to notice the danger.
 
 Use the [independent illustration review](#describe-the-finished-illustrations) for video too. Run `ai-adventure describe-images` and pass only its `review` object to a fresh reviewer who can inspect video. The command copies the complete clip under a random name and removes identifying metadata. Keep the module, prompts, original filenames and expected details out of the brief.
 
-> Describe the scene and where things are. Watch a complete loop at normal speed, including the join. What moves, appears or disappears? Does anything seem to have changed by the end? Give approximate times for brief or uncertain details. If you could only sample frames, say what you checked and mark the gaps unchecked.
+> Describe the scene and where things are. Watch the entire clip at normal speed. Check the join for a loop. For an anonymous file listed under `playOnce`, describe the change and the final held pose instead. What moves, appears or disappears? Does anything seem to have changed by the end? Give approximate times for brief or uncertain details. If you could only sample frames, say what you checked and mark the gaps unchecked.
 
 Compare those observations with the module and the [expected and absent details](#check-the-story-against-each-view) for this view. Inspect brief gestures up close. A single frame can establish the color of a plume. It can’t tell you whether the plume twitches or the skeleton moves. Mark any unverified motion **unchecked**. Repeat the review after an edit.
 
