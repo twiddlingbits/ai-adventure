@@ -1,5 +1,7 @@
 # 057 · Let the Thinking Game Master open the adventure
 
+[Decision 063](063-game-identity.md) supersedes the source of public identity. The GM still opens the game from the private prose.
+
 ## Context
 
 The author used to describe the opening in prose, repeat the panel in a JSON block and assign the opening pictures separately. A Markdown heading controlled what went straight to the player. A single edit could put three descriptions of the opening out of sync.

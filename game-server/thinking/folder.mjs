@@ -27,7 +27,7 @@ export function parseModule(text) {
     if (value.startsWith('"')) {
       try { value = JSON.parse(value); } catch { bad(); }
     } else if (/^'(?:[^']|'')*'$/.test(value)) value = value.slice(1,-1).replaceAll("''","'");
-    else if (/^['!&*#>|{[\]@%\x60]|:\s|\s#/.test(value)) bad();
+    else if (/^['!&*#>|{},[\]@%\x60]|^[-?](?:\s|$)|:(?:\s|$)|\s#/.test(value)) bad();
     if (!value.trim() || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(value) || !value.isWellFormed()) bad();
     fields.set(match[1],value);
   }

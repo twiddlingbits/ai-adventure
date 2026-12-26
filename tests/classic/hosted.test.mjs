@@ -62,11 +62,11 @@ test("Classic owns its public card and keeps gameplay text and cover bytes priva
     difficulty: "Easy", duration: "5 min", cover: "classic-kite.webp",
   };
   const { request, calls } = setup(t, undefined, {
-    [starter.id]: { ...listing, adventure: starter, coverBytes: Buffer.from("private"), title:"Wrong", illustrated:true },
+    [starter.id]: { ...listing, adventure: starter, coverBytes: Buffer.from("private"), title:"Wrong", illustrated:true, sound:true },
     hidden: { description:"Unpublished" },
   });
   const { data, cookie } = await request(catalog);
-  const story = { id: starter.id, title: starter.title, mode: "Classic", illustrated: false };
+  const story = { id: starter.id, title: starter.title, mode: "Classic", illustrated: false, sound: false };
   if (starter.theme) story.theme = starter.theme;
   assert.deepEqual(data.stories, [{ ...story, ...listing }]);
   const { data: game } = await request(start, cookie);

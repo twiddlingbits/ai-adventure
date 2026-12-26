@@ -44,7 +44,8 @@ export function storyCard(item,mode,resume,open) {
   const copy = el('div','card-copy');
   copy.append(el('p','card-kicker','A ' + mode + ' adventure'),el('h3','',item.title));
   if (item.description) {
-    const details = [item.difficulty,item.duration,item.illustrated ? 'Illustrated' : 'Text only'];
+    const format = item.illustrated ? 'Illustrated' : item.sound ? 'Text' : 'Text only';
+    const details = [item.difficulty,item.duration,item.sound ? format + ' & Sound' : format];
     copy.append(el('p','card-estimates',details.filter(Boolean).join(' · ')),
       el('p','card-description',item.description));
   }

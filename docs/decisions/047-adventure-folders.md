@@ -1,5 +1,7 @@
 # 047 · Keep each adventure together
 
+[Decision 063](063-game-identity.md) supersedes the identity and listing fields for both engines.
+
 [Decision 057](057-thinking-opening.md) supersedes this record on the source of the public Thinking title.
 
 ## Why

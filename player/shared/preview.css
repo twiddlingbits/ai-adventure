@@ -17,14 +17,14 @@
 }
 .preview-header > div { margin-left: auto }
 body:has(#catalog:not([hidden])) .preview-header { color: var(--accent) }
-.page #catalog { max-width: 580px; margin: clamp(16px, 5vh, 60px) auto 0 }
-.page #catalog .catalog-intro h1 { font-size: clamp(34px, 5vw, 54px) }
-.page #catalog .catalog-intro > p { font-size: 16px; margin: 14px auto 26px; text-wrap: balance }
-.page #catalog .shelf-heading { display: none }
-.page #catalog .story-grid { grid-template-columns: minmax(0, 1fr) }
-.page #catalog .card-copy { padding: clamp(18px, 4vw, 30px); overflow-wrap: anywhere }
-.page #catalog .card-copy h3 { font-size: clamp(28px, 4vw, 36px) }
-.page #catalog .card-art { max-height: 250px }
+/* Only the author preview has this header. A host can reuse the bundle for a full catalog. */
+.preview-header ~ main #catalog { max-width: 580px; margin: clamp(16px, 5vh, 60px) auto 0 }
+.preview-header ~ main #catalog .catalog-intro h1 { font-size: clamp(34px, 5vw, 54px) }
+.preview-header ~ main #catalog .catalog-intro > p { font-size: 16px; margin: 14px auto 26px; text-wrap: balance }
+.preview-header ~ main #catalog .shelf-heading { display: none }
+.preview-header ~ main #catalog .card-copy { padding: clamp(18px, 4vw, 30px); overflow-wrap: anywhere }
+.preview-header ~ main #catalog .card-copy h3 { font-size: clamp(28px, 4vw, 36px) }
+.preview-header ~ main #catalog .card-art { max-height: 250px }
 @media (max-width: 560px) {
   .preview-header { gap: 4px 12px; font-size: 14px }
   .preview-header > div { margin-left: 0 }

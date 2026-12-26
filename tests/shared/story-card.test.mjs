@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { classicReplayToken, journeyAction, publicCards, storyCard } from "../../player/shared/story-card.js";
+import { browserActions } from "../../game-server/thinking/session-actions.mjs";
+
+test("catalog sound comes from playback capabilities, never a cast, cover or media description", t => {
+  mockDocument(t);
+  const media = {clips:new Map([["private.mp3", {description:"private"}]])};
+  for (const [story,speech,expected] of [
+    [{cast:{},cover:"cover.webp"},null,"Text only"],
+    [{art:{}},null,"Illustrated"],
+    [{},{},"Text & Sound"],
+    [{art:{},narration:media},null,"Illustrated & Sound"],
+    [{effects:media},null,"Text & Sound"],
+    [{art:{},effects:media},null,"Illustrated & Sound"],
+    [{narration:{clips:new Map()}},null,"Text only"],
+  ]) {
+    const entry = {id:"game",title:"Test",description:"A story",module:"private",...story};
+    const [item] = browserActions([entry],{speech}).view("start").stories;
+    assert.doesNotMatch(JSON.stringify(item), /private/);
+    assert.equal(item.sound,expected.endsWith("Sound"));
+    const card = storyCard(item,"Thinking",false,null);
+    const copy = card.children.find(el => el.className === "card-copy");
+    assert.equal(copy.children.find(el => el.className === "card-estimates").textContent, expected);
+  }
+});
 
 test("Thinking offers a fresh start only for a victory in this story", () => {
   const story = {id: "dragon"};

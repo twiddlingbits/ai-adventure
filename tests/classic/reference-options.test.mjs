@@ -16,7 +16,7 @@ test("the Classic JSON reference names the format's fields and literal options",
   const guide = readFileSync("authoring/classic/FORMAT.md", "utf8");
   const names = new Set();
   const files = readdirSync(base).filter(file => file.endsWith(".ts"));
-  for (const name of [...files, "../../shared/listing.ts"]) {
+  for (const name of files) {
     const {program, errors} = parseSync(name, readFileSync(base + name, "utf8"));
     assert.deepEqual(errors, []);
     walk(program, node => {
@@ -30,7 +30,7 @@ test("the Classic JSON reference names the format's fields and literal options",
         });
       }
       if (node.type === "VariableDeclarator" && ["standard", "controls", "predicates", "comparisons",
-          "stepFlags", "timingPhases", "difficulties", "common"].includes(node.id.name)) {
+          "stepFlags", "timingPhases", "common"].includes(node.id.name)) {
         walk(node.init, part => {
           if (part.type === "Property") names.add(part.key.name);
           if (part.type === "Literal" && typeof part.value === "string")

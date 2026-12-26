@@ -9,6 +9,12 @@ import { buildAdventure, buildMenu } from "../../scripts/shared/build-adventure.
 import { catalogRoot, hasCatalog, catalogFolders, localFolders, projectRoot } from "../../game-server/shared/adventure-folder.mjs";
 import { readThinkingFolder } from "../../game-server/thinking/story-modules.mjs";
 import { readClassicFolder } from "../../game-server/classic/adventure-folder.mjs";
+import { difficulties } from "../../engine/shared/listing.ts";
+
+test("the publishing guide documents every shared listing difficulty",()=>{
+  const guide = readFileSync("authoring/PUBLISH.md","utf8");
+  for (const difficulty of difficulties) assert.ok(guide.includes(difficulty));
+});
 
 function workspace(t) {
   const root = mkdtempSync(join(tmpdir(),"adventure-build-"));
@@ -102,7 +108,8 @@ test("Thinking reads only the identity header and keeps its prose private withou
   const save = header=>writeFileSync(join(draft,"module.md"),"---\r\n"+header+"\r\n---\r\n"+prose);
   for(const header of ["id: bell","id: bell\nid: foo","title: Test\ntitle: Again",
     "id: ../escape\ntitle: Test","id: bell\ntitle: \" \"","id: bell\ntitle: \"two\\nlines\"",
-    "id: bell\ntitle: Test\nsecret: x","id: bell\ntitle: [array]"]){
+    "id: bell\ntitle: Test\nsecret: x","id: bell\ntitle: [array]",
+    "id: bell\ntitle: - Storm","id: bell\ntitle: Word:","id: bell\ntitle: ,oops"]){
     save(header);
     assert.throws(()=>readThinkingFolder(draft),/front matter/);
   }

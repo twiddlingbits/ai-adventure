@@ -20,6 +20,17 @@ const secret = "private-canary";
 before(() => buildPlayer(playerDir));
 after(() => rmSync(directory, { recursive: true, force: true }));
 
+test("reusing the preview bundle for a catalog preserves the responsive grid and both headings", () => {
+  const css = JSON.parse(readFileSync(join(playerDir, "assets.json"), "utf8"))
+    .filter(file => file.endsWith(".css"))
+    .map(file => readFileSync(join(playerDir, file), "utf8")).join("\n");
+  assert.match(css, /\.catalog \.story-grid\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill/);
+  const restrictions = [...css.matchAll(/([^{}]*#catalog(?: \.(?:story-grid|shelf-heading))?)\s*\{([^{}]*)\}/g)]
+    .filter(([, , body]) => /max-width:|grid-template-columns:|display:\s*none/.test(body));
+  assert.ok(restrictions.length > 0, "the single-game preview still has its own layout");
+  for (const [, selector] of restrictions) assert.match(selector, /\.preview-header\s*~\s*main/);
+});
+
 function project(files) {
   const folder = mkdtempSync(join(directory, "draft "));
   for (const part of [".ai-adventure", "images", "tests"]) {

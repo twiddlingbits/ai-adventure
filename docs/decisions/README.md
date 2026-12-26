@@ -66,5 +66,6 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [060 · Thinking media](060-thinking-media.md) | Use named lists for images, voices and sound effects in author files, GM briefings and playtest observations. |
 | [061 · Mixed Thinking narration](061-thinking-narration.md) | Choose named recordings for exact passages alongside live speech. |
 | [062 · Thinking backgrounds and captions](062-thinking-backgrounds.md) | Keep music and ambience on one loop and give image recordings a single public script. |
+| [063 · Game identity](063-game-identity.md) | Keep a stable ID and title in each game and share the Lantern listing format across engines. |
 
 Add a numbered Markdown file when a choice will constrain future work and its reasons would be easy to lose. Describe the context, decision, consequences and how to verify it. Link the new record here. If a later decision replaces one, mark the old one superseded and link both ways. Keep the original reasoning available.

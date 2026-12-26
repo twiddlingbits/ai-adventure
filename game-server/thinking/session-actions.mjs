@@ -31,7 +31,10 @@ export function fingerprint(p) {
 
 // Local and hosted saves expose the same public view and use the same command rules.
 export function browserActions(stories, provider) {
-  const catalog = stories.map(story => publicStoryCard(story, story, !!story.art));
+  const catalog = stories.map(story => publicStoryCard(story, story, {
+    illustrated: !!story.art,
+    sound: !!(provider.speech || story.narration?.clips.size || story.effects?.clips.size),
+  }));
   function view(revision,saved) {
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;

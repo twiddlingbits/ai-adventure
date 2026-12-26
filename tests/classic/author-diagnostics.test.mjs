@@ -15,6 +15,9 @@ function translated(name) {
   const story = JSON.parse(readFileSync(archive + name + ".json", "utf8"));
   story.formatVersion = 27;
   delete story.hints;
+  delete story.difficulty;
+  delete story.duration;
+  delete story.menuDescription;
   story.gmVoice = story.voice;
   delete story.voice;
   const { start, won } = story.objectives;

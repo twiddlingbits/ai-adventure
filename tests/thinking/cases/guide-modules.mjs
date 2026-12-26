@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { parseModule } from "../../../game-server/thinking/folder.mjs";
 
 // Rehearse the modules a reader can copy, without rewriting their directions.
 function guideModule(page) {
@@ -6,7 +7,7 @@ function guideModule(page) {
   const guide = readFileSync(url, "utf8").replaceAll("\r\n", "\n");
   const blocks = [...guide.matchAll(/^````markdown\n([\s\S]*?)\n````$/gm)];
   if (blocks.length !== 1) throw Error("Expected one complete module in " + page + ".md");
-  return blocks[0][1];
+  return parseModule(blocks[0][1]).module;
 }
 
 export const classicFerry = guideModule("CLASSIC");

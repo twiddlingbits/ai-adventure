@@ -64,6 +64,8 @@ Give the player a reason to start without revealing the solution. Use `\n` insid
 
 An optional `cover.webp` goes beside the story file. Choose a wide 16∶9 image of up to 4 MiB that leaves surprises for the player.
 
+The menu derives **Illustrated** from the in-game pictures. It adds **& Sound** when recordings, sound effects, background audio or live narration are available. A text adventure can also have sound. Leave these labels out of the listing.
+
 ## Host your own game
 
 We recommend [Turn Zero](https://turnzero.ai/), which hosts Take a Lantern. You can use any provider that runs your game server and supports the storage you choose. A static host can serve the player if you run the backend somewhere else.

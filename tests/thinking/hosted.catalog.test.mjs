@@ -75,7 +75,7 @@ test("hosted Thinking exposes only public facts and each guest's own current dis
   for (const query of [file+page,file+"../module.md",file+"kitchen.webp&story=bees","?story=other&file=kitchen.webp"])
     assert.equal((await get(cookie,query)).status,404);
   assert.equal(calls.length,2);
-  assert.deepEqual(frame(calls[0].body),{phase:"start",playerName:"Pat",scene:null,notebook:"",puzzlesSolved:[],recent:[]});
+  assert.deepEqual(frame(calls[0].body),{phase:"start",playerName:"Pat",scene:null,notebook:"",puzzlesSolved:[],recent:[],ambience:null});
   const move = request(first,"move",{text:"Read the book"});
   const read = await post(cookie,move);
   assert.equal(frame(calls[2].body).opening,opening.reply);
@@ -182,7 +182,7 @@ test("opening reservations cover repairs and preserve the selected model on retr
     assert.equal(body.model,"gpt-6.1-terra");
     assert.equal(body.reasoning.effort,"high");
     assert.equal(body.service_tier,"default");
-    assert.deepEqual(frame(body),{phase:"start",scene:null,notebook:"",puzzlesSolved:[],recent:[]});
+    assert.deepEqual(frame(body),{phase:"start",scene:null,notebook:"",puzzlesSolved:[],recent:[],ambience:null});
   }
 });
 
@@ -221,7 +221,7 @@ test("a replacement opening locks the save across workers and only commits after
   assert.equal((await get(cookie,"?story=bees&file="+page)).status,404);
   assert.deepEqual(await post(cookie,begin),after);
   assert.equal(calls.length,4);
-  assert.deepEqual(frame(calls[3].body),{phase:"start",scene:null,notebook:"",puzzlesSolved:[],recent:[]});
+  assert.deepEqual(frame(calls[3].body),{phase:"start",scene:null,notebook:"",puzzlesSolved:[],recent:[],ambience:null});
 });
 
 test("a pending guest move excludes another worker and survives a failed provider request",async t => {
