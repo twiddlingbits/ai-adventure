@@ -320,8 +320,11 @@ body:has(#story[aria-busy="true"]) :is(button:disabled, input:disabled, select:d
  position:absolute; transform:translate(-50%,-50%); display:grid; place-items:center; padding:0; width:44px; height:44px;
  color:#fff2ca; background:transparent; border:0; border-radius:4px;
 }
-.exit-marker svg { width:23px; height:31px; overflow:visible; fill:#26372b99; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #111c16) drop-shadow(0 0 2px #111c16); }
-.exit-marker:hover:enabled svg, .exit-marker:focus-visible svg { color:#fff; fill:#172b20d9; stroke-width:2; }
+.exit-marker svg {
+  width:32px; height:36px; overflow:visible; fill:none; stroke:#fff6e0; stroke-width:4.5;
+  stroke-linejoin:round; filter:drop-shadow(0 0 1.5px #0e1914) drop-shadow(0 1px 1.5px #0e1914aa);
+}
+.exit-marker:hover:enabled svg, .exit-marker:focus-visible svg { stroke:#fff; fill:#172b2055; }
 .exit-marker:focus-visible { outline:2px solid #fff0c5; outline-offset:0; }
 .painting-label { display:none; position:absolute; left:50%; bottom:calc(100% + 2px); transform:translateX(-50%); width:max-content; max-width:min(220px,calc(100vw - 60px)); padding:6px 9px; background:#162b22f2; color:#fff6dd; border:1px solid #e5d1a2; border-radius:3px; box-shadow:0 2px 7px #101a1499; font:13px/1.3 Arial,sans-serif; white-space:normal; text-align:left; overflow-wrap:anywhere; pointer-events:none; z-index:3; }
 body:not(.dragging-item) :is(:hover:enabled,:focus-visible) > .painting-label { display:block; }
@@ -334,6 +337,16 @@ body:not(.dragging-item) :is(:hover:enabled,:focus-visible) > .painting-label { 
 /* Keep the opening visible from any catalog card, including a restart in play. */
 body:has(#catalog:not([hidden])) #retry-area { color:var(--copy); font:16px/1.5 Arial,sans-serif; letter-spacing:normal; }
 body:has(#catalog:not([hidden])) #retry-area p { margin-top:0; }
+.card-copy #retry-area {
+  align-self:stretch; margin:8px 0 0; padding:12px 14px;
+  border:0; border-left:3px solid var(--accent); background:#a95e2010; scroll-margin:24px;
+}
+.card-copy #retry-area p { font:15px/1.45 "Segoe UI",Arial,sans-serif; margin-bottom:10px; }
+#catalog .card-copy #retry {
+  border:0; border-radius:7px; padding:11px 20px; min-height:44px;
+  font:600 15px "Segoe UI",Arial,sans-serif; letter-spacing:normal; background:#244637; color:#fff;
+}
+#catalog .card-copy #retry:hover { background:#163428; }
 body #status:has(> .opening-wait) {
   position:fixed; inset:0; z-index:100; display:grid; place-items:center;
   max-height:none; padding:16px; margin:0; overflow:auto; background:#161c19a6; cursor:progress;
@@ -396,6 +409,11 @@ body #status:has(> .opening-wait) {
 }
 body[data-illustration-theme="storybook"] :is(.voice-controls, .audio-option) { color-scheme:light; }
 .voice-status:empty { display:none; }
+.voice-warning {
+  display:block; margin:0 48px 10px 0; padding:7px 10px;
+  color:var(--art-ink); background:var(--art-field); border-left:3px solid var(--art-accent);
+  font:14px/1.45 "Segoe UI",Arial,sans-serif; letter-spacing:normal;
+}
 .image-caption:has(.viewer-voice) {
   display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:12px;
   align-items:center; margin:16px 0;

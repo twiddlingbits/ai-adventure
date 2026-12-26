@@ -81,6 +81,7 @@ export function effectControls(panel, foreground, background) {
   background.onVolume(() => { if (clips.ambience) mix(clips.ambience); });
 
   function release(clip) {
+    clearTimeout(clip.timer);
     clip.controller.abort();
     if (!clip.audio) return;
     if (clip.frame) cancelAnimationFrame(clip.frame);
@@ -108,6 +109,8 @@ export function effectControls(panel, foreground, background) {
   }
   async function play(clip) {
     clip.blocked = false;
+    clearTimeout(clip.timer);
+    clip.timer = setTimeout(() => failed(clip), 30_000);
     update();
     try { await clip.audio.play(); }
     catch (error) {
@@ -115,12 +118,13 @@ export function effectControls(panel, foreground, background) {
       if (error.name !== 'NotAllowedError') return failed(clip);
       clip.blocked = true;
       update();
-    }
+    } finally { clearTimeout(clip.timer); }
   }
 
   async function load(kind, key) {
     const clip = clips[kind] = {controller:new AbortController(), key};
     const {signal} = clip.controller;
+    clip.timer = setTimeout(() => failed(clip), 30_000);
     try {
       const response = await fetch('/api/thinking', {
         method:'POST', headers:{'Content-Type':'application/json'}, signal,
@@ -179,5 +183,5 @@ export function effectControls(panel, foreground, background) {
     speaking = active;
     for (const clip of Object.values(clips)) mix(clip, true);
   }
-  return {view, autoplay, duck};
+  return {view, autoplay, duck, sync};
 }

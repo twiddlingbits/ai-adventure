@@ -124,6 +124,88 @@ test('effects-only games respect a saved mute and never replay an earlier event'
   assert.equal(requests.length, 1);
 });
 
+test('when another tab changes the mix, the checkboxes, playback and squares agree', async t => {
+  const {controls, audio, storage, channel, requests, advance} = player(t);
+  const state = scene('1');
+  state.game.voice = true;
+  controls.view(state);
+  controls.autoplay('start',null,state);
+  await tick();
+  const set = (name, value) => {
+    const key = 'thinking-audio-' + name;
+    storage.set(key,value);
+    window.dispatchEvent(Object.assign(new Event('storage'), {key}));
+  };
+  set('narration','off');
+  await tick();
+  advance(500);
+  assert.equal(channel(1).children[0].children[0].checked, false);
+  const loop = audio.find(a => a.loop);
+  assert.deepEqual(audio.filter(a => a.playing), [loop]);
+  set('background-level','1');
+  assert.equal(loop.volume, .1);
+  assert.ok(channel(2).children[1].children[0].checked);
+  set('background','off');
+  assert.equal(channel(2).children[0].children[0].checked, false);
+  assert.ok(!audio.some(a => a.playing));
+  set('narration','on');
+  assert.equal(requests.length, 3);
+  storage.set('thinking-audio-background','on');
+  storage.set('thinking-audio-background-level','3');
+  window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted:true}));
+  await tick();
+  assert.ok(channel(2).children[0].children[0].checked);
+  assert.ok(audio[3].playing && audio[3].loop);
+  assert.equal(audio[3].volume, .4);
+  assert.equal(requests.length, 4);
+  controls.view(null);
+});
+
+test('a stalled background request can be retried without a late duplicate', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  let deliver;
+  const {controls, audio, retry, requests} = player(t, {respond:() =>
+    deliver ? null : new Promise(resolve => { deliver = resolve; })});
+  controls.view(scene('1'));
+  t.mock.timers.tick(30_000);
+  assert.ok(requests[0].signal.aborted);
+  assert.equal(retry().textContent,'Retry sounds');
+  assert.ok(!retry().hidden);
+  retry().dispatchEvent(new Event('click'));
+  deliver(new Response(null,{headers:{'Content-Type':'audio/mpeg'}}));
+  await tick();
+  assert.equal(audio.length,1);
+  assert.ok(audio[0].playing && retry().hidden);
+  controls.view(null);
+});
+
+test('history restoration sees the new mute before it requests a loop', async t => {
+  const {controls, storage, requests, channel} = player(t);
+  controls.view(scene('1'));
+  await tick();
+  window.dispatchEvent(new Event('pagehide'));
+  storage.set('thinking-audio-background','off');
+  window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted:true}));
+  assert.equal(requests.length, 1);
+  assert.equal(channel(2).children[0].children[0].checked,false);
+  controls.view(null);
+});
+
+test('Play sounds allows time for a tap, then times out if playback never starts', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {controls, audio, retry, requests} = player(t,{blocked:true});
+  controls.view(scene('1'));
+  await tick();
+  t.mock.timers.tick(60_000);
+  assert.equal(retry().textContent,'Play sounds');
+  audio[0].play = () => new Promise(() => {});
+  retry().dispatchEvent(new Event('click'));
+  t.mock.timers.tick(30_000);
+  assert.equal(retry().textContent,'Retry sounds');
+  assert.ok(!retry().hidden && requests[0].signal.aborted);
+  controls.view(null);
+});
+
 test('only background has three levels and changing them preserves full speech and the playhead', async t => {
   const {controls, audio, level, toggle, storage, requests, advance} = player(t);
   const state = scene('mix');

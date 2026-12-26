@@ -10,6 +10,7 @@ import { catalogFolders, sourceFile } from "../shared/adventure-folder.mjs";
 const assets = new Map([
   ["/", ["../../player/thinking/index.html","text/html"]],
   ["/main.mjs", ["../../player/thinking/main.mjs","text/javascript"]],
+  ["/requests.mjs", ["../../player/thinking/requests.mjs","text/javascript"]],
   ["/voice.mjs", ["../../player/thinking/voice.mjs","text/javascript"]],
   ["/effects.mjs", ["../../player/thinking/effects.mjs","text/javascript"]],
   ["/mobile.mjs", ["../../player/thinking/mobile.mjs","text/javascript"]],

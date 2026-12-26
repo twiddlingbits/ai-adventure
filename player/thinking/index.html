@@ -24,7 +24,11 @@
   </header>
   <div class="master-bar" hidden><div class="master-group"><label for="master-select">GAME MASTER</label><select id="master-select" disabled></select></div><label class="fast-mode" for="fast-mode"><input id="fast-mode" type="checkbox" checked><span>Fast mode <small>2× cost</small></span></label></div>
   <main>
-    <div id="status" class="notice" role="status" aria-live="polite"></div><div id="retry-area" class="retry-area" hidden><p>We couldn’t confirm that request. Retry it to check the result.</p><button id="retry" type="button">RETRY LAST REQUEST</button></div>
+    <div id="status" class="notice" role="status" aria-live="polite"></div>
+    <div id="retry-area" class="retry-area" hidden data-nosnippet>
+      <p id="retry-reason" role="alert">We couldn’t confirm that request. Retry it to check the result.</p>
+      <button id="retry" type="button" aria-describedby="retry-reason">RETRY LAST REQUEST</button>
+    </div>
     <section id="catalog" class="catalog" aria-labelledby="catalog-title">
       <div class="catalog-intro"><h1 id="catalog-title">Choose your <em>adventure</em></h1></div>
       <section id="thinking-shelf" aria-labelledby="thinking-heading">

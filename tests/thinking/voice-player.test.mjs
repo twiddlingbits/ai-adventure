@@ -105,8 +105,12 @@ function fakeControls(t) {
     get textContent() { return this.children.map(node => node.textContent).join(''); }
     set textContent(value) { this.replaceChildren(value); }
     append(...nodes) {
-      this.children.push(...nodes.map(node => typeof node === 'string' ? {textContent:node} : node));
+      for (const node of nodes) {
+        if (typeof node === 'string') this.children.push({textContent:node});
+        else { node.parentElement = this; this.children.push(node); }
+      }
     }
+    prepend(node) { node.remove(); node.parentElement = this; this.children.unshift(node); }
     replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
     isConnected = true;
     dataset = {};
@@ -121,7 +125,10 @@ function fakeControls(t) {
     }
     setAttribute(name, value) { this[name] = value; }
     click() { this.dispatchEvent(new Event('click')); }
-    remove() {}
+    remove() {
+      if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(node => node !== this);
+      this.parentElement = null;
+    }
   }
   const body = new Element();
   const stream = Object.assign(new Element(), {scrollTop:0, clientTop:0, clientHeight:80});
@@ -136,7 +143,7 @@ function fakeControls(t) {
     document:{
       body, addEventListener(){}, createElement:name => new Element(name),
       querySelector:name => ({'#story-stream':stream, '#follow-narration':follow})[name],
-      querySelectorAll:name => name === '.voice-play' ? buttons.children : [opening, reply],
+      querySelectorAll:name => name === '.voice-play' ? buttons.children.filter(node => node.className === 'voice-play') : [opening, reply],
     },
     window:new EventTarget(),
     matchMedia:() => Object.assign(new EventTarget(), {matches:true}),
@@ -545,4 +552,89 @@ test('a spending limit stops autoplay and leaves a local message without retryin
   assert.equal(send.mock.callCount(), 1);
   assert.equal(notices.at(-1), 'Voice limit reached.');
   assert.equal(queue.active(), null);
+});
+
+test('manual Play respects Narration/SFX and explains the mute at the affected button', async t => {
+  const {controls, buttons, values} = fakeControls(t);
+  const {requests, input} = fakePlayer(t);
+  controls.view(start);
+  const box = speechCheckbox(controls);
+  box.checked = false;
+  box.dispatchEvent(new Event('change'));
+  controls.attach(buttons, {reply:0}, 'opening');
+  const play = buttons.children[0];
+  play.click();
+  assert.equal(requests.length, 0);
+  assert.match(buttons.textContent, /Turn on Narration\/SFX/);
+  const key = 'thinking-audio-narration';
+  values.set(key,'on');
+  window.dispatchEvent(Object.assign(new Event('storage'),{key}));
+  assert.equal(box.checked,true);
+  assert.equal(buttons.textContent, '');
+  play.click();
+  input.close();
+  await tick();
+  assert.equal(requests.length, 1);
+  play.click();
+});
+
+test('stalled narration releases Stop and offers Play beside the affected reading', async t => {
+  const {controls, buttons} = fakeControls(t);
+  t.mock.timers.enable({apis:['setTimeout']});
+  const signals = [];
+  t.mock.method(globalThis, 'fetch', (_, {signal}) => new Promise((_, reject) => {
+    signals.push(signal);
+    signal.addEventListener('abort', () => reject(signal.reason));
+  }));
+  controls.view(start);
+  controls.attach(buttons, {reply:0}, 'opening');
+  const play = buttons.children[0];
+  play.click();
+  assert.equal(play.title, 'Stop opening');
+  t.mock.timers.tick(30_000);
+  await tick();
+  assert.ok(signals[0].aborted);
+  assert.equal(play.title, 'Play opening');
+  assert.match(buttons.textContent, /Narration is unavailable/);
+  play.click();
+  assert.equal(buttons.textContent, '');
+  assert.equal(signals.length, 2);
+  play.click();
+  t.mock.timers.tick(40_000);
+  await tick();
+  assert.equal(buttons.textContent, '');
+});
+
+test('only a stalled playhead times out during a long reading', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {audio, button, buttons, opening} = await listening(t, {reply:0});
+  for (const time of [20,40,60]) {
+    t.mock.timers.tick(20_000);
+    audio.advance(time, 120);
+    assert.equal(button.title, 'Stop reading');
+  }
+  for (let i=0; i<3; i++) {
+    t.mock.timers.tick(10_000);
+    audio.advance(60, 120);
+  }
+  await tick();
+  assert.equal(button.title, 'Play reading');
+  assert.equal(highlighted(opening), undefined);
+  assert.match(buttons.textContent, /Narration is unavailable/);
+});
+
+test('a browser waiting for permission keeps the same clip until Play', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {input, requests, clips} = fakePlayer(t, {blocked:true});
+  const queue = speechQueue(() => {});
+  const done = queue.start('rev', [{reply:0}]);
+  input.close();
+  await tick();
+  t.mock.timers.tick(60_000);
+  assert.ok(queue.active().resume);
+  queue.toggle('rev', {reply:0});
+  await tick();
+  clips[0].dispatchEvent(new Event('ended'));
+  await done;
+  assert.equal(requests.length, 1);
 });

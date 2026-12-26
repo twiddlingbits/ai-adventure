@@ -113,9 +113,18 @@ export async function playSpeech(revision, target, signal, started, blocked) {
 export function speechQueue(update, play = playSpeech) {
   let current;
   function stop() {
+    clearTimeout(current?.timer);
     current?.controller.abort();
     current = null;
     update();
+  }
+  function fail(error) {
+    const {target} = current;
+    stop();
+    const message = error?.message === 'budget' ? 'Voice limit reached.'
+      : error?.name === 'NotAllowedError' ? 'Playback blocked. Select Play to try again.'
+      : 'Narration is unavailable. Select Play to try again.';
+    update(null, message, null, target);
   }
   async function start(revision, targets) {
     stop();
@@ -123,24 +132,40 @@ export function speechQueue(update, play = playSpeech) {
     const {signal} = controller;
     try {
       for (const target of targets) {
-        current = {controller, target};
+        const reading = current = {controller, target};
+        // Bound loading and mid-sentence stalls, not the length of the reading
+        // or the time someone takes to grant browser playback permission.
+        function progress() {
+          if (current !== reading) return;
+          clearTimeout(reading.timer);
+          reading.timer = setTimeout(fail, 30_000);
+        }
+        progress();
         update(target, 'Loading audio…');
         await play(revision, target, signal,
-          audio => { if (!signal.aborted) update(target, 'Playing', audio); },
+          audio => {
+            if (signal.aborted) return;
+            progress();
+            let position = audio.currentTime;
+            audio.addEventListener('timeupdate', () => {
+              if (audio.currentTime > position) progress();
+              position = audio.currentTime;
+            }, {signal});
+            update(target, 'Playing', audio);
+          },
           resume => {
             if (signal.aborted) return;
-            current.resume = resume;
+            clearTimeout(reading.timer);
+            current.resume = () => { progress(); resume(); };
             update(target, 'Select Play to continue.');
           });
+        clearTimeout(reading.timer);
         if (signal.aborted) return;
       }
       stop();
     } catch (error) {
       if (signal.aborted) return;
-      stop();
-      update(null, error.message === 'budget' ? 'Voice limit reached.'
-        : error.name === 'NotAllowedError' ? 'Playback blocked. Select Play to try again.'
-        : 'Audio unavailable. Select Play to retry.');
+      fail(error);
     }
   }
   function toggle(revision, target) {
@@ -260,19 +285,21 @@ function audioPreference(name, title) {
   const label = el('label');
   const box = el('input');
   box.type = 'checkbox';
+  box.autocomplete = 'off';
   box.checked = true;
-  try {
+  function restore() {
     const saved = localStorage.getItem(key) ?? localStorage.getItem('thinking-audio');
     box.checked = saved == null
       ? localStorage.getItem('thinking-voice-audio') !== 'off' && localStorage.getItem('thinking-recorded-audio') !== 'off'
       : saved !== 'off';
-  } catch { /* The checkbox still remembers the choice while this page is open. */ }
+  }
+  try { restore(); } catch { /* The checkbox still remembers the choice while this page is open. */ }
   box.addEventListener('change', () => {
     try { localStorage.setItem(key, box.checked ? 'on' : 'off'); } catch {}
   });
   label.append(box, title);
   row.append(label);
-  return {row, box, enabled:() => !row.hidden && box.checked};
+  return {row, box, key, restore, enabled:() => !row.hidden && box.checked};
 }
 
 function backgroundPreference() {
@@ -283,12 +310,13 @@ function backgroundPreference() {
     {label:'Normal', volume:0.2},
     {label:'Loud', volume:0.4},
   ];
-  let level = 2;
-  try {
+  function savedLevel() {
     const saved = Number(localStorage.getItem(key));
     // Keep quiet and normal, and map higher settings on the old scale to loud.
-    if (Number.isInteger(saved) && saved >= 1 && saved <= 5) level = Math.min(saved, choices.length);
-  } catch { /* The controls still work for this visit. */ }
+    return Number.isInteger(saved) && saved >= 1 && saved <= 5 ? Math.min(saved, choices.length) : 2;
+  }
+  let level = 2;
+  try { level = savedLevel(); } catch { /* The controls still work for this visit. */ }
   const levels = el('div','audio-levels');
   levels.setAttribute('role','radiogroup');
   levels.setAttribute('aria-label','Background volume');
@@ -297,6 +325,7 @@ function backgroundPreference() {
     const i = index + 1;
     const step = el('input');
     step.type = 'radio';
+    step.autocomplete = 'off';
     step.name = key;
     step.value = String(i);
     step.checked = i === level;
@@ -311,7 +340,12 @@ function backgroundPreference() {
     levels.append(step);
   }
   channel.row.append(levels);
-  return {...channel, volume:() => choices[level - 1].volume, onVolume:callback => { onVolume = callback; }};
+  function restoreLevel() {
+    level = savedLevel();
+    for (const step of levels.children) step.checked = step.value === String(level);
+    onVolume?.();
+  }
+  return {...channel, levelKey:key, restoreLevel, volume:() => choices[level - 1].volume, onVolume:callback => { onVolume = callback; }};
 }
 
 export function voiceControls(form, layout) {
@@ -329,6 +363,8 @@ export function voiceControls(form, layout) {
   const viewerControls = el('span', 'viewer-voice');
   const viewerStatus = el('span', 'voice-status');
   viewerStatus.setAttribute('role', 'status');
+  const warning = el('span', 'voice-warning');
+  warning.setAttribute('role', 'alert');
   const resume = el('button', 'voice-stop', 'Play audio');
   const stop = el('button', 'voice-stop', 'Stop audio');
   resume.type = stop.type = 'button';
@@ -352,14 +388,32 @@ export function voiceControls(form, layout) {
     button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject;
     button.setAttribute('aria-label', button.title);
   }
-  let stopFollowing;
+  let stopFollowing, viewerTarget, selectedButton;
+  function showMessage(target, message) {
+    const key = JSON.stringify(target);
+    warning.remove();
+    if (key === viewerTarget) viewerStatus.textContent = message;
+    if (key === viewerTarget && viewerControls.closest('dialog[open]')) return;
+    const matches = node => node?.isConnected && node.dataset.speech === key && node.parentElement !== viewerControls;
+    const button = matches(selectedButton) ? selectedButton : [...document.querySelectorAll('.voice-play')].find(matches);
+    if (!button) { status.textContent = message; return; }
+    warning.textContent = message;
+    // The handout itself defines the coordinate system for its exit markers.
+    const host = button.parentElement;
+    if (host.classList.contains('handout-picture')) host.before(warning);
+    else host.prepend(warning);
+  }
+  // Restore preferences before the effects player resumes a cached page.
+  window.addEventListener('pageshow', event => { if (event.persisted) syncPreferences(); });
   const effects = effectControls(panel, foreground, background);
-  const queue = speechQueue((target, message = '', audio) => {
+  const queue = speechQueue((target, message = '', audio, failed) => {
     effects.duck(!!audio);
     stopFollowing?.();
     stopFollowing = audio && Number.isInteger(target.reply) ? followNarration(target.reply, audio) : null;
-    status.textContent = message;
-    viewerStatus.textContent = message;
+    warning.remove();
+    status.textContent = failed ? '' : message;
+    viewerStatus.textContent = JSON.stringify(target) === viewerTarget ? message : '';
+    if (failed) showMessage(failed, message);
     stop.hidden = !target;
     resume.hidden = !queue.active()?.resume;
     syncPanel();
@@ -367,7 +421,23 @@ export function voiceControls(form, layout) {
   });
   resume.addEventListener('click', () => queue.toggle(revision, queue.active().target));
   stop.addEventListener('click', queue.stop);
-  foreground.box.addEventListener('change', () => { if (!foreground.enabled()) queue.stop(); });
+  foreground.box.addEventListener('change', () => queue.stop());
+  // Other tabs share the preferences. On history restoration the browser may
+  // also have restored the inputs independently of the current mix.
+  function syncPreferences(key) {
+    if (key && ![foreground.key, background.key, background.levelKey].includes(key)) return;
+    try {
+      if (!key || key === foreground.key) {
+        const muted = !foreground.box.checked;
+        foreground.restore();
+        if (muted || !foreground.box.checked) queue.stop();
+      }
+      if (!key || key === background.levelKey) background.restoreLevel();
+      if (!key || key === background.key) background.restore();
+    } catch { return; } // Storage may be unavailable on this visit.
+    effects.sync();
+  }
+  window.addEventListener('storage', event => syncPreferences(event.key));
   window.addEventListener('pagehide', queue.stop);
 
   let revision, options;
@@ -378,19 +448,28 @@ export function voiceControls(form, layout) {
     button.dataset.subject = subject;
     button.dataset.speech = JSON.stringify(target);
     mark(button);
-    button.addEventListener('click', () => void queue.toggle(revision, target));
+    button.addEventListener('click', () => {
+      selectedButton = button;
+      if (!foreground.row.hidden && !foreground.enabled()) {
+        showMessage(target, 'Turn on Narration/SFX to listen.');
+        return;
+      }
+      void queue.toggle(revision, target);
+    });
     parent.append(button);
   }
   function viewer(description, target, subject) {
     viewerControls.remove();
+    viewerTarget = JSON.stringify(target);
     if (!options.canPlay(target)) return;
     viewerControls.replaceChildren();
     attach(viewerControls, target, subject);
-    viewerStatus.textContent = queue.active() ? status.textContent : '';
+    viewerStatus.textContent = JSON.stringify(queue.active()?.target) === viewerTarget ? status.textContent : '';
     viewerControls.append(viewerStatus);
     description.before(viewerControls);
   }
   function view(state, locked) {
+    selectedButton = null;
     options = speechOptions(state?.game);
     const tracks = state?.game?.effects;
     foreground.row.hidden = !options.replies && !tracks?.hasEvents;

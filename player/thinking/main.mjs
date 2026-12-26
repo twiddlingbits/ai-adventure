@@ -1,5 +1,6 @@
 import { el, storyCard, publicCards, journeyAction, classicReplayToken } from "../shared/story-card.js";
 import { voiceControls } from "./voice.mjs";
+import { postAction, openingProblem } from "./requests.mjs";
 import { mobilePlayer, routeButtons, useCaptionPosition } from "./mobile.mjs";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
@@ -24,6 +25,7 @@ fast.addEventListener('change', () => {
 });
 let selectedModel = null;
 let state = null, pending = null, busy = false, inStory = false, more = false;
+let failedOpening = null;
 let renderedRevision = null;
 let voice;
 const imageDialog = $('#image-dialog');
@@ -73,8 +75,11 @@ libraryFilter?.addEventListener('change', () => {
   if (state) renderCatalog();
 });
 function renderCatalog() {
+  // Keep the single retry button (and its request) alive across card rebuilds.
+  catalog.before(retryArea);
   const list = $('#catalog-list'); list.replaceChildren();
   const stories = visibleStories(state.stories,'thinking');
+  const retryStory = pending?.action === 'start' ? pending.story : failedOpening;
   $('#thinking-shelf').hidden = !stories.length;
   for (const item of stories) {
     const resume = journeyAction(item, state.game) === 'resume';
@@ -84,6 +89,11 @@ function renderCatalog() {
       fresh.type = 'button';
       fresh.addEventListener('click', () => requestStart(item.id));
       card.querySelector('.card-copy').append(fresh);
+    }
+    if (!busy && item.id === retryStory) {
+      const copy = card.querySelector('.card-copy');
+      // After a confirmed failure the old journey is still safe to resume.
+      copy.querySelector(resume ? '.card-secondary' : '.primary').replaceWith(retryArea);
     }
     list.append(card);
   }
@@ -336,11 +346,16 @@ function openingWait() {
   wait.prepend(lantern);
   return wait;
 }
-function doorIcon() {
+function doorIcon(onPicture = false) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 32');
+  svg.setAttribute('viewBox', onPicture ? '0 0 36 40' : '0 0 24 32');
   svg.setAttribute('aria-hidden', 'true');
   const frame = document.createElementNS(svg.namespaceURI, 'path');
+  if (onPicture) {
+    frame.setAttribute('d', 'M6 34V15a10 10 0 0 1 20 0v19Z');
+    svg.append(frame);
+    return svg;
+  }
   frame.setAttribute('d', 'M4 29V11a8 8 0 0 1 16 0v18 M4 29h16');
   const door = document.createElementNS(svg.namespaceURI, 'path');
   door.setAttribute('d', 'M7 28V11a5 5 0 0 1 8-4v19z M12.5 18h.1');
@@ -354,7 +369,7 @@ function exitControl(label, marker) {
   if (marker) {
     button.classList.add('exit-marker');
     button.setAttribute('aria-label', 'Go through this exit. ' + label);
-    button.append(doorIcon());
+    button.append(doorIcon(true));
     labelMarker(button, label, marker.x, marker.y);
     button.style.left = 'clamp(22px,' + marker.x + '%,100% - 22px)';
     button.style.top = 'clamp(22px,' + marker.y + '%,100% - 22px)';
@@ -756,9 +771,11 @@ function render() {
   document.body.classList.toggle('illustrated', !!document.body.dataset.illustrationTheme);
   mobile.update(voice?.panel);
   if (!unchangedWhileWaiting) fitPuzzleList();
-  retryArea.hidden = !pending || busy;
+  retryArea.hidden = busy || !(pending || failedOpening);
   if (!retryArea.hidden) {
-    retryArea.querySelector('p').textContent = status.textContent || 'We couldn’t confirm that request. Retry it to check the result.';
+    const opening = pending?.action === 'start' || failedOpening;
+    $('#retry').textContent = opening ? 'Try again' : 'RETRY LAST REQUEST';
+    retryArea.querySelector('p').textContent = status.textContent || (opening ? openingProblem() : 'We couldn’t confirm that request. Retry it to check the result.');
     status.textContent = '';
   }
   const waiting = busy && pending?.action === 'move';
@@ -770,7 +787,7 @@ function render() {
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
   for (const exit of document.querySelectorAll('.exit-action')) exit.disabled = !canMakeMove();
   for (const control of imageDialog.querySelectorAll('.close-image, #image-zoom')) control.disabled = false;
-  $('#retry').disabled = busy || !pending;
+  $('#retry').disabled = retryArea.hidden;
   master.disabled = locked || !selectedModel;
   document.querySelectorAll('.close-dialog').forEach((node) => { node.disabled = false; });
   if (!locked && state.game) { $('#undo').disabled = !state.game.canUndo; $('#ending-undo').disabled = !state.game.canUndo; }
@@ -807,6 +824,8 @@ function focusStory() {
 }
 function showStory() {
   if (!state?.game || pending || busy) return;
+  failedOpening = null;
+  catalog.before(retryArea);
   sessionStorage.removeItem('thinking-home');
   inStory = true; more = false; status.textContent = ''; render();
   if (state.game.outcome !== 'playing') $('#ending-title').focus();
@@ -870,6 +889,7 @@ async function load({message = ''} = {}) {
 }
 async function sendNew(action, extra = {}, options = {}) {
   if (busy || pending || !state) return;
+  failedOpening = null;
   const payload = {id:crypto.randomUUID(), revision:state.revision, action, ...extra};
   if (action === 'start' || action === 'move') {
     payload.model = selectedModel;
@@ -892,9 +912,8 @@ async function sendPending(autoplay = false) {
   if (pending.action === 'move' && state.game) showPendingMove(pending.text);
   let completed = false, completedAction = null;
   try {
-    const response = await fetch('/api/thinking', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(pending)});
-    const data = await response.json();
-    if (!response.ok || data.error) {
+    const data = await postAction(pending, state.model);
+    if (data.error) {
       const error = data.error;
       if (error === 'stale' || error === 'expired') {
         keepPending(null); clearGestureDraft(); busy = false; await load({message: error === 'stale' ? 'This journey changed. Showing its latest state.' : 'This session expired. Showing the current journeys.'}); return;
@@ -906,17 +925,20 @@ async function sendPending(autoplay = false) {
       }
       if (['budget','invalid','limit','failed'].includes(error)) {
         const next = gestureDraft?.id === pending.id ? 'Try the action again.' : 'Edit your move or send it again.';
+        if (starting && error === 'failed') failedOpening = pending.story;
         keepPending(null);
         clearGestureDraft();
         status.textContent = ({
-          failed:starting ? 'The Game Master couldn’t start the story. Nothing changed. Try again.'
+          failed:starting ? openingProblem(error)
             : 'The Game Master couldn’t finish that move. Nothing changed. ' + next,
           budget: hosted ? 'The Game Master is taking a break. Your progress is saved. Try again later.'
             : 'This request would exceed the local spending limit.' + (fast.checked ? ' Turning off Fast mode may help.' : ''),
           invalid:'That request could not be accepted.',
           limit:'This journey has reached its move limit.',
         })[error];
-      } else status.textContent = error === 'busy' ? 'A request is still in progress. Retry the same request shortly.' : 'We couldn’t confirm the result. Retry the same request.';
+      } else status.textContent = starting ? openingProblem(error)
+        : error === 'busy' ? 'A request is still in progress. Retry the same request shortly.'
+        : 'Connection interrupted. Retry the same request to check its result.';
       return;
     }
     const action = pending.action, restoredDraft = gestureDraft?.id === pending.id ? gestureDraft.text : null; keepPending(null); clearGestureDraft(); state = data; inStory = !!state.game; more = false; sessionStorage.removeItem('thinking-home');
@@ -924,14 +946,22 @@ async function sendPending(autoplay = false) {
     if (action === 'move') command.value = restoredDraft ?? '';
     if (action === 'start') command.value = '';
     completed = true; completedAction = action;
-  } catch { status.textContent = 'Connection interrupted. Retry the same request to check its result.'; }
-  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (completed && state?.game) { if (state.game.outcome !== 'playing') $('#ending-title').focus(); else if (completedAction === 'start') focusStory(); else if (!mobile.active()) command.focus(); }
-    if (pending) retryArea.scrollIntoView({block:'nearest'});
-    else if (status.textContent && !completed) status.scrollIntoView({block:'nearest'});
+  } finally {
+    busy = false;
+    render();
+    if (!retryArea.hidden) {
+      $('#retry').focus({preventScroll:true});
+      retryArea.scrollIntoView({block:'nearest'});
+    } else if (completed && state?.game) {
+      if (state.game.outcome !== 'playing') $('#ending-title').focus();
+      else if (completedAction === 'start') focusStory();
+      else if (!mobile.active()) command.focus();
+    } else if (status.textContent) status.scrollIntoView({block:'nearest'});
     if (completed && state.game && inStory) {
       if (completedAction !== 'start' && !form.hidden && !mobile.active()) form.scrollIntoView({block:'nearest'});
       showNewReply(completedAction);
-      if (autoplay) voice?.autoplay(completedAction, previous, state);
+      if (autoplay || (completedAction === 'start' && !state.game.history.length))
+        voice?.autoplay(completedAction, previous, state);
     }
   }
 }
@@ -947,7 +977,7 @@ $('#view-latest').addEventListener('click', () => {
   latest.scrollIntoView({block:'start'});
 });
 form.addEventListener('submit', (event) => { event.preventDefault(); const text = command.value.trim(); if (!text || text.length > 1000) return; void sendNew('move', {text}); });
-$('#retry').addEventListener('click', () => void sendPending());
+$('#retry').addEventListener('click', () => failedOpening ? beginStory(failedOpening) : void sendPending());
 for (const id of ['#undo','#ending-undo']) $(id).addEventListener('click', () => void sendNew('undo'));
 for (const id of ['#restart','#ending-restart']) $(id).addEventListener('click', () => requestStart(state.game.story));
 for (const id of ['#home','#ending-home']) $(id).addEventListener('click', () => { sessionStorage.setItem('thinking-home','1'); showHome(); });

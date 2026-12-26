@@ -367,7 +367,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.equal(after.game.history[0].reply,"By the stove.");
   assert.doesNotMatch(JSON.stringify(after),/SUPERSECRET|edits|Private directions/);
   assert.equal((await (await fetch(path)).json()).game,null);
-  for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/shared/lantern.svg","/bees.svg"])
+  for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/requests.mjs","/shared/lantern.svg","/bees.svg"])
     assert.equal((await fetch(origin+file)).status,200);
   const menu=await (await fetch(origin+"/")).text();
   assert.match(menu,/AI Adventure/);

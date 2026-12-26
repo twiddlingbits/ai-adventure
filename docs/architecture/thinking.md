@@ -149,6 +149,8 @@ The bundled player starts both kinds of adventure without asking for or storing 
 
 An opaque cookie identifies a browser. A random revision identifies the current snapshot. The service reserves the revision before asking the model and checks it when committing. A retry of an accepted request returns the current view without repeating the move, even after undo. Incompatible module versions require a fresh start. A failed model turn consumes no fictional time. If the provider charge is unknown, that game is paused.
 
+The [Thinking client](../../player/thinking/requests.mjs) bounds the wait for the complete response. If the connection drops or the server is still busy, the player retains the pending ID and body. Try again checks that same request. A confirmed failed opening releases the pending request and allows a fresh attempt. Show the first recovered opening with the selected audio preferences. Restoring a save or replaying a move receipt leaves one-time effects silent.
+
 The local store commits each new state and its diagnostic event together. The reviewer reads a separate private copy. A failed copy cannot roll back a committed action. No private story or diagnostic data enters the Classic package. The [comparison runner](../../scripts/shared/compare-modes.mjs) uses the same player commands on the two separate paths. It never supplies the expected outcomes to the Game Master.
 
 ## Thinking media
