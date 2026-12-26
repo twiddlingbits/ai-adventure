@@ -246,7 +246,6 @@ function imageURL(file) {
   return '/api/thinking/images/' + encodeURIComponent(state.game.story) + '/' + encodeURIComponent(file);
 }
 const media = illustrationPlayer();
-const motionControls = new WeakMap();
 function imageNode(file, name, className, source = null, slot = className) {
   const wrapper = el('div', 'picture ' + className);
   if (!file) {
@@ -270,7 +269,7 @@ function imageNode(file, name, className, source = null, slot = className) {
   }
   if (file.endsWith('.webm')) {
     const loop = className !== 'location-picture' || facingBack || state.game.locationLoop !== false;
-    motionControls.set(wrapper, media.mount(slot, url, wrapper, button, inspect, loop));
+    media.mount(slot, url, wrapper, button, inspect, loop);
     return wrapper;
   }
   const img = document.createElement('img'); img.alt = '';
@@ -322,7 +321,7 @@ function openImage(file, title, source = null, picture = null) {
   $('#image-description').hidden = !$('#image-description').textContent;
   const view = $('#image-view'); view.replaceChildren();
   if (file?.endsWith('.webm')) {
-    restoreVideo = media.enlarge(picture, view, zoom);
+    restoreVideo = media.enlarge(picture, view);
     imageDialog.showModal(); $('#image-close').focus();
     return;
   }
@@ -616,14 +615,13 @@ function renderPainting(scene) {
   const mount = container.querySelector('.painting') ?? el('div', 'painting');
   if (!mount.isConnected) container.append(mount);
   container.querySelector('.view-divider')?.remove();
-  const divider = el('div','view-divider');
-  const turn = el('button','turn-around','Turn around');
+  const turn = reverse && el('button','turn-around','Turn around');
   function paint() {
     const view = facingBack ? reverse : state.game;
     media.retainFront(facingBack ? imageURL(scene.image) : null);
     const image = facingBack ? reverse.image : scene.image;
     $('#mobile-routes').replaceChildren(...routeButtons(scene.exits, view.exitMarkers, exitControl));
-    turn.setAttribute('aria-pressed',String(facingBack));
+    if (turn) turn.setAttribute('aria-pressed',String(facingBack));
     const name = scene.location + (facingBack ? ' (reverse view)' : '');
     // Keep the movie in place. Rebuild every action against the new revision.
     let picture = mount.firstElementChild;
@@ -642,10 +640,6 @@ function renderPainting(scene) {
     for (const target of view.objectTargets ?? []) {
       picture.append(paintedObject(scene.visibleObjects[target.index],target));
     }
-    divider.querySelector('.motion-toggle')?.remove();
-    const toggle = motionControls.get(picture);
-    if (toggle) divider.prepend(toggle);
-    if ((reverse || toggle) && !divider.isConnected) container.append(divider);
     media.discard();
   }
   if (!scene.image) {
@@ -653,13 +647,15 @@ function renderPainting(scene) {
     mount.replaceChildren(el('div', 'location-placeholder', scene.location));
     return;
   }
-  if (reverse) {
+  if (turn) {
+    const divider = el('div','view-divider');
     turn.type = 'button';
     turn.addEventListener('click', () => {
       facingBack = !facingBack;
       paint();
     });
     divider.append(turn);
+    container.append(divider);
   }
   paint();
 }
@@ -794,8 +790,6 @@ function renderStory() {
         }
       }
       row.lastElementChild.append(picture);
-      const toggle = motionControls.get(picture);
-      if (toggle) row.lastElementChild.append(toggle);
     }
     transcript.append(row);
   });
@@ -851,7 +845,6 @@ function render() {
   for (const node of document.querySelectorAll('button, input')) node.disabled = locked;
   for (const exit of document.querySelectorAll('.exit-action')) exit.disabled = !canMakeMove();
   for (const control of imageDialog.querySelectorAll('.close-image, #image-zoom')) control.disabled = false;
-  for (const control of document.querySelectorAll('.motion-toggle')) control.disabled = false;
   $('#retry').disabled = retryArea.hidden;
   master.disabled = locked || !selectedModel;
   document.querySelectorAll('.close-dialog').forEach((node) => { node.disabled = false; });

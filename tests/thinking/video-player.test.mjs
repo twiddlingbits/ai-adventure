@@ -5,7 +5,7 @@ import {illustrationPlayer,itemSlots} from '../../player/thinking/video.mjs';
 // Exercise the real controller with independent visibility, decoding and play
 // events. No media, clock, saved journey or network is needed for these tests.
 function setup(t, {supported = true, reduce = false} = {}) {
-  const requests = [], observed = new Set();
+  const requests = [], observed = new Set(), buttons = [];
   let intersect, modalChanged, dialogOpen = false;
   class Node extends EventTarget {
     children = [];
@@ -34,7 +34,11 @@ function setup(t, {supported = true, reduce = false} = {}) {
     load() { this.released = true; }
   }
   const doc = Object.assign(new Node(), {
-    createElement:tag => tag === 'video' ? new Movie() : new Node(),
+    createElement(tag) {
+      const node = tag === 'video' ? new Movie() : new Node();
+      if (tag === 'button') buttons.push(node);
+      return node;
+    },
     querySelectorAll:() => [],
     querySelector:() => dialogOpen,
   });
@@ -59,19 +63,19 @@ function setup(t, {supported = true, reduce = false} = {}) {
   function place(url = '/room.webm', slot = 'room', loop = true) {
     const picture = new Node(), button = new Node();
     picture.append(button);
-    const toggle = media.mount(slot, url, picture, button, undefined, loop);
+    media.mount(slot, url, picture, button, undefined, loop);
     const [label, retry] = picture.children[1].children;
-    return {picture, button, video:button.children[0], toggle, label, retry};
+    return {picture, button, video:button.children[0], label, retry};
   }
   const visible = (target, isIntersecting = true) => intersect([{target, isIntersecting}]);
   const modal = open => { dialogOpen = open; modalChanged(); };
-  return {media, place, visible, requests, observed, doc, motion, modal};
+  return {media, place, visible, requests, observed, doc, motion, modal, buttons};
 }
 
-test('a completed location stays on its final frame through redraw, modal and visibility changes until replay', t=>{
+test('a completed location stays on its final frame through redraw, modal and visibility changes until departure', t=>{
   const {place,visible,modal,doc,motion,requests,media} = setup(t);
   const mount = () => place('/once.webm','room',false);
-  const {video,toggle} = mount();
+  const {video} = mount();
   visible(video);
   assert.equal(video.loop,false);
   assert.equal(video.paused,false);
@@ -88,16 +92,6 @@ test('a completed location stays on its final frame through redraw, modal and vi
   visible(video,false); visible(video);
   assert.equal(video.paused,true);
   assert.equal(video.currentTime,5);
-  assert.equal(toggle.title,'Replay illustration');
-  toggle.fire('click');
-  assert.equal(video.currentTime,0);
-  assert.equal(video.paused,false);
-  video.currentTime = 2;
-  toggle.fire('click');
-  visible(video);
-  assert.equal(video.paused,true);
-  toggle.fire('click');
-  assert.equal(video.currentTime,2);
   assert.equal(requests.length,1);
   video.isConnected=false;
   media.discard();
@@ -123,7 +117,7 @@ test('turning around preserves a single-play front until the player leaves', t =
   assert.equal(backToFront.video, video);
   video.isConnected = true;
   visible(video);
-  assert.equal(backToFront.toggle.title, 'Replay illustration');
+  assert.equal(video.paused, true);
   assert.equal(video.currentTime, 4);
   assert.deepEqual(requests, ['/front.webm']);
   video.isConnected = false;
@@ -134,16 +128,15 @@ test('turning around preserves a single-play front until the player leaves', t =
 
 test('reduced motion and a refused autoplay show the settled pose of a single-play view', async t=>{
   const {place,visible,motion} = setup(t,{reduce:true});
-  const {video,toggle} = place('/door.webm','room',false);
+  const {video} = place('/door.webm','room',false);
   visible(video);
   video.duration = 3;
   video.fire('loadedmetadata');
   assert.equal(video.paused,true);
   assert.ok(video.currentTime > 2.99);
-  toggle.fire('click');
-  assert.equal(video.paused,false);
-  assert.equal(video.currentTime,0);
   motion.matches=false; motion.fire('change');
+  assert.equal(video.paused,true);
+  assert.ok(video.currentTime > 2.99);
   const next=place('/arrive.webm','room',false);
   next.video.blocked=true;
   visible(next.video);
@@ -151,21 +144,22 @@ test('reduced motion and a refused autoplay show the settled pose of a single-pl
   next.video.duration=4;
   next.video.fire('loadedmetadata');
   assert.ok(next.video.currentTime > 3.99);
-  assert.equal(next.toggle.title,'Replay illustration');
+  assert.equal(next.video.paused,true);
 });
 
-test('taking another item preserves a paused tile while duplicate files keep separate players',t=>{
+test('taking another item preserves the animated tile while duplicate files keep separate players',t=>{
   const {place,visible,requests} = setup(t);
   const before = itemSlots();
   before('key.webp');
   const first = place('/glow.webm',before('glow.webm'));
   visible(first.video);
-  first.toggle.fire('click');
+  first.video.currentTime = 2;
   const after = itemSlots();
   const next = place('/glow.webm',after('glow.webm'));
   visible(next.video);
   assert.equal(next.video,first.video);
-  assert.equal(next.video.paused,true);
+  assert.equal(next.video.paused,false);
+  assert.equal(next.video.currentTime,2);
   assert.deepEqual(requests,['/glow.webm']);
   assert.notEqual(place('/glow.webm',after('glow.webm')).video,first.video);
 });
@@ -235,21 +229,12 @@ test('no hidden requests, including stills and handouts, and no new source on re
   assert.ok(video.released && video.paused && !observed.size);
 });
 
-test('reduced motion shows the first frame, a blocked start offers Play, and user pause survives a move', async t => {
-  const {place, visible, motion, requests} = setup(t, {reduce:true});
-  const {video, toggle} = place();
+test('loops follow the system motion preference across moves without manual playback controls', t => {
+  const {place, visible, motion, requests, buttons} = setup(t, {reduce:true});
+  const {video, retry} = place();
   visible(video);
   assert.equal(video.paused, true);
-  assert.equal(toggle.title, 'Play illustration');
-  video.blocked = true;
-  toggle.fire('click');
-  await Promise.resolve();
-  assert.equal(toggle.title, 'Play illustration');
-  video.blocked = false;
-  toggle.fire('click');
-  assert.equal(toggle.title, 'Pause illustration');
-  assert.equal(video.paused, false);
-  toggle.fire('click');
+  assert.ok(!video.controls);
   visible(place().video);
   assert.equal(video.paused, true);
   motion.matches = false;
@@ -258,17 +243,31 @@ test('reduced motion shows the first frame, a blocked start offers Play, and use
   motion.matches = true;
   motion.fire('change');
   assert.equal(video.paused, true);
-  assert.equal(toggle.title, 'Play illustration');
+  assert.deepEqual(buttons, [retry], 'The only video button is for load errors');
+  assert.equal(requests.length, 1);
+});
+
+test('a blocked loop remains a still through redraw without retrying or obscuring the picture', async t => {
+  const {place, visible, requests} = setup(t);
+  const {video, picture, button, retry} = place();
+  video.blocked = true;
+  visible(video);
+  await Promise.resolve();
+  video.fire('loadeddata');
+  assert.ok(picture.loaded && !button.hidden && retry.hidden);
+  video.blocked = false;
+  visible(place().video);
+  assert.equal(video.paused, true);
   assert.equal(requests.length, 1);
 });
 
 test('unsupported VP9 keeps text routes available, without requesting the movie or a fallback', t => {
   const {place, visible, requests} = setup(t, {supported:false});
-  const {video, picture, label, toggle, retry} = place();
+  const {video, picture, label, retry} = place();
   visible(video);
   assert.equal(label.textContent, 'This browser can’t play this illustration.');
   assert.equal(picture.loaded, false);
-  assert.ok(retry.hidden && toggle.hidden && video.paused);
+  assert.ok(retry.hidden && video.paused);
   assert.deepEqual(requests, []);
 });
 

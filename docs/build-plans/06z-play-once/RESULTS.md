@@ -9,6 +9,12 @@ Local implementation `76d4d78` adds optional `loop: false` for a Thinking locati
 - A scripted Thinking session in isolated Chrome at 1280, 390 and 320 CSS pixels exercised the location controls, enlargement, Replay, Undo, both endings and reduced motion. The desktop command measured 15 pixels and the mobile command 16. The outcome measured 16 pixels and the italic title measured 30 on desktop and 24 on mobile. No horizontal overflow or script errors occurred.
 - The motion check used existing footage with the single-play flag in a disposable copy. The test double supplied the responses. No live Game Master feedback was collected from this UI check.
 
+## Follow-up on illustration controls
+
+After testing the phone layout, we removed manual Play, Pause and Replay for illustrations. A loop plays automatically while visible. A single pass holds its final frame for the visit. The reduced-motion preference and a blocked start still give a readable view. Narration, enlargement, turning around and retrying a failed load remain separate actions.
+
+The scripted Dragon preview showed the animated location and handout without playback controls at 390 pixels. Opening the menu paused the scene and closing it resumed motion. At 1280 pixels, enlarging the scene preserved the animation. Voice buttons remained available. The browser check used offline replies with live speech disabled, so it generated no GM feedback. All 10 video tests and 1,101 tests with the matching preview catalog passed.
+
 ## Adventure handoff
 
 Keep the original two actions on the ledge. The warning after the first action is the place for the raised head and flaring nostrils. A leap on either action still allows a separate strike in midair. The original module, illustrations and tests are unchanged. After the artist shows the two new clips to the owner, review them independently and verify the warning and caught ending against the real game before any catalog promotion.

@@ -143,26 +143,6 @@ body[data-illustration-theme="storybook"] .turn { border-color:#cbb48d; }
   position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
   color:#fff6de; background:#273a30; font:14px/1.4 Georgia,serif;
 }
-.motion-toggle {
-  display:inline-grid; place-items:center; flex:none; width:44px; height:44px;
-  background:none; color:var(--art-accent, #263b29); padding:0; border:none;
-}
-.motion-toggle::before {
-  content:""; width:0; height:0; border:8px solid transparent;
-  border-left:13px solid currentColor; border-right:0;
-}
-.motion-toggle.playing::before { width:5px; height:15px; border:none; border-inline:4px solid currentColor; }
-.motion-toggle:hover:enabled { background:#9d8b5536; border-radius:50%; }
-.motion-toggle:focus-visible { outline:2px solid currentColor; }
-.image-tools .motion-toggle { padding:0; }
-.compact-game .motion-toggle { height:36px; width:36px; }
-/* A scrolled handout may leave just its controls beside the scene controls. */
-.turn-content > .motion-toggle {
-  display:flex; gap:8px; width:fit-content; max-width:100%; margin:0 auto;
-  padding-inline:10px; font:14px/1.3 system-ui,sans-serif;
-}
-.turn-content > .motion-toggle::after { content:attr(aria-label); }
-.turn-content > .motion-toggle:hover:enabled { border-radius:4px; }
 .compact-game .view-divider { gap:0; }
 #image-description { white-space:pre-wrap; overflow-wrap:anywhere; }
 @media(max-width:920px) {

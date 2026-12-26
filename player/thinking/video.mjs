@@ -1,7 +1,7 @@
 import {el} from '../shared/story-card.js';
 
 // Count repeated uses of each file across both item lists in a single render.
-// Picking up an unrelated item must not reset a movie or its Pause setting.
+// Picking up an unrelated item must not restart a movie.
 export function itemSlots() {
   const counts = new Map();
   return file => {
@@ -66,11 +66,10 @@ export function illustrationPlayer() {
       observer.observe(clip.video);
     }
     clip.bind(picture, button, inspect);
-    return clip.toggle;
   }
-  function enlarge(picture, view, zoom) {
+  function enlarge(picture, view) {
     const clip = clips.get(picture.querySelector('video'));
-    return clip.enlarge(view, zoom);
+    return clip.enlarge(view);
   }
   function discard() {
     for (const [video, clip] of clips) {
@@ -99,8 +98,6 @@ function illustrationClip(slot, url, motion, loop) {
   video.disablePictureInPicture = true;
   video.draggable = false;
   video.setAttribute('aria-hidden', 'true');
-  const toggle = el('button', 'motion-toggle');
-  toggle.type = 'button';
   const message = el('div', 'video-message');
   const label = el('span');
   label.setAttribute('role', 'status');
@@ -113,10 +110,10 @@ function illustrationClip(slot, url, motion, loop) {
   let failure = supported ? '' : unsupported;
   let loaded = false, started = false, enlarged = false;
   // A one-time scene change belongs to this view, never to the game clock.
-  // Hold the resulting pose until the player explicitly requests a replay.
+  // Hold the resulting pose for the rest of this visit.
   let finished = !loop && !motion;
   let picture, button, inspect;
-  const clip = {slot, url, video, toggle, visible:false, preference, bind, sync, enlarge};
+  const clip = {slot, url, video, visible:false, preference, bind, sync, enlarge};
   function showLastFrame() {
     if (finished && Number.isFinite(video.duration) && video.duration > 0)
       video.currentTime = Math.max(0,video.duration - 0.001);
@@ -127,11 +124,7 @@ function illustrationClip(slot, url, motion, loop) {
       finished = true;
       showLastFrame();
     }
-    setMotion(!reduce);
-  }
-  function setMotion(enabled) {
-    motion = enabled;
-    reflect();
+    motion = !reduce;
     sync();
   }
   function reflect() {
@@ -147,10 +140,6 @@ function illustrationClip(slot, url, motion, loop) {
     label.textContent = failure || 'Loading illustration…';
     retry.hidden = !failure || !supported;
     if (inspect) inspect.hidden = !failure || enlarged;
-    toggle.hidden = !!failure;
-    toggle.classList.toggle('playing', motion);
-    toggle.title = finished ? 'Replay illustration' : motion ? 'Pause illustration' : 'Play illustration';
-    toggle.setAttribute('aria-label', toggle.title);
   }
   function fail(reason) {
     video.pause();
@@ -187,33 +176,21 @@ function illustrationClip(slot, url, motion, loop) {
     if (inspect) message.append(inspect);
     reflect();
   }
-  function enlarge(view, zoom) {
+  function enlarge(view) {
     const placeholder = el('span');
     placeholder.className = 'video-space';
     placeholder.style.height = video.offsetHeight + 'px';
     video.before(placeholder);
-    const home = document.createComment('motion control');
-    toggle.before(home);
     enlarged = true;
     view.append(video, message);
-    zoom.before(toggle);
     reflect();
     return () => {
       enlarged = false;
       placeholder.replaceWith(video);
       picture.append(message);
-      if (home.parentNode) home.replaceWith(toggle);
-      else toggle.remove();
       reflect();
     };
   }
-  toggle.addEventListener('click', () => {
-    if (finished) {
-      finished = false;
-      if (started) video.currentTime = 0;
-    }
-    setMotion(!motion);
-  });
   retry.addEventListener('click', () => {
     failure = '';
     started = false;
@@ -225,10 +202,7 @@ function illustrationClip(slot, url, motion, loop) {
     reflect();
   });
   video.addEventListener('ended', () => {
-    if (loop) return;
-    finished = true;
-    motion = false;
-    reflect();
+    if (!loop) finished = true;
   });
   video.addEventListener('loadeddata', () => {
     loaded = true;
