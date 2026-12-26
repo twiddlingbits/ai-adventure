@@ -80,7 +80,7 @@ function player(t, {muted = false, blocked = false, fixedVolume = false, mixer =
   const controls = voiceControls(form, layout);
   const [panel] = layout.children;
   const effects = () => panel.children[0];
-  const channel = i => effects().children[i];
+  const channel = i => effects().children[1].children[i - 1];
   function toggle(on, i) {
     for (const row of i ? [channel(i)] : [channel(1),channel(2)]) {
       const box = row.children[0].children[0];
@@ -88,17 +88,17 @@ function player(t, {muted = false, blocked = false, fixedVolume = false, mixer =
       box.dispatchEvent(new Event('change'));
     }
   }
-  function level(i, value) {
-    const steps = channel(i).children[1].children;
+  function level(value) {
+    const steps = channel(2).children[1].children;
     for (const input of steps) input.checked = input.value === String(value);
     steps[value - 1].dispatchEvent(new Event('change'));
   }
   const retry = () => panel.children.find(node => /sounds$/.test(node.textContent));
-  return {controls, panel, split, form, requests, storage, effects, audio, revoked, toggle, level, retry, advance, allow:() => { blocked = false; }};
+  return {controls, panel, split, form, requests, storage, effects, channel, audio, revoked, toggle, level, retry, advance, allow:() => { blocked = false; }};
 }
 
 test('effects-only games respect a saved mute and never replay an earlier event', async t => {
-  const {controls, panel, effects, toggle, storage, requests, audio} = player(t, {muted:true});
+  const {controls, panel, effects, channel, toggle, storage, requests, audio} = player(t, {muted:true});
   const others = scene('else');
   delete others.game.effects;
   controls.view(others);
@@ -107,7 +107,7 @@ test('effects-only games respect a saved mute and never replay an earlier event'
   controls.view(state);
   assert.equal(panel.hidden, false);
   assert.deepEqual(panel.children.filter(node => !node.hidden && node.children.length), [effects()]);
-  assert.equal(effects().children[2].children[0].children[0].checked, false);
+  assert.equal(channel(2).children[0].children[0].checked, false);
   controls.autoplay('start', null, state);
   assert.equal(requests.length, 0);
   toggle(true);
@@ -124,7 +124,7 @@ test('effects-only games respect a saved mute and never replay an earlier event'
   assert.equal(requests.length, 1);
 });
 
-test('five-step controls change the playing channel only, without replaying clips', async t => {
+test('only background has three levels and changing them preserves full speech and the playhead', async t => {
   const {controls, audio, level, toggle, storage, requests, advance} = player(t);
   const state = scene('mix');
   state.game.voice = true;
@@ -136,16 +136,13 @@ test('five-step controls change the playing channel only, without replaying clip
   const event = audio.find(clip => !clip.loop && clip.volume < 1);
   const speech = audio.find(clip => clip.volume === 1);
   loop.currentTime = 19;
-  for (let i = 1; i <= 5; i++) {
-    level(1,i);
-    assert.equal(speech.volume,i/5);
-    assert.equal(event.volume,0.55*(i/5)/2);
-    assert.equal(loop.volume,0.1);
+  assert.equal(loop.volume,0.1);
+  for (const [step, volume] of [[1,0.05],[2,0.1],[3,0.2]]) {
+    level(step);
+    assert.equal(speech.volume,1);
+    assert.equal(event.volume,0.275);
+    assert.equal(loop.volume,volume);
   }
-  level(1,3);
-  level(2,4);
-  assert.equal(loop.volume,0.2);
-  assert.equal(speech.volume,0.6);
   assert.equal(loop.currentTime,19);
   assert.equal(requests.length,3);
   toggle(false,1);
@@ -153,8 +150,13 @@ test('five-step controls change the playing channel only, without replaying clip
   advance(500);
   assert.ok(loop.playing && !event.playing && !speech.playing);
   assert.equal(loop.volume,0.4);
-  assert.equal(storage.get('thinking-audio-narration-level'),'3');
-  assert.equal(storage.get('thinking-audio-background-level'),'4');
+  assert.ok(!storage.has('thinking-audio-narration-level'));
+  assert.equal(storage.get('thinking-audio-background-level'),'3');
+  for (const [step, volume] of [[1,0.1],[2,0.2],[3,0.4]]) {
+    level(step);
+    assert.equal(loop.volume,volume);
+    assert.equal(loop.currentTime,19);
+  }
   toggle(true,1);
   assert.equal(requests.length,3);
   const next = scene('next');
@@ -164,7 +166,7 @@ test('five-step controls change the playing channel only, without replaying clip
   await tick();
   toggle(false,2);
   assert.ok(!loop.playing && audio[3].playing && audio[4].playing);
-  assert.ok(audio.slice(3).some(clip => clip.volume === 0.6));
+  assert.ok(audio.slice(3).some(clip => clip.volume === 1));
   assert.equal(storage.get('thinking-audio-background'),'off');
   assert.equal(storage.get('thinking-audio-narration'),'on');
   controls.view(null);
@@ -367,7 +369,7 @@ for (const mode of ['stop', 'error', 'fixed']) test('live speech preserves the l
 
 test('fixed-volume devices use gain during delayed speech without muting, then release nodes', async t => {
   let deliver;
-  const {controls, audio, advance} = player(t, {
+  const {controls, audio, advance, level} = player(t, {
     fixedVolume:true, mixer:true, respond:target => target.effect ? null : new Promise(done => { deliver = done; }),
   });
   const state = scene('1');
@@ -383,10 +385,14 @@ test('fixed-volume devices use gain during delayed speech without muting, then r
   assert.ok(audio.every(clip => clip.playing && !clip.muted));
   assert.equal(audio[0].level.value, 0.1);
   assert.equal(audio[1].level.value, 0.275);
+  level(3);
+  assert.equal(audio[0].level.value, 0.2);
+  assert.equal(audio[2].volume, 1);
+  assert.equal(audio[2].level, undefined);
   audio[2].dispatchEvent(new Event('ended'));
   await tick();
   advance(500);
-  assert.equal(audio[0].level.value, 0.2);
+  assert.equal(audio[0].level.value, 0.4);
   controls.view(null);
   assert.ok(audio[0].disconnected && audio[1].disconnected);
 });

@@ -84,6 +84,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06T | Optional Thinking tools | Complete locally | [Plan](06t-thinking-tools/PLAN.md) · [Results](06t-thinking-tools/RESULTS.md) |
 | 06U | Game identity and catalog listings | Complete locally | [Plan](06u-adventure-listings/PLAN.md) · [Results](06u-adventure-listings/RESULTS.md) |
 | 06V | Thinking audio controls and reading | Complete locally | [Plan](06v-thinking-audio/PLAN.md) · [Results](06v-thinking-audio/RESULTS.md) |
+| 06W | Simpler audio and game layout | In progress | [Plan](06w-player-polish/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

@@ -11,7 +11,7 @@ export function effectControls(panel, foreground, background) {
   panel.append(status, resume);
 
   const clips = {};
-  let revision, effects, lastEvent, speech, hasVoice, away = false, speaking = false;
+  let revision, effects, lastEvent, away = false, speaking = false;
   const enabled = channel => effects && channel.enabled() && !away && !document.hidden;
 
   function update() {
@@ -30,14 +30,12 @@ export function effectControls(panel, foreground, background) {
     const {audio} = clip;
     if (!audio) return;
     if (clip.frame) cancelAnimationFrame(clip.frame);
-    const level = clip === speech ? foreground.volume()
-      : (audio.loop ? 0.5 * background.volume() : 0.55 * foreground.volume()) * (speaking ? 0.5 : 1);
+    const level = (audio.loop ? background.volume() : 0.55) * (speaking ? 0.5 : 1);
     if (!clip.gain) {
       if (!fade) {
         try { audio.volume = level; } catch {}
       }
       if (audio.volume === 1) {
-        if (level === 1) return;
         if (context?.state !== 'running') return;
         try {
           const gain = context.createGain();
@@ -66,7 +64,7 @@ export function effectControls(panel, foreground, background) {
   }
 
   function enableMixer() {
-    if ((!effects && !hasVoice) || !globalThis.AudioContext || context?.state === 'running' || hardwareVolume === false) return;
+    if (!effects || !globalThis.AudioContext || context?.state === 'running' || hardwareVolume === false) return;
     if (hardwareVolume === undefined) {
       const probe = document.createElement('audio');
       try { probe.volume = 0.5; } catch {}
@@ -76,24 +74,10 @@ export function effectControls(panel, foreground, background) {
     try { context ??= new AudioContext(); } catch { return; }
     void context.resume().then(() => {
       for (const clip of Object.values(clips)) if (!clip.gain) mix(clip);
-      if (speech && !speech.gain) mix(speech);
     }).catch(() => {});
   }
   document.addEventListener('click', enableMixer);
 
-  function prepareSpeech(audio) {
-    const clip = speech = {audio};
-    mix(clip);
-    return () => {
-      clip.source?.disconnect();
-      clip.gain?.disconnect();
-      if (speech === clip) speech = undefined;
-    };
-  }
-  foreground.onVolume(() => {
-    if (speech) mix(speech);
-    if (clips.event) mix(clips.event);
-  });
   background.onVolume(() => { if (clips.ambience) mix(clips.ambience); });
 
   function release(clip) {
@@ -181,7 +165,6 @@ export function effectControls(panel, foreground, background) {
   function view(state) {
     revision = state?.revision;
     effects = state?.game?.effects;
-    hasVoice = state?.game?.voice;
     enableMixer();
     sync();
   }
@@ -196,5 +179,5 @@ export function effectControls(panel, foreground, background) {
     speaking = active;
     for (const clip of Object.values(clips)) mix(clip, true);
   }
-  return {view, autoplay, duck, prepareSpeech};
+  return {view, autoplay, duck};
 }

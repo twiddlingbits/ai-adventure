@@ -147,7 +147,7 @@ Use an object for something the player can interact with now. Use a handout for 
 
 An adventure can have a cast just as it can have a collection of illustrations. [Cast a Thinking adventure](VOICES.md) explains how to audition voices and enable live narration during play. You can also [mix recorded and live narration](NARRATION.md). Try a line of dialogue surrounded by narration. Listen for the same narrator on both sides, even if the mood changes. Check handout clues word for word.
 
-You can also [prepare music and sound effects](EFFECTS.md) for the GM to choose during play. Try a background loop of water against the pilings and a single knock at the post office door. Under **Audio**, **Narration/SFX** controls GM replies and one-time sounds. **Background** controls music and ambience. Both start on. The browser remembers both levels and checkboxes across games on the same site. Item and handout readings wait for **Play**.
+You can also [prepare music and sound effects](EFFECTS.md) for the GM to choose during play. Try a background loop of water against the pilings and a single knock at the post office door. Under **Audio**, **Narration/SFX** controls GM replies and one-time sounds. **Background** controls music and ambience. Both start on. The three squares set the background level. The browser remembers that level and both checkboxes across games on the same site. Item and handout readings wait for **Play**.
 
 ## How time passes
 

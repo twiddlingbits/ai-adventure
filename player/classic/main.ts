@@ -347,9 +347,7 @@ async function dispatch(request: Request) {
           ? "Journey restored."
           : request.action === "start" && data.transcript.length && !hasEnded(data.scene)
             ? "Journey resumed."
-            : request.action === "restart"
-              ? "A new journey begins."
-              : "";
+            : "";
     catalogView.hidden = true;
     storyView.hidden = false;
     if (request.action === "submit" || request.action === "restart")

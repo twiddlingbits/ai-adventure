@@ -90,6 +90,13 @@ test('only matching readings are available for partial recording packs', () => {
     {...start,game:{...start.game, recordings:{live:false,images:[],replies:[]}}}), []);
 });
 
+function audioRows(player) {
+  return player.panel.children[0].children[1].children;
+}
+function speechCheckbox(player) {
+  return audioRows(player)[0].children[0].children[0];
+}
+
 function fakeControls(t) {
   class Element extends EventTarget {
     constructor(name = 'div') { super(); this.nodeName = name.toUpperCase(); }
@@ -168,7 +175,7 @@ test('Audio starts on and remembers both choices across games and reloads', t =>
   assert.equal(controls.panel, layout.children[0]);
   const free = {...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}};
   controls.view(free);
-  const checkbox = controls.panel.children[0].children[1].children[0].children[0];
+  const checkbox = speechCheckbox(controls);
   assert.equal(checkbox.checked, true);
   checkbox.checked = false;
   checkbox.dispatchEvent(new Event('change'));
@@ -179,13 +186,13 @@ test('Audio starts on and remembers both choices across games and reloads', t =>
   assert.deepEqual(requests, []);
   const live = reopen();
   live.view(start);
-  const next = live.panel.children[0].children[1].children[0].children[0];
+  const next = speechCheckbox(live);
   assert.equal(next.checked, false);
   next.checked = true;
   next.dispatchEvent(new Event('change'));
   const recorded = reopen();
   recorded.view(free);
-  assert.equal(recorded.panel.children[0].children[1].children[0].children[0].checked, true);
+  assert.equal(speechCheckbox(recorded).checked, true);
 });
 
 test('an earlier explicit mute is honored until the player changes Audio', t => {
@@ -194,11 +201,11 @@ test('an earlier explicit mute is honored until the player changes Audio', t => 
   values.set('thinking-recorded-audio', 'off');
   const controls = reopen();
   controls.view(start);
-  const checkbox = controls.panel.children[0].children[1].children[0].children[0];
+  const checkbox = speechCheckbox(controls);
   assert.equal(checkbox.checked, false);
   checkbox.checked = true;
   checkbox.dispatchEvent(new Event('change'));
-  assert.equal(reopen().panel.children[0].children[1].children[0].children[0].checked, true);
+  assert.equal(speechCheckbox(reopen()).checked, true);
 });
 
 test('blocked storage still lets the player mute later games on this page', t => {
@@ -206,7 +213,7 @@ test('blocked storage still lets the player mute later games on this page', t =>
   Object.defineProperty(globalThis, 'localStorage', {configurable:true, get() { throw new Error('blocked'); }});
   const controls = reopen();
   controls.view(start);
-  const checkbox = controls.panel.children[0].children[1].children[0].children[0];
+  const checkbox = speechCheckbox(controls);
   assert.equal(checkbox.checked, true);
   checkbox.checked = false;
   checkbox.dispatchEvent(new Event('change'));
@@ -221,15 +228,34 @@ test('one Audio group offers the available channels, with captions available on 
   controls.view(start);
   assert.equal(option.className, 'audio-option');
   assert.equal(option['aria-label'], 'Audio');
-  assert.equal(option.children[1].children[0].textContent, 'Narration/SFX');
-  assert.equal(option.children[1].children[0].children[0].checked, true);
-  assert.equal(option.children[2].hidden, true);
-  assert.equal(option.children[1].children[1].children.length, 5);
+  const [foreground,background] = audioRows(controls);
+  assert.equal(foreground.children[0].textContent, 'Narration/SFX');
+  assert.equal(speechCheckbox(controls).checked, true);
+  assert.equal(background.hidden, true);
+  assert.equal(foreground.children.length, 1);
   assert.doesNotMatch(controls.panel.textContent, /credits/i);
   controls.view({...start, game:{...start.game, recordings:{live:false, replies:[], images:['bell.webp']}}});
   assert.equal(option.hidden, true);
   assert.equal(controls.panel.hidden, true);
   assert.ok(controls.canPlay({image:'bell.webp'}));
+});
+
+test('background alone has a level selector, defaults to normal and remembers the choice across reloads', t => {
+  const {controls, values, reopen} = fakeControls(t);
+  const steps = player => audioRows(player)[1].children[1].children;
+  const selected = player => steps(player).find(step => step.checked).value;
+  assert.deepEqual(steps(controls).map(step => step['aria-label']), [
+    'Background: Quiet','Background: Normal','Background: Loud',
+  ]);
+  assert.equal(selected(controls), '2');
+  const quiet = steps(controls)[0];
+  quiet.checked = true;
+  quiet.dispatchEvent(new Event('change'));
+  assert.equal(selected(reopen()), '1');
+  values.set('thinking-audio-background-level', '5');
+  assert.equal(selected(reopen()), '3');
+  values.set('thinking-audio-background-level', 'oops');
+  assert.equal(selected(reopen()), '2');
 });
 
 test('a captions-only game exposes Stop for an on-demand reading without an empty audio panel', t => {
@@ -426,7 +452,7 @@ for (const reason of ['stop', 'error', 'new turn', 'disabling autoplay']) {
     else if (reason === 'error') audio.dispatchEvent(new Event('error'));
     else if (reason === 'new turn') controls.view(start);
     else {
-      const checkbox = controls.panel.children[0].children[1].children[0].children[0];
+      const checkbox = speechCheckbox(controls);
       checkbox.checked = false;
       checkbox.dispatchEvent(new Event('change'));
     }

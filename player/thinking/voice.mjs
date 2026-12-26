@@ -68,7 +68,7 @@ async function appendAudio(source, body, signal) {
   source.endOfStream();
 }
 
-export async function playSpeech(revision, target, signal, started, blocked, prepareVolume) {
+export async function playSpeech(revision, target, signal, started, blocked) {
   const response = await fetch('/api/thinking', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body:JSON.stringify({action:'speak', revision, target}), signal,
@@ -94,10 +94,8 @@ export async function playSpeech(revision, target, signal, started, blocked, pre
     }
     started(audio);
   }
-  let releaseVolume;
   try {
     audio.src = url;
-    releaseVolume = prepareVolume?.(audio);
     await Promise.all([
       stream && appendAudio(source, stream, signal),
       startAudio(),
@@ -105,7 +103,6 @@ export async function playSpeech(revision, target, signal, started, blocked, pre
     ]);
   } finally {
     audio.pause();
-    releaseVolume?.();
     audio.removeAttribute('src');
     audio.load();
     URL.revokeObjectURL(url);
@@ -257,49 +254,64 @@ function followNarration(reply, audio) {
   return finish;
 }
 
-function audioPreference(name, title, initial) {
+function audioPreference(name, title) {
   const key = 'thinking-audio-' + name;
   const row = el('div','audio-channel');
   const label = el('label');
   const box = el('input');
   box.type = 'checkbox';
   box.checked = true;
-  let level = initial;
   try {
     const saved = localStorage.getItem(key) ?? localStorage.getItem('thinking-audio');
     box.checked = saved == null
       ? localStorage.getItem('thinking-voice-audio') !== 'off' && localStorage.getItem('thinking-recorded-audio') !== 'off'
       : saved !== 'off';
-    const value = Number(localStorage.getItem(key + '-level'));
-    if (Number.isInteger(value) && value >= 1 && value <= 5) level = value;
   } catch { /* The checkbox still remembers the choice while this page is open. */ }
   box.addEventListener('change', () => {
     try { localStorage.setItem(key, box.checked ? 'on' : 'off'); } catch {}
   });
   label.append(box, title);
+  row.append(label);
+  return {row, box, enabled:() => !row.hidden && box.checked};
+}
+
+function backgroundPreference() {
+  const channel = audioPreference('background', 'Background');
+  const key = 'thinking-audio-background-level';
+  const choices = [
+    {label:'Quiet', volume:0.1},
+    {label:'Normal', volume:0.2},
+    {label:'Loud', volume:0.4},
+  ];
+  let level = 2;
+  try {
+    const saved = Number(localStorage.getItem(key));
+    // Keep quiet and normal, and map higher settings on the old scale to loud.
+    if (Number.isInteger(saved) && saved >= 1 && saved <= 5) level = Math.min(saved, choices.length);
+  } catch { /* The controls still work for this visit. */ }
   const levels = el('div','audio-levels');
   levels.setAttribute('role','radiogroup');
-  levels.setAttribute('aria-label',title + ' volume');
-  const listeners = [];
-  for (let i = 1; i <= 5; i++) {
+  levels.setAttribute('aria-label','Background volume');
+  let onVolume;
+  for (const [index, choice] of choices.entries()) {
+    const i = index + 1;
     const step = el('input');
     step.type = 'radio';
-    step.name = key + '-level';
+    step.name = key;
     step.value = String(i);
     step.checked = i === level;
-    step.title = title + ' volume ' + i + ' of 5';
+    step.title = 'Background: ' + choice.label;
     step.setAttribute('aria-label',step.title);
     step.addEventListener('change', () => {
       if (!step.checked) return;
       level = i;
-      try { localStorage.setItem(key + '-level', String(i)); } catch {}
-      for (const change of listeners) change();
+      try { localStorage.setItem(key, String(i)); } catch {}
+      onVolume?.();
     });
     levels.append(step);
   }
-  row.append(label,levels);
-  return {row, box, enabled:() => !row.hidden && box.checked, volume:() => level / 5,
-    onVolume:callback => listeners.push(callback)};
+  channel.row.append(levels);
+  return {...channel, volume:() => choices[level - 1].volume, onVolume:callback => { onVolume = callback; }};
 }
 
 export function voiceControls(form, layout) {
@@ -307,9 +319,11 @@ export function voiceControls(form, layout) {
   const group = el('div', 'audio-option');
   group.setAttribute('role','group');
   group.setAttribute('aria-label','Audio');
-  const foreground = audioPreference('narration','Narration/SFX',5);
-  const background = audioPreference('background','Background',2);
-  group.append(el('strong','audio-title','Audio'),foreground.row,background.row);
+  const foreground = audioPreference('narration','Narration/SFX');
+  const background = backgroundPreference();
+  const channels = el('div', 'audio-channels');
+  channels.append(foreground.row, background.row);
+  group.append(el('strong','audio-title','Audio'), channels);
   const status = el('span', 'voice-status');
   status.setAttribute('role', 'status');
   const viewerControls = el('span', 'viewer-voice');
@@ -350,7 +364,7 @@ export function voiceControls(form, layout) {
     resume.hidden = !queue.active()?.resume;
     syncPanel();
     for (const button of document.querySelectorAll('.voice-play')) mark(button);
-  }, (...args) => playSpeech(...args, effects.prepareSpeech));
+  });
   resume.addEventListener('click', () => queue.toggle(revision, queue.active().target));
   stop.addEventListener('click', queue.stop);
   foreground.box.addEventListener('change', () => { if (!foreground.enabled()) queue.stop(); });

@@ -7,7 +7,6 @@ const preview = import.meta.env?.MODE === 'toolkit';
 // Only single-engine previews specify an engine. A combined menu loads both independently.
 const singleEngine = document.documentElement.dataset.engine;
 const catalogTitle = document.title;
-const openingNotice = 'A new journey begins.';
 const $ = (s) => document.querySelector(s);
 const catalog = $('#catalog'), story = $('#story'), status = $('#status');
 const command = $('#command'), form = $('#command-form'), retryArea = $('#retry-area');
@@ -756,7 +755,6 @@ function render() {
   document.body.classList.toggle('playing', !story.hidden);
   document.body.classList.toggle('illustrated', !!document.body.dataset.illustrationTheme);
   mobile.update(voice?.panel);
-  status.classList.toggle('starting-story', status.textContent === openingNotice);
   if (!unchangedWhileWaiting) fitPuzzleList();
   retryArea.hidden = !pending || busy;
   if (!retryArea.hidden) {
@@ -922,7 +920,7 @@ async function sendPending(autoplay = false) {
       return;
     }
     const action = pending.action, restoredDraft = gestureDraft?.id === pending.id ? gestureDraft.text : null; keepPending(null); clearGestureDraft(); state = data; inStory = !!state.game; more = false; sessionStorage.removeItem('thinking-home');
-    status.textContent = action === 'undo' ? 'Last change undone.' : action === 'start' ? openingNotice : '';
+    status.textContent = action === 'undo' ? 'Last change undone.' : '';
     if (action === 'move') command.value = restoredDraft ?? '';
     if (action === 'start') command.value = '';
     completed = true; completedAction = action;

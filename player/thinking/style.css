@@ -224,8 +224,8 @@ body[data-story="bees"] .story-flourish { display:flex; align-items:center; gap:
    display:flex; flex-direction:column; min-height:0; grid-column:1/-1;
  }
  body.playing #status:empty, body.playing footer > span { display:none; }
- body.playing footer { grid-column:1/-1; justify-content:center; border:0; padding:4px 0 0; color:#ddd9c2; }
- body.playing .hosting-credit { font-size:12px; }
+ body.playing footer { grid-column:1/-1; justify-content:center; border:0; padding:0; color:#ddd9c2; }
+ body.playing .hosting-credit { padding:clamp(12px,1.8vh,20px) 8px 8px; font-size:12px; text-align:center; line-height:1.6; }
  body.playing .notice { color:#ffedc9; margin:6px 0; }
  body.playing .retry-area { color:#ffedc9; padding:6px; margin:4px 0; }
  body.playing .retry-area:not([hidden]) { display:flex; align-items:center; gap:12px; justify-content:space-between; }
@@ -364,30 +364,36 @@ body #status:has(> .opening-wait) {
 .voice-controls label { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }
 .audio-option {
   display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center;
-  gap:0 16px; padding:4px 0; max-width:100%; width:340px;
+  gap:0 8px; padding:4px 0; max-width:100%; width:max-content;
 }
 .audio-title {
-  grid-row:1 / span 2; color:var(--art-accent);
+  color:var(--art-accent);
   font:700 11px/1.4 Arial,sans-serif; text-transform:uppercase; letter-spacing:.1em;
 }
+.audio-channels {
+  display:flex; flex-wrap:wrap; align-items:center; column-gap:12px;
+  padding-inline-start:8px; border-inline-start:1px solid var(--art-rule);
+}
 .audio-channel {
-  grid-column:2; display:flex; align-items:center; justify-content:space-between;
-  gap:4px 10px; padding-inline-start:14px; border-inline-start:1px solid var(--art-rule); flex-wrap:wrap;
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px;
 }
 .audio-channel input[type=checkbox] { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
 .audio-levels { display:flex; align-items:center; flex-wrap:nowrap; }
 .audio-levels input {
-  appearance:none; margin:0; width:26px; height:32px; display:grid; place-items:center;
+  --square-size:17px;
+  appearance:none; margin:0; width:calc(var(--square-size) + 3px); height:32px; display:grid; place-items:center;
   border:0; padding:0; border-radius:3px; background:none; color:var(--art-accent); cursor:pointer;
 }
 .audio-levels input::before {
-  content:""; width:15px; height:15px; box-sizing:border-box; border:1px solid currentColor;
+  content:""; width:var(--square-size); height:var(--square-size); box-sizing:border-box; border:1px solid currentColor;
   border-radius:2px; background:currentColor;
 }
 .audio-levels input:checked ~ input::before { background:transparent; }
-.audio-levels input:is(:hover,:focus-visible)::before { outline:1px solid currentColor; outline-offset:2px; }
+.audio-levels input:is(:hover,:focus-visible)::before { outline:1px solid currentColor; outline-offset:1px; }
 .audio-channel:has(input[type=checkbox]:not(:checked)) .audio-levels { opacity:.6; }
-@media (pointer:coarse) { .audio-levels input { width:30px; height:44px; } }
+@media (pointer:coarse) {
+  .audio-levels input { --square-size:23px; height:44px; }
+}
 body[data-illustration-theme="storybook"] :is(.voice-controls, .audio-option) { color-scheme:light; }
 .voice-status:empty { display:none; }
 .image-caption:has(.viewer-voice) {
@@ -453,7 +459,6 @@ body.mobile-game .story-layout::before { content:none; }
 }
 .mobile-game #status:empty { display:none; }
 .mobile-game #status, .mobile-game #retry-area { order:-1; }
-.mobile-game #status.starting-story { position:absolute; clip-path:inset(50%); }
 .mobile-game #retry-area button { color:var(--art-accent); min-height:44px; padding:6px; }
 .mobile-game #retry-area { display:flex; align-items:center; gap:10px; letter-spacing:normal; }
 .mobile-game #retry-area p { margin:0; }
@@ -574,10 +579,9 @@ body.mobile-game .story-layout::before { content:none; }
 .mobile-game #journey-dialog .illustrated-heading h2 { font-size:21px; }
 .mobile-game #notes-voice { flex-direction:column; align-items:start; padding:0 0 12px; }
 .mobile-game #notes-voice .audio-option { width:100%; }
-@media(max-width:520px) {
+@media(max-width:920px) {
   .audio-option { grid-template-columns:minmax(0,1fr); }
-  .audio-title { grid-row:auto; }
-  .audio-channel { grid-column:1; border:0; padding:0; }
+  .audio-channels { border:0; padding:0; }
 }
 
 /* In a short visual viewport (including the software keyboard), give the
