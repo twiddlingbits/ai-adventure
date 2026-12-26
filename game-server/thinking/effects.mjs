@@ -76,7 +76,10 @@ export function effectView(story,saved) {
   const {ambience,event} = current(saved) ?? {};
   // The player can keep the same loop running across scenes without knowing
   // the file name, description, other available choices or private run ID.
-  return {effects:{ambience:ambience ? createHash("sha256").update(saved.soundtrack.id+":"+ambience)
+  return {effects:{
+    hasBackground:story.effects.list.some(item => item.kind === "ambience"),
+    hasEvents:story.effects.list.some(item => item.kind === "event"),
+    ambience:ambience ? createHash("sha256").update(saved.soundtrack.id+":"+ambience)
     .digest("hex").slice(0,24) : null,event:!!event}};
 }
 

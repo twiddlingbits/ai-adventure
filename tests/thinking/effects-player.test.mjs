@@ -5,7 +5,7 @@ import { voiceControls } from '../../player/thinking/voice.mjs';
 
 function scene(revision, ambience = 'loop-a', event = true) {
   return {revision, game:{
-    history:[], effects:{ambience, event},
+    history:[], effects:{hasEvents:true, hasBackground:true, ambience, event},
   }};
 }
 
@@ -54,7 +54,7 @@ function player(t, {muted = false, blocked = false, fixedVolume = false, mixer =
   for (const [name, value] of Object.entries({
     document:Object.assign(new EventTarget(), {
       createElement:tag => tag === 'audio' && fixedVolume ? Object.freeze({volume:1}) : new Element(),
-      querySelectorAll:() => [], body:{classList:{contains:() => false}},
+      querySelector:() => null, querySelectorAll:() => [], body:{classList:{contains:() => false}},
     }),
     performance:{now:() => time}, requestAnimationFrame:run => { frames.set(++frame, run); return frame; },
     cancelAnimationFrame:id => frames.delete(id), AudioContext:mixer ? Mixer : undefined,
@@ -79,16 +79,22 @@ function player(t, {muted = false, blocked = false, fixedVolume = false, mixer =
   const form = {before:node => { form.previous = node; }};
   const controls = voiceControls(form, layout);
   const [panel] = layout.children;
-  const effects = () => panel.children.find(node => node.children.includes('Audio'));
-  function toggle(on) {
-    const label = effects();
-    const [box] = label.children;
-    box.checked = on;
-    box.dispatchEvent(new Event('change'));
-    label.dispatchEvent(new Event('change'));
+  const effects = () => panel.children[0];
+  const channel = i => effects().children[i];
+  function toggle(on, i) {
+    for (const row of i ? [channel(i)] : [channel(1),channel(2)]) {
+      const box = row.children[0].children[0];
+      box.checked = on;
+      box.dispatchEvent(new Event('change'));
+    }
+  }
+  function level(i, value) {
+    const steps = channel(i).children[1].children;
+    for (const input of steps) input.checked = input.value === String(value);
+    steps[value - 1].dispatchEvent(new Event('change'));
   }
   const retry = () => panel.children.find(node => /sounds$/.test(node.textContent));
-  return {controls, panel, split, form, requests, storage, effects, audio, revoked, toggle, retry, advance, allow:() => { blocked = false; }};
+  return {controls, panel, split, form, requests, storage, effects, audio, revoked, toggle, level, retry, advance, allow:() => { blocked = false; }};
 }
 
 test('effects-only games respect a saved mute and never replay an earlier event', async t => {
@@ -101,13 +107,14 @@ test('effects-only games respect a saved mute and never replay an earlier event'
   controls.view(state);
   assert.equal(panel.hidden, false);
   assert.deepEqual(panel.children.filter(node => !node.hidden && node.children.length), [effects()]);
-  assert.equal(effects().children[0].checked, false);
+  assert.equal(effects().children[2].children[0].children[0].checked, false);
   controls.autoplay('start', null, state);
   assert.equal(requests.length, 0);
   toggle(true);
   controls.autoplay('start', null, state);
   await tick();
-  assert.deepEqual([...storage], [['thinking-audio','on']]);
+  assert.equal(storage.get('thinking-audio-narration'), 'on');
+  assert.equal(storage.get('thinking-audio-background'), 'on');
   assert.equal(requests.length, 1);
   assert.deepEqual(requests[0], {path:'/api/thinking', method:'POST', signal:requests[0].signal,
     body:{action:'speak', revision:'one', target:{effect:'ambience'}}});
@@ -115,6 +122,52 @@ test('effects-only games respect a saved mute and never replay an earlier event'
   controls.view(others);
   assert.ok(effects().hidden && panel.hidden && !audio[0].playing);
   assert.equal(requests.length, 1);
+});
+
+test('five-step controls change the playing channel only, without replaying clips', async t => {
+  const {controls, audio, level, toggle, storage, requests, advance} = player(t);
+  const state = scene('mix');
+  state.game.voice = true;
+  controls.view(state);
+  controls.autoplay('start', null, state);
+  await tick();
+  advance(120);
+  const loop = audio.find(clip => clip.loop);
+  const event = audio.find(clip => !clip.loop && clip.volume < 1);
+  const speech = audio.find(clip => clip.volume === 1);
+  loop.currentTime = 19;
+  for (let i = 1; i <= 5; i++) {
+    level(1,i);
+    assert.equal(speech.volume,i/5);
+    assert.equal(event.volume,0.55*(i/5)/2);
+    assert.equal(loop.volume,0.1);
+  }
+  level(1,3);
+  level(2,4);
+  assert.equal(loop.volume,0.2);
+  assert.equal(speech.volume,0.6);
+  assert.equal(loop.currentTime,19);
+  assert.equal(requests.length,3);
+  toggle(false,1);
+  await tick();
+  advance(500);
+  assert.ok(loop.playing && !event.playing && !speech.playing);
+  assert.equal(loop.volume,0.4);
+  assert.equal(storage.get('thinking-audio-narration-level'),'3');
+  assert.equal(storage.get('thinking-audio-background-level'),'4');
+  toggle(true,1);
+  assert.equal(requests.length,3);
+  const next = scene('next');
+  next.game.voice = true;
+  controls.view(next);
+  controls.autoplay('move',state,next);
+  await tick();
+  toggle(false,2);
+  assert.ok(!loop.playing && audio[3].playing && audio[4].playing);
+  assert.ok(audio.slice(3).some(clip => clip.volume === 0.6));
+  assert.equal(storage.get('thinking-audio-background'),'off');
+  assert.equal(storage.get('thinking-audio-narration'),'on');
+  controls.view(null);
 });
 
 test('a restored loop survives ordinary renders and accepted moves, with one event per new turn', async t => {
@@ -210,7 +263,7 @@ test('browser refusal keeps the fetched clips available for an explicit tap', as
   assert.equal(requests.length, 2);
 });
 
-test('the same Audio switch moves with the mobile panel and handles blocked effects', async t => {
+test('the same Audio group moves with the mobile panel and handles blocked effects', async t => {
   const {controls, panel, split, form, requests, retry, toggle} = player(t, {blocked:true, muted:true});
   const state = scene('1');
   state.game.voice = true;
@@ -221,7 +274,7 @@ test('the same Audio switch moves with the mobile panel and handles blocked effe
   split.matches = false;
   split.dispatchEvent(new Event('change'));
   assert.equal(form.previous, panel);
-  assert.equal(panel.children.filter(node => node.children.includes('Audio')).length, 1);
+  assert.equal(panel.children.filter(node => node.className === 'audio-option').length, 1);
   assert.ok(!panel.children.some(node => node.className === 'voice-status' && node.textContent));
   assert.ok(!retry().hidden);
   toggle(false);

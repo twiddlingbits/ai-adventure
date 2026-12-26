@@ -34,7 +34,7 @@ From the adventure folder, use your own ElevenLabs account for paid speech. Set 
 ai-adventure play --assistant --voice --playtest
 ```
 
-Keep the [assistant GM loop](../PLAY.md#choose-your-game-master) running, or use `--openai` with your own OpenAI account. Try Play and Stop on the reply or a handout. **Audio** starts on for new GM replies, music and sound effects. The browser remembers your choice across adventures on the same site, including games with live speech. On a phone, look beside **Menu** or inside it when the keyboard is open. Item and handout readings always wait for **Play**. An item reading uses its public caption or a line the GM has already delivered. An object without either stays silent. Only **Examine** or a player command asks the GM for a closer look. The arrival reply describes the location. A browser may require a tap to begin.
+Keep the [assistant GM loop](../PLAY.md#choose-your-game-master) running, or use `--openai` with your own OpenAI account. Try Play and Stop on the reply or a handout. Under **Audio**, use **Narration/SFX** for GM replies and one-time sounds. Use **Background** for music and ambience. Click one of the five squares to set a level or clear the checkbox to mute that channel. Both start on. The browser remembers your choices across adventures on the same site. In the illustrated phone view, open **Menu**. Item and handout readings always wait for **Play**. An item reading uses its public caption or a line the GM has already delivered. An object without either stays silent. Only **Examine** or a player command asks the GM for a closer look. The arrival reply describes the location. A browser may require a tap to begin.
 
 ## Name the performers
 

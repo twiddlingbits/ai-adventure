@@ -2,7 +2,7 @@ import { el } from '../shared/story-card.js';
 
 // Effects are installed clips. The server chooses both files from the current
 // save. The loop token identifies continuity and never leaves the player.
-export function effectControls(panel, option) {
+export function effectControls(panel, foreground, background) {
   const status = el('span');
   status.setAttribute('role', 'status');
   const resume = el('button', 'voice-stop', 'Play sounds');
@@ -11,8 +11,8 @@ export function effectControls(panel, option) {
   panel.append(status, resume);
 
   const clips = {};
-  let revision, effects, lastEvent, away = false, speaking = false;
-  const enabled = () => effects && option.enabled() && !away && !document.hidden;
+  let revision, effects, lastEvent, speech, hasVoice, away = false, speaking = false;
+  const enabled = channel => effects && channel.enabled() && !away && !document.hidden;
 
   function update() {
     const blocked = Object.values(clips).some(clip => clip.blocked);
@@ -30,12 +30,14 @@ export function effectControls(panel, option) {
     const {audio} = clip;
     if (!audio) return;
     if (clip.frame) cancelAnimationFrame(clip.frame);
-    const level = (audio.loop ? 0.2 : 0.55) * (speaking ? 0.5 : 1);
+    const level = clip === speech ? foreground.volume()
+      : (audio.loop ? 0.5 * background.volume() : 0.55 * foreground.volume()) * (speaking ? 0.5 : 1);
     if (!clip.gain) {
       if (!fade) {
         try { audio.volume = level; } catch {}
       }
       if (audio.volume === 1) {
+        if (level === 1) return;
         if (context?.state !== 'running') return;
         try {
           const gain = context.createGain();
@@ -64,7 +66,7 @@ export function effectControls(panel, option) {
   }
 
   function enableMixer() {
-    if (!enabled() || !globalThis.AudioContext || context?.state === 'running' || hardwareVolume === false) return;
+    if ((!effects && !hasVoice) || !globalThis.AudioContext || context?.state === 'running' || hardwareVolume === false) return;
     if (hardwareVolume === undefined) {
       const probe = document.createElement('audio');
       try { probe.volume = 0.5; } catch {}
@@ -74,10 +76,25 @@ export function effectControls(panel, option) {
     try { context ??= new AudioContext(); } catch { return; }
     void context.resume().then(() => {
       for (const clip of Object.values(clips)) if (!clip.gain) mix(clip);
+      if (speech && !speech.gain) mix(speech);
     }).catch(() => {});
   }
   document.addEventListener('click', enableMixer);
-  option.label.addEventListener('change', enableMixer);
+
+  function prepareSpeech(audio) {
+    const clip = speech = {audio};
+    mix(clip);
+    return () => {
+      clip.source?.disconnect();
+      clip.gain?.disconnect();
+      if (speech === clip) speech = undefined;
+    };
+  }
+  foreground.onVolume(() => {
+    if (speech) mix(speech);
+    if (clips.event) mix(clips.event);
+  });
+  background.onVolume(() => { if (clips.ambience) mix(clips.ambience); });
 
   function release(clip) {
     clip.controller.abort();
@@ -141,17 +158,17 @@ export function effectControls(panel, option) {
   // Views also arrive while waiting for a move, after Undo and on resume.
   // Keep an unchanged loop, and discard any event from an older revision.
   function sync() {
-    if (!enabled() || clips.event?.key !== revision) stop('event');
-    if (!enabled() || clips.ambience?.key !== effects.ambience) stop('ambience');
-    if (enabled() && effects.ambience && !clips.ambience) void load('ambience', effects.ambience);
+    if (!enabled(foreground) || clips.event?.key !== revision) stop('event');
+    if (!enabled(background) || clips.ambience?.key !== effects.ambience) stop('ambience');
+    if (enabled(background) && effects.ambience && !clips.ambience) void load('ambience', effects.ambience);
   }
-  option.label.addEventListener('change', sync);
+  for (const channel of [foreground, background]) channel.box.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pagehide', () => { away = true; sync(); });
   window.addEventListener('pageshow', () => { away = false; sync(); });
   resume.addEventListener('click', () => {
-    if (!enabled()) return;
     for (const [kind, clip] of Object.entries(clips)) {
+      if (!enabled(kind === 'ambience' ? background : foreground)) continue;
       // Retry blocked playback in this gesture, with the clip already loaded.
       if (clip.blocked) void play(clip);
       else if (clip.failed) {
@@ -163,7 +180,8 @@ export function effectControls(panel, option) {
 
   function view(state) {
     revision = state?.revision;
-    effects = state?.game.effects;
+    effects = state?.game?.effects;
+    hasVoice = state?.game?.voice;
     enableMixer();
     sync();
   }
@@ -171,12 +189,12 @@ export function effectControls(panel, option) {
     if (!['start','move'].includes(action) || current.revision !== revision ||
         revision === previous?.revision || revision === lastEvent) return;
     lastEvent = revision;
-    if (enabled() && effects.event) void load('event', revision);
+    if (enabled(foreground) && effects.event) void load('event', revision);
   }
   function duck(active) {
     if (active === speaking) return;
     speaking = active;
     for (const clip of Object.values(clips)) mix(clip, true);
   }
-  return {view, autoplay, duck};
+  return {view, autoplay, duck, prepareSpeech};
 }

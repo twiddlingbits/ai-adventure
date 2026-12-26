@@ -53,7 +53,7 @@ Each Thinking opening or move normally uses one Game Master request. Up to three
 
 Pre-recorded narration comes with the adventure and needs no speech key. For live narration, put `ELEVENLABS_API_KEY` in the server environment or the adventure's private `.env`. Text to Speech is sufficient for reading with existing voice IDs. Grant any additional permissions you use for authoring and choose a provider credit ceiling. Keep the key and `.ai-adventure/` private.
 
-Run `ai-adventure play --assistant --voice` or `ai-adventure play --openai --voice`. Press Play on a reply, handout or item close-up. The arrival reply covers the location. **Audio** starts on for GM replies, music and sound effects. Your browser remembers the setting across games on the same site. Item and handout readings always wait for Play. A browser can require a tap to begin playback. Add `--playtest` for private images, voices, narration and sound effects diagnostics in the same history.
+Run `ai-adventure play --assistant --voice` or `ai-adventure play --openai --voice`. Press Play on a reply, handout or item close-up. The arrival reply covers the location. Under **Audio**, set **Narration/SFX** and **Background** independently. Both start on. Your browser remembers the levels and checkboxes across games on the same site. Item and handout readings always wait for Play. A browser can require a tap to begin playback. Add `--playtest` for private images, voices, narration and sound effects diagnostics in the same history.
 
 Open `ILLUSTRATIONS.md`, `VOICES.md`, `NARRATION.md` and `EFFECTS.md` beside the guide printed by `ai-adventure guide --thinking`. The private lists are `images` in `images/images.json`, `voices` in `voices/voices.json`, `narration` in `narration/narration.json` and `effects` in `effects/effects.json`. Supply a one-line `description` of up to 320 characters per GM choice. Reference a WebP or MP3 by `file` and a reusable voice by `name`. The GM chooses as part of the normal turn. It can select a recorded line in `performance.reply` and use live speech for the surrounding prose.
 
@@ -167,6 +167,10 @@ If you use `ai-adventure/thinking` directly, replace `fresh(scene, images)` with
 The default in-memory store lasts for the life of the handler. Give each player a private writable directory for persistent PGlite saves. Close the store with `await store.close()` on exit. See the [complete Electron test](https://github.com/twiddlingbits/ai-adventure/tree/main/tests/electron) for registration, window security and reopening saves.
 
 On a website, check the requesting origin, supply the reviewed catalog and enforce spending limits on the server. Apply `postgresMigrations` in order before opening a hosted store. Mount the handlers at `/api/classic` and `/api/thinking`. The website can render the Markdown under `authoring/` beside the installed package manifest.
+
+Each handler supplies its own public cards. Pass Classic rules in `adventures` and any menu information in `listings`, keyed by adventure ID. Each value can include `description`, `difficulty`, `duration` and the public `cover` filename. Thinking reads its own folder entries. Keep the private game files on the server.
+
+The shared menu loads both shelves by default. When hosting only Thinking, set `data-engine="thinking"` on the menu's `<html>` element. Use `data-engine="classic"` for a Classic-only menu.
 
 For a private Thinking rehearsal, use `startPreviewServer(folder, {send, playtest: true})`. The result includes `playtestDirectory`. Pass `onPlaytest(row)` too if you want each accepted event as it happens. A callback alone requests observations in memory without saving files. Keep the feedback out of the player interface. Close the server when finished.
 

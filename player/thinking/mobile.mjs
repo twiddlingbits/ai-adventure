@@ -88,14 +88,8 @@ export function mobilePlayer() {
     const inForm = compact && !form.hidden;
     if (inForm && open.parentNode !== form) form.prepend(open);
     else if (!inForm && open.parentNode === form) find('#mobile-art-title').after(open);
-    // Opening the menu can dismiss the keyboard. Keep its checkbox reachable
-    // until the modal closes, even if the header now has room for it.
-    const inMenu = compact || (dialog.open && audio?.parentNode === preferences);
-    preferences.hidden = !inMenu || !audio || audio.hidden;
-    if (audio) {
-      if (inMenu && audio.parentNode !== preferences) preferences.prepend(audio);
-      else if (!inMenu && audio.parentNode !== scene) open.before(audio);
-    }
+    // Keep the two volume rows together without taking space from the scene.
+    preferences.hidden = !audio || audio.hidden;
   }
 
   function update(voicePanel) {

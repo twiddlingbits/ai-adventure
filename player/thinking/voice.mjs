@@ -68,7 +68,7 @@ async function appendAudio(source, body, signal) {
   source.endOfStream();
 }
 
-export async function playSpeech(revision, target, signal, started, blocked) {
+export async function playSpeech(revision, target, signal, started, blocked, prepareVolume) {
   const response = await fetch('/api/thinking', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body:JSON.stringify({action:'speak', revision, target}), signal,
@@ -94,8 +94,10 @@ export async function playSpeech(revision, target, signal, started, blocked) {
     }
     started(audio);
   }
+  let releaseVolume;
   try {
     audio.src = url;
+    releaseVolume = prepareVolume?.(audio);
     await Promise.all([
       stream && appendAudio(source, stream, signal),
       startAudio(),
@@ -103,6 +105,7 @@ export async function playSpeech(revision, target, signal, started, blocked) {
     ]);
   } finally {
     audio.pause();
+    releaseVolume?.();
     audio.removeAttribute('src');
     audio.load();
     URL.revokeObjectURL(url);
@@ -191,7 +194,7 @@ function passages(line) {
 }
 
 function followNarration(reply, audio) {
-  if (!document.body.classList.contains('mobile-game')) return;
+  const mobile = () => document.body.classList.contains('mobile-game');
   const stream = document.querySelector('#story-stream');
   const follow = document.querySelector('#follow-narration');
   const line = document.querySelectorAll('#transcript .opening-text, #transcript .reply')[reply];
@@ -200,7 +203,7 @@ function followNarration(reply, audio) {
   let active, position = stream.scrollTop;
   let time = 0, word = 0;
   function update() {
-    if (!line.isConnected || !document.body.classList.contains('mobile-game')) return finish();
+    if (!line.isConnected) return finish();
     // Estimate 150 words a minute until the browser knows the duration.
     // Spread only the remaining words over the remaining time so a late
     // duration or a longer stream can't pull the reader back up the page.
@@ -214,6 +217,11 @@ function followNarration(reply, audio) {
       active?.classList.remove('narrating');
       active = cue.span;
       active.classList.add('narrating');
+    }
+    // Highlight at every width. Only the compact reader owns scroll position.
+    if (!mobile()) {
+      follow.hidden = true;
+      return;
     }
     if (!follow.hidden || !stream.clientHeight) return;
     const top = stream.getBoundingClientRect().top + stream.clientTop;
@@ -233,7 +241,7 @@ function followNarration(reply, audio) {
   }
   // scroll also fires for our own movements. Any other position means
   // the reader has taken control, whether by touch, wheel or keyboard.
-  function scrolled() { if (stream.scrollTop !== position) follow.hidden = false; }
+  function scrolled() { if (mobile() && stream.scrollTop !== position) follow.hidden = false; }
   function resume() { position = stream.scrollTop; follow.hidden = true; update(); }
   function finish() {
     audio.removeEventListener('timeupdate', update);
@@ -249,29 +257,59 @@ function followNarration(reply, audio) {
   return finish;
 }
 
-function audioPreference() {
-  const key = 'thinking-audio';
-  const label = el('label', 'audio-option');
+function audioPreference(name, title, initial) {
+  const key = 'thinking-audio-' + name;
+  const row = el('div','audio-channel');
+  const label = el('label');
   const box = el('input');
   box.type = 'checkbox';
   box.checked = true;
+  let level = initial;
   try {
-    const saved = localStorage.getItem(key);
-    // Respect an explicit mute from either former setting until the player chooses again.
+    const saved = localStorage.getItem(key) ?? localStorage.getItem('thinking-audio');
     box.checked = saved == null
       ? localStorage.getItem('thinking-voice-audio') !== 'off' && localStorage.getItem('thinking-recorded-audio') !== 'off'
       : saved !== 'off';
+    const value = Number(localStorage.getItem(key + '-level'));
+    if (Number.isInteger(value) && value >= 1 && value <= 5) level = value;
   } catch { /* The checkbox still remembers the choice while this page is open. */ }
   box.addEventListener('change', () => {
     try { localStorage.setItem(key, box.checked ? 'on' : 'off'); } catch {}
   });
-  label.append(box, 'Audio');
-  return {label, box, enabled:() => !label.hidden && box.checked};
+  label.append(box, title);
+  const levels = el('div','audio-levels');
+  levels.setAttribute('role','radiogroup');
+  levels.setAttribute('aria-label',title + ' volume');
+  const listeners = [];
+  for (let i = 1; i <= 5; i++) {
+    const step = el('input');
+    step.type = 'radio';
+    step.name = key + '-level';
+    step.value = String(i);
+    step.checked = i === level;
+    step.title = title + ' volume ' + i + ' of 5';
+    step.setAttribute('aria-label',step.title);
+    step.addEventListener('change', () => {
+      if (!step.checked) return;
+      level = i;
+      try { localStorage.setItem(key + '-level', String(i)); } catch {}
+      for (const change of listeners) change();
+    });
+    levels.append(step);
+  }
+  row.append(label,levels);
+  return {row, box, enabled:() => !row.hidden && box.checked, volume:() => level / 5,
+    onVolume:callback => listeners.push(callback)};
 }
 
 export function voiceControls(form, layout) {
   const panel = el('div', 'voice-controls');
-  const audioOption = audioPreference();
+  const group = el('div', 'audio-option');
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label','Audio');
+  const foreground = audioPreference('narration','Narration/SFX',5);
+  const background = audioPreference('background','Background',2);
+  group.append(el('strong','audio-title','Audio'),foreground.row,background.row);
   const status = el('span', 'voice-status');
   status.setAttribute('role', 'status');
   const viewerControls = el('span', 'viewer-voice');
@@ -281,11 +319,11 @@ export function voiceControls(form, layout) {
   const stop = el('button', 'voice-stop', 'Stop audio');
   resume.type = stop.type = 'button';
   resume.hidden = stop.hidden = true;
-  panel.append(audioOption.label, status, resume, stop);
+  panel.append(group, status, resume, stop);
   // A pack may contain only on-demand captions. Leave the scene full size
   // until playback needs a status, Stop or retry control.
   function syncPanel() {
-    panel.hidden = audioOption.label.hidden && !status.textContent && stop.hidden && resume.hidden;
+    panel.hidden = group.hidden && !status.textContent && stop.hidden && resume.hidden;
   }
   // Keep the transcript tall on a short desktop screen. On the single-column
   // layout keep Stop beside the command, wherever the scene is on the page.
@@ -300,9 +338,10 @@ export function voiceControls(form, layout) {
     button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject;
     button.setAttribute('aria-label', button.title);
   }
-  let effects, stopFollowing;
+  let stopFollowing;
+  const effects = effectControls(panel, foreground, background);
   const queue = speechQueue((target, message = '', audio) => {
-    effects?.duck(!!audio);
+    effects.duck(!!audio);
     stopFollowing?.();
     stopFollowing = audio && Number.isInteger(target.reply) ? followNarration(target.reply, audio) : null;
     status.textContent = message;
@@ -311,10 +350,10 @@ export function voiceControls(form, layout) {
     resume.hidden = !queue.active()?.resume;
     syncPanel();
     for (const button of document.querySelectorAll('.voice-play')) mark(button);
-  });
+  }, (...args) => playSpeech(...args, effects.prepareSpeech));
   resume.addEventListener('click', () => queue.toggle(revision, queue.active().target));
   stop.addEventListener('click', queue.stop);
-  audioOption.box.addEventListener('change', () => { if (!audioOption.enabled()) queue.stop(); });
+  foreground.box.addEventListener('change', () => { if (!foreground.enabled()) queue.stop(); });
   window.addEventListener('pagehide', queue.stop);
 
   let revision, options;
@@ -339,18 +378,19 @@ export function voiceControls(form, layout) {
   }
   function view(state, locked) {
     options = speechOptions(state?.game);
-    const hasEffects = !!state?.game?.effects;
-    audioOption.label.hidden = !options.replies && !hasEffects;
-    if (hasEffects) effects ??= effectControls(panel, audioOption);
-    effects?.view(hasEffects ? state : null);
+    const tracks = state?.game?.effects;
+    foreground.row.hidden = !options.replies && !tracks?.hasEvents;
+    background.row.hidden = !tracks?.hasBackground;
+    group.hidden = foreground.row.hidden && background.row.hidden;
+    effects.view(state);
     if (revision !== state?.revision || !state?.game?.voice || locked) queue.stop();
     if (!state?.game?.voice || revision !== state?.revision) viewerControls.remove();
     syncPanel();
     revision = state?.revision;
   }
   function autoplay(action, previous, current) {
-    effects?.autoplay(action, previous, current);
-    if (!audioOption.enabled()) return;
+    effects.autoplay(action, previous, current);
+    if (!foreground.enabled()) return;
     const targets = automaticSpeech(action, previous, current);
     if (targets.length) void queue.start(current.revision, targets);
   }

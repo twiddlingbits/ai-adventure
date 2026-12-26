@@ -362,7 +362,32 @@ body #status:has(> .opening-wait) {
   color:var(--art-ink); font:13px/1.4 Arial,sans-serif;
 }
 .voice-controls label { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }
-.voice-controls input { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
+.audio-option {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center;
+  gap:0 16px; padding:4px 0; max-width:100%; width:340px;
+}
+.audio-title {
+  grid-row:1 / span 2; color:var(--art-accent);
+  font:700 11px/1.4 Arial,sans-serif; text-transform:uppercase; letter-spacing:.1em;
+}
+.audio-channel {
+  grid-column:2; display:flex; align-items:center; justify-content:space-between;
+  gap:4px 10px; padding-inline-start:14px; border-inline-start:1px solid var(--art-rule); flex-wrap:wrap;
+}
+.audio-channel input[type=checkbox] { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
+.audio-levels { display:flex; align-items:center; flex-wrap:nowrap; }
+.audio-levels input {
+  appearance:none; margin:0; width:26px; height:32px; display:grid; place-items:center;
+  border:0; padding:0; border-radius:3px; background:none; color:var(--art-accent); cursor:pointer;
+}
+.audio-levels input::before {
+  content:""; width:15px; height:15px; box-sizing:border-box; border:1px solid currentColor;
+  border-radius:2px; background:currentColor;
+}
+.audio-levels input:checked ~ input::before { background:transparent; }
+.audio-levels input:is(:hover,:focus-visible)::before { outline:1px solid currentColor; outline-offset:2px; }
+.audio-channel:has(input[type=checkbox]:not(:checked)) .audio-levels { opacity:.6; }
+@media (pointer:coarse) { .audio-levels input { width:30px; height:44px; } }
 body[data-illustration-theme="storybook"] :is(.voice-controls, .audio-option) { color-scheme:light; }
 .voice-status:empty { display:none; }
 .image-caption:has(.viewer-voice) {
@@ -384,6 +409,7 @@ body[data-illustration-theme="storybook"] :is(.voice-controls, .audio-option) { 
 }
 .voice-play:hover:enabled, .voice-play.speaking { color:var(--art-field); background:var(--art-accent); }
 .voice-play.speaking::after { clip-path:none; margin:0; width:12px; height:12px; border-radius:2px; }
+#transcript .narrating { background:color-mix(in srgb, var(--art-accent) 22%, transparent); }
 .voice-play:focus-visible { outline:2px solid var(--art-ink); outline-offset:2px; box-shadow:0 0 0 2px var(--art-field); }
 :is(.turn-content, .opening):has(> .voice-play) { position:relative; }
 :is(.turn-content, .opening):has(> .voice-play) > :is(.scene-label, .player-line) { padding-right:44px; }
@@ -436,8 +462,8 @@ body.mobile-game .story-layout::before { content:none; }
 /* The picture and its markers share the same box, including portrait images. */
 .mobile-game #illustrated-scene {
   display:grid; flex:none; width:100%; order:-1;
-  grid-template-columns:minmax(0,1fr) auto auto auto;
-  grid-template-areas:"title flip voice menu" "art art art art" "routes routes routes routes" "items items items items";
+  grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-areas:"title flip menu" "art art art" "routes routes routes" "items items items";
 }
 .mobile-game #location-picture { display:contents; }
 .mobile-game #mobile-art-title {
@@ -450,14 +476,6 @@ body.mobile-game .story-layout::before { content:none; }
   font:600 14px Arial,sans-serif; padding:0 12px; gap:5px;
 }
 .mobile-game #journey-open { grid-area:menu; }
-.mobile-game #illustrated-scene .audio-option {
-  grid-area:voice; display:flex; align-items:center; gap:5px; padding-inline:6px;
-  min-height:44px; color:var(--art-accent); font:14px Arial,sans-serif; cursor:pointer;
-}
-.audio-option input { margin:0; width:16px; height:16px; accent-color:var(--art-accent); }
-@media (max-width:480px) {
-  .mobile-game #illustrated-scene:has(.audio-option:not([hidden])) .turn-around { font-size:0; gap:0; padding:0 10px; }
-}
 .mobile-game .view-divider { grid-area:flip; margin:0; gap:0; }
 .mobile-game .view-divider::before,.mobile-game .view-divider::after { content:none; }
 .mobile-game .painting {
@@ -520,7 +538,6 @@ body.mobile-game .story-layout::before { content:none; }
   margin:0; min-height:30px; padding-top:4px;
 }
 .mobile-game #transcript :is(.opening-text,.reply) { font:18px/1.45 Georgia,serif; margin:6px 0; }
-.mobile-game .narrating { background:color-mix(in srgb, var(--art-accent) 22%, transparent); }
 .mobile-game #follow-narration { align-self:center; padding:9px 16px; border-radius:20px; border:0; background:var(--art-accent); color:var(--art-field); }
 .mobile-game .story-column .voice-controls { padding:0 12px; gap:8px; flex:none; max-height:72px; overflow-y:auto; }
 .mobile-game .story-column .voice-controls:has(.voice-status:empty):not(:has(button:not([hidden]))) { display:none; }
@@ -556,6 +573,12 @@ body.mobile-game .story-layout::before { content:none; }
 .mobile-game #journey-dialog .illustrated-heading { margin-top:0; }
 .mobile-game #journey-dialog .illustrated-heading h2 { font-size:21px; }
 .mobile-game #notes-voice { flex-direction:column; align-items:start; padding:0 0 12px; }
+.mobile-game #notes-voice .audio-option { width:100%; }
+@media(max-width:520px) {
+  .audio-option { grid-template-columns:minmax(0,1fr); }
+  .audio-title { grid-row:auto; }
+  .audio-channel { grid-column:1; border:0; padding:0; }
+}
 
 /* In a short visual viewport (including the software keyboard), give the
    title space to the art. The two item groups sit beside it. */

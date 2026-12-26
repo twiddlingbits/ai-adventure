@@ -127,7 +127,7 @@ function fakeControls(t) {
   const values = new Map();
   for (const [name, value] of Object.entries({
     document:{
-      body, createElement:name => new Element(name),
+      body, addEventListener(){}, createElement:name => new Element(name),
       querySelector:name => ({'#story-stream':stream, '#follow-narration':follow})[name],
       querySelectorAll:name => name === '.voice-play' ? buttons.children : [opening, reply],
     },
@@ -168,7 +168,7 @@ test('Audio starts on and remembers both choices across games and reloads', t =>
   assert.equal(controls.panel, layout.children[0]);
   const free = {...start, game:{...start.game, recordings:{live:false, replies:[0], images:[]}}};
   controls.view(free);
-  const checkbox = controls.panel.children[0].children[0];
+  const checkbox = controls.panel.children[0].children[1].children[0].children[0];
   assert.equal(checkbox.checked, true);
   checkbox.checked = false;
   checkbox.dispatchEvent(new Event('change'));
@@ -179,13 +179,13 @@ test('Audio starts on and remembers both choices across games and reloads', t =>
   assert.deepEqual(requests, []);
   const live = reopen();
   live.view(start);
-  const next = live.panel.children[0].children[0];
+  const next = live.panel.children[0].children[1].children[0].children[0];
   assert.equal(next.checked, false);
   next.checked = true;
   next.dispatchEvent(new Event('change'));
   const recorded = reopen();
   recorded.view(free);
-  assert.equal(recorded.panel.children[0].children[0].checked, true);
+  assert.equal(recorded.panel.children[0].children[1].children[0].children[0].checked, true);
 });
 
 test('an earlier explicit mute is honored until the player changes Audio', t => {
@@ -194,11 +194,11 @@ test('an earlier explicit mute is honored until the player changes Audio', t => 
   values.set('thinking-recorded-audio', 'off');
   const controls = reopen();
   controls.view(start);
-  const checkbox = controls.panel.children[0].children[0];
+  const checkbox = controls.panel.children[0].children[1].children[0].children[0];
   assert.equal(checkbox.checked, false);
   checkbox.checked = true;
   checkbox.dispatchEvent(new Event('change'));
-  assert.equal(reopen().panel.children[0].children[0].checked, true);
+  assert.equal(reopen().panel.children[0].children[1].children[0].children[0].checked, true);
 });
 
 test('blocked storage still lets the player mute later games on this page', t => {
@@ -206,7 +206,7 @@ test('blocked storage still lets the player mute later games on this page', t =>
   Object.defineProperty(globalThis, 'localStorage', {configurable:true, get() { throw new Error('blocked'); }});
   const controls = reopen();
   controls.view(start);
-  const checkbox = controls.panel.children[0].children[0];
+  const checkbox = controls.panel.children[0].children[1].children[0].children[0];
   assert.equal(checkbox.checked, true);
   checkbox.checked = false;
   checkbox.dispatchEvent(new Event('change'));
@@ -215,14 +215,16 @@ test('blocked storage still lets the player mute later games on this page', t =>
   assert.equal(checkbox.checked, false);
 });
 
-test('one Audio checkbox serves the header and menu, with captions available on demand', t => {
+test('one Audio group offers the available channels, with captions available on demand', t => {
   const {controls} = fakeControls(t);
   const [option] = controls.panel.children;
   controls.view(start);
   assert.equal(option.className, 'audio-option');
-  assert.equal(option.textContent, 'Audio');
-  assert.equal(option.children[0].checked, true);
-  assert.equal(controls.panel.children.filter(child => child.nodeName === 'LABEL').length, 1);
+  assert.equal(option['aria-label'], 'Audio');
+  assert.equal(option.children[1].children[0].textContent, 'Narration/SFX');
+  assert.equal(option.children[1].children[0].children[0].checked, true);
+  assert.equal(option.children[2].hidden, true);
+  assert.equal(option.children[1].children[1].children.length, 5);
   assert.doesNotMatch(controls.panel.textContent, /credits/i);
   controls.view({...start, game:{...start.game, recordings:{live:false, replies:[], images:['bell.webp']}}});
   assert.equal(option.hidden, true);
@@ -424,7 +426,7 @@ for (const reason of ['stop', 'error', 'new turn', 'disabling autoplay']) {
     else if (reason === 'error') audio.dispatchEvent(new Event('error'));
     else if (reason === 'new turn') controls.view(start);
     else {
-      const checkbox = controls.panel.children[0].children[0];
+      const checkbox = controls.panel.children[0].children[1].children[0].children[0];
       checkbox.checked = false;
       checkbox.dispatchEvent(new Event('change'));
     }
@@ -435,7 +437,32 @@ for (const reason of ['stop', 'error', 'new turn', 'disabling autoplay']) {
   });
 }
 
-for (const [label, target, mobile] of [['desktop', {reply:1}, false], ['handout', {image:'map.webp'}, true]]) {
+for (const index of [0,1]) {
+  test('desktop highlights ' + (index ? 'the reply' : 'the opening') + ' without moving the reader', async t => {
+    const {audio, button, opening, reply, stream, follow, body} = await listening(t, {reply:index}, false);
+    const line = index ? reply : opening;
+    const first = highlighted(line);
+    assert.ok(first);
+    stream.scrollTop = 50;
+    stream.dispatchEvent(new Event('scroll'));
+    audio.advance(7, 10);
+    assert.ok(highlighted(line));
+    assert.notEqual(highlighted(line),first);
+    assert.ok(follow.hidden);
+    assert.equal(stream.scrollTop,50);
+    body.classList.add('mobile-game');
+    audio.advance(8,10);
+    assert.ok(highlighted(line));
+    body.classList.remove('mobile-game');
+    audio.advance(9,10);
+    assert.ok(highlighted(line));
+    button.click();
+    await tick();
+    assert.equal(highlighted(line),undefined);
+  });
+}
+
+for (const [label, target, mobile] of [['desktop handout', {image:'map.webp'}, false], ['mobile handout', {image:'map.webp'}, true]]) {
   test(label + ' audio leaves the transcript alone', async t => {
     const {audio, button, opening, reply, stream, follow} = await listening(t, target, mobile);
     assert.equal(button.title, 'Stop reading');

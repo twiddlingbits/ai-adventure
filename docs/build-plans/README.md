@@ -80,9 +80,10 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06P | Examining and moving illustrated objects | Complete locally | [Plan](06p-examined-objects/PLAN.md) · [Results](06p-examined-objects/RESULTS.md) · `54b0a13` |
 | 06Q | Background audio and public captions | Complete locally | [Plan](06q-thinking-backgrounds/PLAN.md) · [Results](06q-thinking-backgrounds/RESULTS.md) · `e7f59a0` |
 | 06R | Remember Audio across Thinking adventures | Complete locally | [Plan](06r-thinking-audio-preference/PLAN.md) · [Results](06r-thinking-audio-preference/RESULTS.md) · `81233ea` |
-| 06S | Thinking catalog sound and illustrations | In progress | [Plan](06s-catalog-sound/PLAN.md) |
-| 06T | Optional Thinking tools | In progress | [Plan](06t-thinking-tools/PLAN.md) |
-| 06U | Game identity and catalog listings | In progress | [Plan](06u-adventure-listings/PLAN.md) |
+| 06S | Thinking catalog sound and illustrations | Complete locally | [Plan](06s-catalog-sound/PLAN.md) · [Results](06s-catalog-sound/RESULTS.md) |
+| 06T | Optional Thinking tools | Complete locally | [Plan](06t-thinking-tools/PLAN.md) · [Results](06t-thinking-tools/RESULTS.md) |
+| 06U | Game identity and catalog listings | Complete locally | [Plan](06u-adventure-listings/PLAN.md) · [Results](06u-adventure-listings/RESULTS.md) |
+| 06V | Thinking audio controls and reading | Complete locally | [Plan](06v-thinking-audio/PLAN.md) · [Results](06v-thinking-audio/RESULTS.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
