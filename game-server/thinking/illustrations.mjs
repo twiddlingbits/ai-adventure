@@ -2,6 +2,7 @@ import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { mediaLine as line, mediaFile } from "./media.mjs";
+import { reviewWebM } from "./webm.mjs";
 
 const fields = (value, keys) => value && typeof value === "object" &&
   Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value,key));
@@ -64,8 +65,9 @@ export function illustrate(story, directory, candidate) {
     if (image && Object.hasOwn(image,"objectTargets")) keys.push("objectTargets");
     if (!fields(image, keys)) throw Error(here+" needs "+keys.join(", "));
     const {file,kind,description,caption,exitMarkers=[]} = image;
-    if (!mediaFile(file,".webp") || assets.has(file))
-      throw Error(here+".file must be a unique lowercase WebP filename");
+    const video = mediaFile(file,".webm");
+    if ((!video && !mediaFile(file,".webp")) || assets.has(file))
+      throw Error(here+".file must be a unique lowercase WebP or WebM filename");
     if (!["location","object","handout","reverse"].includes(kind)) throw Error(here+".kind must be location, object, handout or reverse");
     if (keys.includes("objectTargets")) checkObjectTargets(image,objects,here);
     if (caption!==undefined && (!line(caption,1000) || caption!==caption.trim())) throw Error(here+".caption needs one line of public text (up to 1000 characters)");
@@ -97,7 +99,8 @@ export function illustrate(story, directory, candidate) {
     const bytes = localFile(directory,file,4*1024*1024);
     total += bytes.length;
     if (total > 24*1024*1024) throw Error("The picture set exceeds 24 MiB");
-    if (bytes.length < 20 || bytes.toString("latin1",0,4) !== "RIFF" ||
+    if (video) reviewWebM(bytes);
+    else if (bytes.length < 20 || bytes.toString("latin1",0,4) !== "RIFF" ||
         bytes.readUInt32LE(4) !== bytes.length-8 || bytes.toString("latin1",8,12) !== "WEBP")
       throw Error(here+".file is not a WebP file: "+file);
     hash.update(createHash("sha256").update(bytes).digest());

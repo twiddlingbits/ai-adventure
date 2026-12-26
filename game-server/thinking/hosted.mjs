@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { pictureResponse } from "./picture-response.mjs";
 import { openAITransport } from "../providers/openai.ts";
 import { gameMaster } from "./game-master.mjs";
 import { turnLease } from "./tools.mjs";
@@ -84,12 +85,12 @@ export function thinkingHandler({stories, store, newGuest = async () => true, pr
     });
   }
 
-  async function picture(token, query) {
+  async function picture(token, query, requestHeaders) {
     const id = query.get("story"), file = query.get("file");
     if (token && query.size === 2 && id && file) {
       const bytes = await store.update(key(token), value =>
         unchanged(value, actions.picture(value?.game, id, file)));
-      if (bytes) return new Response(bytes, {headers:{...headers, "Content-Type":"image/webp"}});
+      if (bytes) return pictureResponse(bytes,file,requestHeaders);
     }
     return json({error:"invalid"}, 404);
   }
@@ -173,7 +174,7 @@ export function thinkingHandler({stories, store, newGuest = async () => true, pr
       const value = raw?.slice(cookie.length+1);
       const token = uuid(value) ? value : null;
       if (request.method === "GET")
-        return await (url.search ? picture(token, url.searchParams) : open(token));
+        return await (url.search ? picture(token, url.searchParams, request.headers) : open(token));
       if (request.method !== "POST") return json({error:"invalid"}, 405, {Allow:"GET, POST"});
       if (!token) return json({error:"expired"}, 409);
       const p = await payload(request);

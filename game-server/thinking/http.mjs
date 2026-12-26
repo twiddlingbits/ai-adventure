@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { pipeline } from "node:stream/promises";
+import { pictureResponse } from "./picture-response.mjs";
 import { readFileSync } from "node:fs";
 import { localGames } from "./session-store.mjs";
 import { browserStories } from "./story-modules.mjs";
@@ -14,6 +15,7 @@ const assets = new Map([
   ["/voice.mjs", ["../../player/thinking/voice.mjs","text/javascript"]],
   ["/effects.mjs", ["../../player/thinking/effects.mjs","text/javascript"]],
   ["/mobile.mjs", ["../../player/thinking/mobile.mjs","text/javascript"]],
+  ["/video.mjs", ["../../player/thinking/video.mjs","text/javascript"]],
   ["/style.css", ["../../player/thinking/style.css","text/css"]],
   ["/shared/style.css", ["../../player/shared/style.css","text/css"]],
   ["/shared/story-card.js", ["../../player/shared/story-card.js","text/javascript"]],
@@ -78,13 +80,14 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
       }
       const name = "thinking_"+req.socket.localPort;
       const token = req.headers.cookie?.split(/;\s*/).find(c=>c.startsWith(name+"="))?.slice(name.length+1);
-      const match = req.method === "GET" && /^\/api\/thinking\/images\/([a-z0-9-]+)\/([a-z0-9-]+\.webp)$/.exec(req.url);
+      const match = req.method === "GET" && /^\/api\/thinking\/images\/([a-z0-9-]+)\/([a-z0-9-]+\.web[pm])$/.exec(req.url);
       if (match) {
         const bytes = games.picture(token,match[1],match[2]);
         if (!bytes) return send(404,{error:"invalid"});
-        res.setHeader("Content-Type","image/webp");
-        res.setHeader("Cross-Origin-Resource-Policy","same-origin");
-        return res.end(bytes);
+        const response = pictureResponse(bytes,match[2],new Headers(req.headers));
+        res.writeHead(response.status,Object.fromEntries(response.headers));
+        if (response.body) return await pipeline(response.body,res);
+        return res.end();
       }
       if (req.url !== "/api/thinking") return send(404,{error:"invalid"});
       if (req.method === "GET") {

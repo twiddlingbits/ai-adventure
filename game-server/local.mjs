@@ -132,6 +132,11 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     const token = embedded ? localToken : request.headers.get("cookie")?.split(/;\s*/)
       .find(c => c.startsWith(previewCookie + "="))?.slice(previewCookie.length + 1);
     const headers = new Headers({origin, "content-type":"application/json"});
+    if (request.method === "GET") {
+      for (const field of ["range","if-range","if-none-match"]) {
+        if (request.headers.has(field)) headers.set(field,request.headers.get(field));
+      }
+    }
     if (token) headers.set("cookie", cookie + "=" + token);
     const result = await handle(new Request(request, { headers }));
     const key = result.headers.get("set-cookie")?.split(";")[0].split("=")[1];
@@ -143,7 +148,8 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
 
   return async request => {
     const response = await dispatch(request).catch(() => Response.json({error:"unknown"}, {status:500}));
-    response.headers.set("Cache-Control", "no-store");
+    if (response.headers.get("content-type") !== "video/webm")
+      response.headers.set("Cache-Control", "no-store");
     response.headers.set("X-Content-Type-Options", "nosniff");
     response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
     response.headers.set("Content-Security-Policy",

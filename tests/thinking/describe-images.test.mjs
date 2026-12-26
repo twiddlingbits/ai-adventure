@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { readThinkingFolder } from "../../game-server/thinking/folder.mjs";
 import { describeImages } from "../../toolkit/describe-images.mjs";
+import { webm } from "./webm-fixture.mjs";
 
 const frontMatter = '---\nid: island\ntitle: "Island"\n---\n';
 
@@ -50,6 +51,37 @@ test("a fresh reviewer sees anonymous WebPs only, including reverse views", asyn
     assert.match(id,/^[a-f0-9-]{36}\.webp$/);
     assert.deepEqual(readFileSync(join(task.review.directory,id)),art);
   }
+});
+
+test("blind review preserves timed video and applies only checked descriptions from this revision",async t=>{
+  const {dir,root,file,images} = draft(t);
+  const clip = join(dir,"tide.webm");
+  const original = webm({title:"private solution"});
+  writeFileSync(clip,original);
+  images.push({kind:"location",file:"tide.webm",description:"When the tide turns.",caption:"Water rises."});
+  writeFileSync(file,JSON.stringify({theme:"journal",images}));
+  const {review,key,revision} = await describeImages(root);
+  t.after(()=>rmSync(review.directory,{recursive:true,force:true}));
+  const id = Object.keys(key).find(id=>key[id]==="tide.webm");
+  assert.match(id,/^[a-f0-9-]{36}\.webm$/);
+  const copy = readFileSync(join(review.directory,id));
+  assert.equal(copy.length,original.length);
+  assert.doesNotMatch(copy.toString("latin1"),/private/i);
+  assert.deepEqual(readFileSync(clip),original);
+  assert.match(review.task,/normal speed.*join.*timestamps.*state changes.*unsampled.*unchecked/);
+  assert.doesNotMatch(JSON.stringify(review),/tide|solution|quay/i);
+  const apply = changes=>describeImages(root,true,[JSON.stringify({revision,images:changes})]);
+  // Even a metadata-only edit invalidates the coordinator's key.
+  writeFileSync(clip,webm({title:"new title"}));
+  const edit = {file:"tide.webm",description:"When the tide turns. A wave breaks."};
+  await assert.rejects(apply([edit]),/adventure changed/);
+  writeFileSync(clip,original);
+  await apply([edit]);
+  const after = JSON.parse(readFileSync(file)).images;
+  assert.deepEqual(after.slice(0,4),images.slice(0,4));
+  assert.deepEqual(after[4],{...images[4],...edit});
+  writeFileSync(clip,webm({audio:true}));
+  await assert.rejects(describeImages(root),/WebM/);
 });
 
 test("blind review omits embedded captions and prompts without changing the original",async t => {

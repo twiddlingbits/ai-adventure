@@ -324,19 +324,22 @@ test("Hollow keeps the page private until discovered and removes the discovery o
 
 test("the dragon's first climb changes the visible artwork and undo restores the sleeping view",async t=>{
   const dragon = stories.find(s=>s.id==="dragon");
-  const path = {...sample.dragon,location:"Rocky path",image:"path.webp",
+  const pathImage = dragon.art.images.find(image=>/^path\.web[pm]$/.test(image.file)).file;
+  const path = {...sample.dragon,location:"Rocky path",image:pathImage,
     visibleObjects:[{name:"Stirring dragon",image:"alert.webp"}],
     exits:[{label:"Up to the ledge",marker:"up-to-ledge"},{label:"Down to the coins",marker:"down-to-hoard"}]};
   const provider = mock(()=>async()=>({reply:"The dragon stirs.",memory:"On the rocky path.",outcome:"playing",handout:null,scene:path}));
   const games = localGames(folder(t,()=>games.close()),[dragon],provider);
   const {token,data} = games.open();
   const start = await games.act(token,request(data,"start",{story:"dragon"}));
-  assert.equal(start.game.scene.image,"lair.webp");
+  assert.match(start.game.scene.image,/^lair\.web[pm]$/);
+  assert.ok(games.picture(token,"dragon",start.game.scene.image));
   assert.equal(start.game.exitMarkers.length,1);
   assert.ok(games.picture(token,"dragon","sleeping.webp"));
   assert.equal(games.picture(token,"dragon","victory.webp"),undefined);
   const next = await games.act(token,request(start,"move",{text:"Climb the path"}));
-  assert.equal(next.game.scene.image,"path.webp");
+  assert.equal(next.game.scene.image,pathImage);
+  assert.equal(games.picture(token,"dragon",start.game.scene.image),undefined);
   assert.equal(next.game.exitMarkers.length,2);
   assert.ok(games.picture(token,"dragon","alert.webp"));
   for (const item of ["sword.webp","gold.webp"]) {
