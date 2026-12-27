@@ -17,3 +17,9 @@ No live GM calls, listening session or physical phone test were needed for this 
 The desktop player places the audio group beside the Game Master selector. The same inputs move into the illustrated game menu on smaller screens. Standalone previews without a desktop selector keep audio in the game. The website supplies the credit line and version. The player moves that line to the bottom of the compact menu and restores it on return to desktop or the catalog.
 
 In a scripted Dragon session, the audio group and credit line fit at 1280 and 921 pixels. At 800 and 390 pixels, the game menu showed the credits after the task. Changing the background to Quiet and resizing in both directions preserved the selection. The check used a simulated opening with no GM feedback. Independent review identified the website's matching menu template as a dependency for the next package upgrade. The website README records that check.
+
+## Follow the spoken words
+
+The Thinking player scrolls the transcript or page when the highlighted phrase would fall outside the visible area. Scrolling back pauses following while the reading continues. **Follow narration** returns to the current phrase. The timing estimate is unchanged.
+
+A scripted Dragon opening and reply used a silent 45-second playback track. At 1280 × 730 and 390 × 780, the reader could scroll back, stay there and resume following. At 1240 × 480 the page moved to keep the phrase below the header. Independent review identified two cases covered by regression tests, a keyboard that reduces the visible height and a playback tick arriving before a scroll event. All 35 voice player tests and 1,107 full-suite tests passed, along with type, guide and installed toolkit checks. No live GM ran, so there was no feedback on issues, entertainment or difficulty.

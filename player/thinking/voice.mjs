@@ -216,13 +216,16 @@ function passages(line) {
 }
 
 function followNarration(reply, audio) {
-  const mobile = () => document.body.classList.contains('mobile-game');
   const stream = document.querySelector('#story-stream');
   const follow = document.querySelector('#follow-narration');
   const line = document.querySelectorAll('#transcript .opening-text, #transcript .reply')[reply];
   if (!stream || !follow || !line?.textContent.trim()) return;
   const {cues, words, restore} = passages(line);
-  let active, position = stream.scrollTop;
+  // The two-page and illustrated phone layouts scroll the transcript. A
+  // single-column text game or a short desktop window scrolls the page.
+  const reader = () => getComputedStyle(stream).overflowY === 'auto' ? stream : document.scrollingElement;
+  const viewport = window.visualViewport;
+  let active, port = reader(), position = port.scrollTop;
   let time = 0, word = 0;
   function update() {
     if (!line.isConnected) return finish();
@@ -240,40 +243,63 @@ function followNarration(reply, audio) {
       active = cue.span;
       active.classList.add('narrating');
     }
-    // Highlight at every width. Only the compact reader owns scroll position.
-    if (!mobile()) {
-      follow.hidden = true;
-      return;
+    // A wheel or touch can change the position before its scroll event arrives.
+    scrolled();
+    if (!follow.hidden) return;
+    let top = port === stream ? stream.getBoundingClientRect().top + stream.clientTop
+      : document.querySelector('.master-bar')?.offsetHeight ?? 0;
+    let bottom = port === stream ? top + stream.clientHeight : port.clientHeight;
+    // The on-screen keyboard can cover part of the layout viewport.
+    if (viewport?.scale === 1) {
+      top = Math.max(top, viewport.offsetTop);
+      bottom = Math.min(bottom, viewport.offsetTop + viewport.height);
     }
-    if (!follow.hidden || !stream.clientHeight) return;
-    const top = stream.getBoundingClientRect().top + stream.clientTop;
-    const height = stream.clientHeight;
+    const height = bottom - top;
+    if (height <= 0) return;
     let box = active.getBoundingClientRect();
     // With a large font or the keyboard open, follow a wrapped phrase
     // one line at a time if the entire phrase cannot fit.
     if (box.height > height) {
       const lines = active.getClientRects();
+      if (!lines.length) return;
       const progress = (word - cue.start) / (cue.end - cue.start);
       box = lines[Math.min(lines.length - 1, Math.floor(progress * lines.length))];
     }
-    if (box.top < top || box.bottom > top + height) {
-      stream.scrollTop += box.top - top - Math.max(0, (height - box.height) / 3);
-      position = stream.scrollTop;
+    if (box.top < top || box.bottom > bottom) {
+      port.scrollTop += box.top - top - Math.max(0, (height - box.height) / 3);
+      position = port.scrollTop;
     }
   }
   // scroll also fires for our own movements. Any other position means
   // the reader has taken control, whether by touch, wheel or keyboard.
-  function scrolled() { if (mobile() && stream.scrollTop !== position) follow.hidden = false; }
-  function resume() { position = stream.scrollTop; follow.hidden = true; update(); }
+  function scrolled() {
+    const current = reader();
+    if (port !== current) {
+      port = current;
+      position = port.scrollTop;
+    } else if (port.scrollTop !== position) follow.hidden = false;
+  }
+  function resized() {
+    port = reader();
+    position = port.scrollTop;
+    update();
+  }
+  function resume() { follow.hidden = true; resized(); }
   function finish() {
     audio.removeEventListener('timeupdate', update);
     stream.removeEventListener('scroll', scrolled);
+    window.removeEventListener('scroll', scrolled);
+    window.removeEventListener('resize', resized);
+    viewport?.removeEventListener('resize', resized);
     follow.removeEventListener('click', resume);
     follow.hidden = true;
     restore();
   }
   audio.addEventListener('timeupdate', update);
   stream.addEventListener('scroll', scrolled);
+  window.addEventListener('scroll', scrolled);
+  window.addEventListener('resize', resized);
+  viewport?.addEventListener('resize', resized);
   follow.addEventListener('click', resume);
   update();
   return finish;

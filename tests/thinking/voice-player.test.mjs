@@ -145,7 +145,8 @@ function fakeControls(t) {
       querySelector:name => ({'#story-stream':stream, '#follow-narration':follow})[name],
       querySelectorAll:name => name === '.voice-play' ? buttons.children.filter(node => node.className === 'voice-play') : [opening, reply],
     },
-    window:new EventTarget(),
+    window:Object.assign(new EventTarget(), {visualViewport:new EventTarget()}),
+    getComputedStyle:node => ({overflowY:node.overflowY ?? 'auto'}),
     matchMedia:() => Object.assign(new EventTarget(), {matches:true}),
     localStorage:{getItem:key => values.get(key), setItem:(key, value) => values.set(key, value)},
   })) {
@@ -471,29 +472,99 @@ for (const reason of ['stop', 'error', 'new turn', 'disabling autoplay']) {
 }
 
 for (const index of [0,1]) {
-  test('desktop highlights ' + (index ? 'the reply' : 'the opening') + ' without moving the reader', async t => {
+  test('desktop follows ' + (index ? 'the reply' : 'the opening') + ' only when the phrase leaves the transcript', async t => {
     const {audio, button, opening, reply, stream, follow, body} = await listening(t, {reply:index}, false);
     const line = index ? reply : opening;
     const first = highlighted(line);
     assert.ok(first);
-    stream.scrollTop = 50;
+    const [,second,last] = line.children.filter(node => node.nodeName === 'SPAN');
+    second.offset = 60;
+    last.offset = 180;
+    audio.advance(4,10);
+    assert.equal(highlighted(line),second);
+    assert.equal(stream.scrollTop,0);
+    audio.advance(7,10);
+    assert.equal(highlighted(line),last);
+    assert.equal(stream.scrollTop,160);
     stream.dispatchEvent(new Event('scroll'));
-    audio.advance(7, 10);
-    assert.ok(highlighted(line));
-    assert.notEqual(highlighted(line),first);
     assert.ok(follow.hidden);
+    stream.scrollTop = 50;
+    audio.advance(7.5,10); // A playback tick can beat the scroll event.
     assert.equal(stream.scrollTop,50);
+    stream.dispatchEvent(new Event('scroll'));
     body.classList.add('mobile-game');
+    window.dispatchEvent(new Event('resize'));
     audio.advance(8,10);
-    assert.ok(highlighted(line));
+    assert.ok(!follow.hidden);
+    assert.equal(stream.scrollTop,50);
+    follow.click();
+    assert.ok(follow.hidden);
+    assert.equal(stream.scrollTop,160);
     body.classList.remove('mobile-game');
+    stream.clientHeight = 35;
+    window.dispatchEvent(new Event('resize'));
+    assert.equal(stream.scrollTop,175);
     audio.advance(9,10);
-    assert.ok(highlighted(line));
+    assert.equal(highlighted(line),last);
     button.click();
     await tick();
     assert.equal(highlighted(line),undefined);
   });
 }
+
+test('a phone keyboard can cover part of a single-column page without resizing the document', async t => {
+  const {button, opening, stream} = await listening(t, {reply:0}, false);
+  const page = document.scrollingElement = {clientHeight:800, scrollTop:0};
+  stream.overflowY = 'visible';
+  highlighted(opening).getBoundingClientRect = () => ({
+    top:560 - page.scrollTop, bottom:580 - page.scrollTop, height:20,
+  });
+  window.dispatchEvent(new Event('resize'));
+  assert.equal(page.scrollTop,0);
+  const viewport = Object.assign(window.visualViewport, {scale:1, height:410, offsetTop:40});
+  viewport.dispatchEvent(new Event('resize'));
+  assert.equal(page.scrollTop,390);
+  button.click();
+  await tick();
+  page.scrollTop = 0;
+  viewport.dispatchEvent(new Event('resize'));
+  assert.equal(page.scrollTop,0);
+});
+
+test('single-column narration scrolls the page below its sticky header and yields to the reader', async t => {
+  const {audio, button, opening, stream, follow} = await listening(t, {reply:0}, false);
+  const page = document.scrollingElement = {clientHeight:160, scrollTop:0};
+  stream.overflowY = 'visible';
+  const find = document.querySelector;
+  document.querySelector = name => name === '.master-bar' ? {offsetHeight:50} : find(name);
+  const phrases = opening.children.filter(node => node.nodeName === 'SPAN');
+  for (const [index,span] of phrases.entries()) {
+    span.getBoundingClientRect = () => {
+      const top = 60 + 160 * index - page.scrollTop;
+      return {top, bottom:top + 20, height:20};
+    };
+  }
+  window.dispatchEvent(new Event('resize'));
+  assert.equal(page.scrollTop,0);
+  audio.advance(4,10);
+  assert.equal(page.scrollTop,140);
+  assert.equal(stream.scrollTop,0);
+  window.dispatchEvent(new Event('scroll'));
+  assert.ok(follow.hidden);
+  page.scrollTop = 50;
+  window.dispatchEvent(new Event('scroll'));
+  audio.advance(8,10);
+  assert.equal(page.scrollTop,50);
+  follow.click();
+  assert.equal(page.scrollTop,300);
+  button.click();
+  await tick();
+  page.scrollTop = 0;
+  window.dispatchEvent(new Event('scroll'));
+  window.dispatchEvent(new Event('resize'));
+  assert.equal(page.scrollTop,0);
+  assert.ok(follow.hidden);
+});
 
 for (const [label, target, mobile] of [['desktop handout', {image:'map.webp'}, false], ['mobile handout', {image:'map.webp'}, true]]) {
   test(label + ' audio leaves the transcript alone', async t => {
