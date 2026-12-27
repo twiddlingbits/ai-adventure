@@ -17,9 +17,10 @@ export function effectControls(panel, foreground, background) {
   function update() {
     const blocked = Object.values(clips).some(clip => clip.blocked);
     const failed = Object.values(clips).some(clip => clip.failed);
-    status.hidden = resume.hidden = !blocked && !failed;
+    resume.hidden = !blocked && !failed;
+    status.hidden = blocked || !failed;
     resume.textContent = blocked ? 'Play sounds' : 'Retry sounds';
-    status.textContent = blocked ? 'Playback blocked.' : failed ? 'Sound unavailable.' : '';
+    status.textContent = status.hidden ? '' : 'Sound unavailable.';
   }
 
   // Keep the same audio element and playhead through every change of gain.
@@ -154,17 +155,18 @@ export function effectControls(panel, foreground, background) {
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pagehide', () => { away = true; sync(); });
   window.addEventListener('pageshow', () => { away = false; sync(); });
-  resume.addEventListener('click', () => {
+  function resumeSounds(retryFailures = false) {
     for (const [kind, clip] of Object.entries(clips)) {
       if (!enabled(kind === 'ambience' ? background : foreground)) continue;
       // Retry blocked playback in this gesture, with the clip already loaded.
       if (clip.blocked) void play(clip);
-      else if (clip.failed) {
+      else if (retryFailures && clip.failed) {
         stop(kind);
         void load(kind, clip.key);
       }
     }
-  });
+  }
+  resume.addEventListener('click', () => resumeSounds(true));
 
   function view(state) {
     revision = state?.revision;
@@ -183,5 +185,5 @@ export function effectControls(panel, foreground, background) {
     speaking = active;
     for (const clip of Object.values(clips)) mix(clip, true);
   }
-  return {view, autoplay, duck, sync};
+  return {view, autoplay, duck, sync, resumeSounds};
 }

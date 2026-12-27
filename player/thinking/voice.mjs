@@ -122,7 +122,7 @@ export function speechQueue(update, play = playSpeech) {
     const {target} = current;
     stop();
     const message = error?.message === 'budget' ? 'Voice limit reached.'
-      : error?.name === 'NotAllowedError' ? 'Playback blocked. Select Play to try again.'
+      : error?.name === 'NotAllowedError' ? 'Select Play to try again.'
       : 'Narration is unavailable. Select Play to try again.';
     update(null, message, null, target);
   }
@@ -445,7 +445,15 @@ export function voiceControls(form, layout) {
     syncPanel();
     for (const button of document.querySelectorAll('.voice-play')) mark(button);
   });
-  resume.addEventListener('click', () => queue.toggle(revision, queue.active().target));
+  function toggleReading(target) {
+    // One Play gesture can unlock the already loaded effects and the reading.
+    // A Stop gesture must never start another sound.
+    const current = queue.active();
+    if (!current || current.resume || JSON.stringify(current.target) !== JSON.stringify(target))
+      effects.resumeSounds();
+    return queue.toggle(revision, target);
+  }
+  resume.addEventListener('click', () => toggleReading(queue.active().target));
   stop.addEventListener('click', queue.stop);
   foreground.box.addEventListener('change', () => queue.stop());
   // Other tabs share the preferences. On history restoration the browser may
@@ -480,7 +488,7 @@ export function voiceControls(form, layout) {
         showMessage(target, 'Turn on Narration/SFX to listen.');
         return;
       }
-      void queue.toggle(revision, target);
+      void toggleReading(target);
     });
     parent.append(button);
   }

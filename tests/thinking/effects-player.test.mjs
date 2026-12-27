@@ -347,6 +347,27 @@ test('browser refusal keeps the fetched clips available for an explicit tap', as
   assert.equal(requests.length, 2);
 });
 
+test('one Play tap resumes blocked speech and sounds without conflicting notices or new requests', async t => {
+  const {controls, panel, requests, retry, audio, allow} = player(t,{blocked:true});
+  const state = scene('mix');
+  state.game.voice = true;
+  state.game.recordings = {images:[],replies:[0],live:false};
+  controls.view(state);
+  controls.autoplay('start',null,state);
+  await tick();
+  assert.equal(audio.length, 3);
+  assert.ok(!panel.children.some(node => /playback blocked/i.test(node.textContent)));
+  const play = panel.children.find(node => node.textContent === 'Play audio');
+  assert.equal(play.hidden,false);
+  allow();
+  play.dispatchEvent(new Event('click'));
+  await tick();
+  assert.ok(audio.every(clip => clip.playing));
+  assert.ok(retry().hidden && play.hidden);
+  assert.equal(requests.length,3);
+  controls.view(null);
+});
+
 test('the same Audio group moves with the mobile panel and handles blocked effects', async t => {
   const {controls, panel, split, form, requests, retry, toggle} = player(t, {blocked:true, muted:true});
   const state = scene('1');
