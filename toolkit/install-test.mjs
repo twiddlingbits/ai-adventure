@@ -187,7 +187,9 @@ try {
       { ...options, stdio: "inherit" });
   }
   assert.equal(run(root, "--version").trim(), manifest.version);
-  assert.match(run(root,"video","--help"),/--accept-cost/);
+  const videoHelp = run(root,"video","--help");
+  assert.match(videoHelp,/--accept-cost/);
+  assert.doesNotMatch(videoHelp,/final-frame|stitch/);
   assert.match(run(root,"video","generate","--project","test-project","--prompt","Rain on the river",
     "--output","rain.mp4"),/No upload or charge/);
   assert.ok(!existsSync(join(root,"rain.mp4")) && !existsSync(join(root,"rain.operation.json")));

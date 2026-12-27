@@ -8,15 +8,13 @@ const help = `ai-adventure video
            [--ref-image subject.jpg ...] [--duration 4|6|8] [--resolution 720p|1080p|4k] [--aspect 16:9|9:16]
   extend --video shot.mp4 --bucket gs://BUCKET/PREFIX --prompt TEXT --output longer.mp4
   resume --operation-file shot.operation.json [--output recovered.mp4] [--timeout 1200]
-  final-frame --video shot.mp4 --output last.png
-  stitch --output joined.mp4 shot.mp4 next.mp4 ...
   prepare --video joined.mp4 --output scene.webm [--audio scene.mp3] [--loop-start SECONDS] [--kbps 2500]
 
 Generate and extend preview one Veo job offline. Add --accept-cost to submit.
 Both accept --project ID, --location REGION, --model ID, --operation-file FILE,
 --timeout SECONDS and --output-gcs gs://BUCKET/PREFIX. Use frames or up to three references.
 Resume polls an existing job only. Keep the MP4 and adjacent .operation.json private.
-Local editing uses FFmpeg. See the Thinking illustration guide for setup.`;
+Prepare uses FFmpeg. For editing, use FFmpeg directly or your own editor.`;
 
 const string = {type:"string"};
 const shared = {
@@ -28,8 +26,6 @@ const commands = {
     "ref-image":{...string,multiple:true}, duration:string, resolution:string, aspect:string},
   extend: {...shared, video:string, bucket:string},
   resume: {"operation-file":string, timeout:string},
-  "final-frame": {video:string},
-  stitch: {},
   prepare: {video:string, audio:string, "loop-start":string, kbps:string},
 };
 
@@ -62,8 +58,8 @@ export function destination(file, extension) {
 export async function videoCommand([command, ...args], services = {}) {
   if (!command || command === "--help" || command === "help" || args.includes("--help")) return help;
   if (!Object.hasOwn(commands,command)) throw Error(help);
-  const {values,positionals,tokens} = parseArgs({
-    args, options:{output:string,...commands[command]}, allowPositionals:command === "stitch", tokens:true,
+  const {values,tokens} = parseArgs({
+    args, options:{output:string,...commands[command]}, tokens:true,
   });
   const seen = new Set();
   for (const item of tokens) {
@@ -76,6 +72,6 @@ export async function videoCommand([command, ...args], services = {}) {
     const { cloudVideo } = await import("./video-cloud.mjs");
     return cloudVideo(command,values,services);
   }
-  const { editVideo } = await import("./video-media.mjs");
-  return editVideo(command,values,positionals);
+  const { prepareVideo } = await import("./video-media.mjs");
+  return prepareVideo(values);
 }

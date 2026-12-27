@@ -24,7 +24,7 @@ After a story or art change, follow “Check the story against each view” in `
 
 Always report GM feedback after playtesting. Compare matching runs in `.ai-adventure/playtests/` by story hash, revision and model. Summarize issues, entertainment and optional challenges separately from observed results. Say when feedback was off, missing or empty. Never send private history to the GM or blind testers.
 
-For Thinking videos, start with `ai-adventure video --help` and “Make a video with the toolkit” in `authoring/thinking/ILLUSTRATIONS.md`. Preview first, submit only within the author’s permission and budget, and resume interrupted jobs. Keep master files and operation records private. Use `video prepare` to export a silent WebM and optional separate MP3. Review both in play.
+For Thinking video, check “Prerequisites” in `authoring/thinking/ILLUSTRATIONS.md`. Use the author’s clip or preview a Veo job within their budget. Use FFmpeg directly or an editor for frame extraction and cuts. Run `ai-adventure video prepare` for the silent WebM and optional event MP3. Review both in play.
 
 For generated art, follow “Keep a prompt history” in `authoring/thinking/ILLUSTRATIONS.md`. Append each prompt and revision to the adventure’s `ART-PROMPTS.md`. After export, give only the `review` object from `ai-adventure describe-images` to an independent visual reviewer without inherited context. Follow the guide for comparison and corrections.
 

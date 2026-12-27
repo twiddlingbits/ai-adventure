@@ -35,7 +35,7 @@ Follow “Keep a prompt history” in the Thinking guide’s `ILLUSTRATIONS.md`.
 
 After exporting the still WebPs or silent VP9 WebMs, run `ai-adventure describe-images`. Send **only** `review` to an independent vision agent or thread with no inherited context. Withhold this chat, original filenames, prompts, caption text, module and tests. Watch at normal speed. A WebM plays once by default. Use `loopStart` in seconds to repeat from that time, including `0` for the whole file. Put a keyframe there. Verify the join or held final pose, apparent state changes, Replay and targets on desktop and phone. Mark unseen intervals unchecked. Compare observations afterward. Preserve selection conditions when applying descriptions. Recheck edited art independently. Correct clear prompt mistakes and report them. Ask the author about story or clue changes. A review-only request permits no edits.
 
-For motion, use `ai-adventure video --help` and read “Make a video with the toolkit” in `ILLUSTRATIONS.md`. Preview the request first. Only add `--accept-cost` within the author’s permission and budget. Resume a saved operation instead of paying for a second job. Keep sources and job records private. Review the full finished clip, the joins, any sound event and the player’s view.
+For video, read “Prerequisites” in `ILLUSTRATIONS.md` and run `ai-adventure video --help`. Accept a downloaded clip or use Veo within the author’s budget. Edit with FFmpeg or an editor, then run `ai-adventure video prepare` to export the WebM and optional event MP3. Keep sources and job records private.
 
 ## Choose your Game Master
 

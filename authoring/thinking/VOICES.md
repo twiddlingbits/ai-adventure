@@ -28,7 +28,7 @@ The same voice can do both kinds of narration. Keep the narrator recognizable wh
 
 ## Try it without choosing a cast
 
-From the adventure folder, use your own ElevenLabs account for paid speech. Set `ELEVENLABS_API_KEY` privately in the server environment or the draft’s `.env`. Give it Text to Speech access and a credit ceiling. The service receives the words to perform and acting cues, including any player details in the story. Never paste credentials in a conversation or put them in adventure files.
+For live or generated speech, [create a restricted ElevenLabs API key](https://elevenlabs.io/docs/overview/administration/workspaces/api-keys) in your own account. Skip this step to play [finished recordings](NARRATION.md#prepare-and-check-the-mp3s). Set `ELEVENLABS_API_KEY` privately in the server environment or the draft’s `.env`. Give it Text to Speech access and a credit ceiling. The service receives the words to perform and acting cues, including any player details in the story. Never paste credentials in a conversation or put them in adventure files.
 
 ```sh
 ai-adventure play --assistant --voice --playtest

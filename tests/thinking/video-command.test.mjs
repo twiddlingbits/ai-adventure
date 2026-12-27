@@ -128,17 +128,23 @@ test("extend uploads only on explicit acceptance and never submits after a faile
   assert.equal(JSON.parse(readFileSync(record)).uploaded_input,"gs://test/"+upload);
 });
 
+test("the toolkit leaves general video edits to the author's editor",async t=>{
+  const {run} = fixture(t);
+  const help = await run(["--help"]);
+  assert.deepEqual(Array.from(help.matchAll(/^  ([a-z-]+) --/gm),match=>match[1]),
+    ["generate","extend","resume","prepare"]);
+  for (const command of ["final-frame","stitch"]) await assert.rejects(run([command]),/ai-adventure video/);
+  await assert.rejects(run(["prepare","extra.mp4","--output","out.webm"]),/positional|argument/i);
+});
+
 const ffmpeg = process.env.AI_ADVENTURE_FFMPEG ?? join(videoHome,process.platform==="win32" ? "ffmpeg.exe" : "ffmpeg");
-if (existsSync(ffmpeg)) test("real FFmpeg joins both tracks, extracts a frame and verifies the game exports",async t=>{
+if (existsSync(ffmpeg)) test("real FFmpeg prepares a downloaded clip, exports audio and checks a loop start",async t=>{
   const {file,run,folder} = fixture(t);
-  const clip = file("clip with spaces.mp4"), joined = file("joined.mp4");
-  execFileSync(ffmpeg,["-loglevel","error","-f","lavfi","-i","color=red:s=128x96:r=24:d=1",
-    "-f","lavfi","-i","sine=frequency=330:duration=1","-c:v","libx264","-c:a","aac",clip],{windowsHide:true});
-  await run(["stitch","--output",joined,clip,clip]);
-  await run(["final-frame","--video",joined,"--output",file("last.png")]);
-  assert.equal(readFileSync(file("last.png")).toString("ascii",1,4),"PNG");
+  const clip = file("clip with spaces.mp4");
+  execFileSync(ffmpeg,["-loglevel","error","-f","lavfi","-i","color=red:s=128x96:r=24:d=2",
+    "-f","lavfi","-i","sine=frequency=330:duration=2","-c:v","libx264","-c:a","aac",clip],{windowsHide:true});
   const video = file("out.webm"), audio = file("out.mp3");
-  await run(["prepare","--video",joined,"--output",video,"--audio",audio,"--loop-start","1","--kbps","300"]);
+  await run(["prepare","--video",clip,"--output",video,"--audio",audio,"--loop-start","1","--kbps","300"]);
   assert.ok(readFileSync(audio).length>1000);
   await assert.rejects(run(["prepare","--video",video,"--output",file("new.webm"),"--audio",file("no.mp3")]),/FFmpeg/);
   assert.ok(!existsSync(file("new.webm")) && !readdirSync(folder).some(f=>f.startsWith(".video-")));

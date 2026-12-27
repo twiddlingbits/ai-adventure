@@ -86,7 +86,7 @@ An invalid upload creates no playable copy or save. Start a fresh game to play a
 
 ### Video authoring
 
-An author or assistant can [prepare a Thinking video](../../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) with the installed Node CLI. Support private, optional Veo generation and extension, offline request previews and recovery by operation ID without a second submission. Local frame extraction, editing and export work independently of Google. Preserve sources, keep job files private and validate the silent VP9 WebM before delivery. Sound is a separate optional event. Playback and ordinary installs require no cloud authoring access, Python or FFmpeg.
+An author or assistant can [prepare a Thinking video](../../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) with the installed Node CLI. Support private, optional Veo generation and extension, offline request previews and recovery by operation ID without a second submission. Accept an MP4 or WebM from any editor or generator. Leave frame extraction and joining shots to FFmpeg or the author’s editor. The toolkit exports local files without Google access. Preserve sources, keep job files private and validate the silent VP9 WebM before delivery. Sound is a separate optional event. Playback and ordinary installs require no cloud authoring access, Python or FFmpeg.
 
 ### How an authoring assistant tests a draft
 

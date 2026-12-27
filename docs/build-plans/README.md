@@ -94,6 +94,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06AD | Interrupted narration | Complete locally | [Plan](06ad-narration-errors/PLAN.md) · [Results](06ad-narration-errors/RESULTS.md) · `e8a37b5` |
 | 06AE | Identify media on adventure cards | Complete locally | [Plan](06ae-card-media/PLAN.md) · [Results](06ae-card-media/RESULTS.md) · `1281a1e` |
 | 06AF | Video authoring CLI | Complete locally | [Plan](06af-video-cli/PLAN.md) · [Results](06af-video-cli/RESULTS.md) · `b50a098` |
+| 06AG | Simpler video tools and prerequisites | In progress | [Plan](06ag-video-tools/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

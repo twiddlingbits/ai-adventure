@@ -156,65 +156,77 @@ Choose whether the finished movement plays once, repeats in full or has a one-ti
 
 ### Make a video with the toolkit
 
-You can start with a clip you already have. Ask your assistant to run `ai-adventure video --help`. For example, “Join my two shots, let the dragon wake once and keep breathing, then show me the result with its sound. Use only my local files.”
+Start with a clip you already have, export or download one from a video editor or generator, or ask your assistant to use Google Veo. Any of these can supply the same scene. For example, “I downloaded two shots. Join them so the dragon wakes once and keeps breathing. Show me the result with sound.”
 
-Work in a **private folder** outside your submission, such as `.ai-adventure/video/` inside the draft. Create it first. Run the examples there. Keep the source MP4s, reference frames and job records there too. Each output needs a new filename in an existing folder. Add only finished game assets to the media folders.
+#### Prerequisites
 
-#### Edit existing shots locally
+Ask your assistant to check what’s installed and set up only the tools you need, with your permission. Handle private sign-ins yourself.
 
-Install FFmpeg with H.264, VP9 and MP3 support. Put it on your PATH or set `AI_ADVENTURE_FFMPEG` to its full executable path. These commands work offline without a Google account.
+| What you want to do | What you need |
+| --- | --- |
+| Use the toolkit | Node.js 24 or newer and AI Adventure. Check with `node --version` and `ai-adventure video --help`. |
+| Prepare a clip locally | [FFmpeg](https://ffmpeg.org/download.html) with VP9 (`libvpx-vp9`) and, for sound, MP3 (`libmp3lame`). Check with `ffmpeg -encoders`. |
+| Generate with Veo | A Google Cloud project with billing, Vertex AI and model access. Follow the [Veo setup](#generate-a-shot-with-google-veo) below. Skip it for downloaded clips. |
+
+For the commands below, put FFmpeg and optional FFprobe on your PATH or use their full paths. The toolkit also accepts `AI_ADVENTURE_FFMPEG` for `video prepare` only.
+
+Keep source files in a private work folder such as `.ai-adventure/video/` in the draft. Create it first and run the examples there. Use new filenames for outputs. Players need none of these tools.
+
+#### Prepare a downloaded clip
+
+Download or export an MP4 or WebM. Watch it all the way through. Check the player’s viewpoint, movement and final pose. If it’s ready, one command prepares it for play.
 
 ```sh
-ai-adventure video final-frame --video wake.mp4 --output awake.png
-ai-adventure video stitch --output edit.mp4 wake.mp4 breathing.mp4
-ai-adventure video prepare --video edit.mp4 --output bend.webm --loop-start 8 --kbps 1800 --audio wake.mp3
+ai-adventure video prepare --video wake.mp4 --output wake.webm --audio wake.mp3
 ```
 
-- **Extract** the last decoded frame for comparison or as the next shot’s start. When the player changes position, use that reference to match the dragon’s pose from the new viewpoint.
-- **Join** two or more approved shots in order. Match dimensions and frame rates first. Give every shot sound or make them all silent. The command re-encodes a new MP4. Watch and listen across the cut.
-- **Prepare** a silent VP9 WebM from the edited master. Skip the join and use a single shot if that tells the story. Include `--audio` only for a master with sound. It extracts the entire soundtrack as a separate MP3. For a one-time sound lasting only as long as the first shot, prepare that shot separately or trim the audio in your editor.
-- **Check** the size and timing. The command validates the WebM and rejects a video larger than 4 MiB or an event sound larger than 1 MiB. For two eight-second shots, the example uses 1800 kbps in place of the default 2500 to stay within the video limit. If the file is still too large, shorten the edit or lower the rate and inspect fine details again.
+Omit `--audio` for silent footage or if you want only the picture. The command checks the silent VP9 WebM and can extract the full soundtrack as a separate MP3. The limits are 4 MiB per video and 1 MiB per event sound. For a large export, shorten it or reduce the video rate with `--kbps 1800` (default 2500).
 
-Copy the approved WebM to `images/` and the optional MP3 to `effects/`. Add the corresponding entries yourself. The command leaves the manifests unchanged. Match `--loop-start` in seconds to `loopStart` in the [image entry](#let-a-location-change-once). Omit both for a single pass. [Pair a sound with the video](EFFECTS.md#pair-sound-with-video) and check the timing in play.
+Copy approved files into `images/` and `effects/`. Add the [image entry](#let-a-location-change-once) and [sound event](EFFECTS.md#pair-sound-with-video) to their manifests, then run `ai-adventure check` from the adventure folder. Check both in play. The GM selects the event separately, so keep important clues in the text.
+
+#### Edit shots with FFmpeg or your editor
+
+For precise edits, ask your assistant to use FFmpeg directly. To save the last decoded frame of a short shot as a reference for the next one, run this in the work folder.
+
+```sh
+ffmpeg -n -i wake.mp4 -map 0:v:0 -an -fps_mode passthrough -update 1 awake.png
+```
+
+When the player changes position, match the dragon’s pose **from the new viewpoint**. Reusing the exact frame would leave the camera behind.
+
+This example joins two shots with matching dimensions and frame rates. Both have sound. It uses H.264 and AAC encoders and preserves the originals. For silent shots, remove both audio inputs, change `a=1` to `a=0` and omit the audio codec.
+
+```sh
+ffmpeg -n -i wake.mp4 -i breathing.mp4 -filter_complex "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1" -c:v libx264 -pix_fmt yuv420p -c:a aac edit.mp4
+```
+
+Check the cut before [preparing the loop](#let-a-location-change-once). A one-time sound can come from the first shot alone.
 
 #### Generate a shot with Google Veo
 
-Generation is optional. Preview a shot with the author’s Google Cloud project ID in place of `my-project`. The preview checks local inputs and shows the request settings. It does not sign in, upload a file, quote a price or submit a job.
-
-```sh
-ai-adventure video generate --project my-project --start-frame asleep.png --last-frame awake.png --prompt "Fixed view from the bend. A pebble taps the snout. One eye opens. A quiet scrape, then silence." --output wake.mp4
-```
-
-Use text alone, a starting image, or [a start and end frame](https://docs.cloud.google.com/gemini/platform/models/video/generate-videos-from-first-and-last-frames). For [subject references](https://docs.cloud.google.com/gemini/platform/models/video/generate-videos-from-references), use `--ref-image` up to three times with an eight-second shot and no boundary frames. Supply PNGs or JPEGs. The default is one eight-second 16:9 shot at 720p with sound using `veo-3.1-generate-001` in `us-central1`. For other options see `video --help` and the [model’s supported combinations](https://cloud.google.com/vertex-ai/generative-ai/docs/models/veo/3-1-generate).
-
-Before contacting Google, check the author’s permission, [current prices](https://cloud.google.com/vertex-ai/generative-ai/pricing), budget, model access and rights to the inputs. To set up this computer once, use a project with billing and Vertex AI enabled. Install Google’s authentication library in your private tools folder and [configure Application Default Credentials](https://cloud.google.com/docs/authentication/provide-credentials-adc). For a local Google Cloud CLI sign-in, run these in PowerShell or a Unix shell.
+For local sign-in, install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) and set up [Application Default Credentials](https://cloud.google.com/docs/authentication/provide-credentials-adc). Install the Google authentication library once in your private tools folder.
 
 ```sh
 npm install --prefix "$HOME/.ai-adventure/video" --ignore-scripts google-auth-library
 gcloud auth application-default login
 ```
 
-Keep credentials outside the adventure. Supply `--project` on each preview and submission or set `GOOGLE_CLOUD_PROJECT` in your shell. Override the region with `--location` or `GOOGLE_CLOUD_LOCATION`.
+Replace `my-project` with your project ID. Each command previews one job offline. Check [pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing) and use `--accept-cost` only within the author’s permission and budget. Google receives the prompt and selected media.
 
-**To submit one paid job**, repeat the reviewed command with `--accept-cost`. Google receives the prompt, selected media and generation settings. Keep the adjacent `wake.operation.json` private. It identifies the job. You can also choose a new private path with `--operation-file`.
+```sh
+ai-adventure video generate --project my-project --start-frame asleep.png --last-frame awake.png --prompt "Fixed view from the bend. A pebble taps the snout. One eye opens. A quiet scrape, then silence." --output wake.mp4
+ai-adventure video extend --project my-project --bucket gs://my-private-bucket/shots --video wake.mp4 --prompt "The eye stays open. The dragon breathes slowly." --output longer.mp4
+```
 
-#### Recover or extend a clip
+Use a prompt alone, PNG or JPEG boundary frames, or up to three `--ref-image` inputs for an eight-second shot. See `ai-adventure video --help` for options. Extension requires a [compatible clip](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/extend-a-veo-video). It leaves a copy in your Cloud Storage bucket.
 
-If polling stops, keep the job record and resume it. This checks the existing operation and downloads its result. It never asks Veo to generate another shot. Supply a new `--output` if the destination already exists or you used a custom job filename.
+Keep the private job record beside the MP4. After a timeout, **resume the same job** to avoid a second charge. If the record is empty, check Google Cloud before submitting again.
 
 ```sh
 ai-adventure video resume --operation-file wake.operation.json --output recovered.mp4
 ```
 
-Polling waits up to 1,200 seconds by default. Use `--timeout` to change that interval. A local timeout does not cancel the remote job. If the record is empty or incomplete, check Google Cloud for the original request before considering another submission. An interrupted connection can hide a successful charge.
-
-To ask Veo to [extend a compatible clip](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/extend-a-veo-video), preview the following command with your own private Cloud Storage bucket.
-
-```sh
-ai-adventure video extend --project my-project --bucket gs://my-private-bucket/shots --video wake.mp4 --prompt "The eye stays open. The dragon breathes slowly." --output longer.mp4
-```
-
-Only add `--accept-cost` after reviewing the upload and cost. This sends the input MP4 to a new object in that bucket. Both generation commands accept `--output-gcs gs://my-private-bucket/results/` to store results in Cloud Storage too. Uploaded inputs and cloud results remain there until you or your storage policy remove them. Check storage permissions and charges. Review the resulting action before using it, then [record the prompt](#keep-a-prompt-history) without project identifiers or credentials.
+[Record the prompt](#keep-a-prompt-history) and review the finished clip. Leave credentials and project identifiers out of the history.
 
 ### Let a location change once
 
@@ -248,9 +260,11 @@ This works for locations, objects, handouts and reverse views. Use a number in s
 For an eight-second introduction in a finished 24 fps edit, use the toolkit to encode the file, then optionally use FFprobe to list its keyframe times in seconds. Look for `0.000000` and `8.000000` in the output. Additional keyframes are fine.
 
 ```sh
-ai-adventure video prepare --video edit.mp4 --loop-start 8 --kbps 1800 --output images/bend.webm
-ffprobe -v error -select_streams v:0 -skip_frame nokey -show_entries frame=best_effort_timestamp_time -of csv=p=0 images/bend.webm
+ai-adventure video prepare --video edit.mp4 --loop-start 8 --kbps 1800 --output bend.webm
+ffprobe -v error -select_streams v:0 -skip_frame nokey -show_entries frame=best_effort_timestamp_time -of csv=p=0 bend.webm
 ```
+
+After review, copy `bend.webm` into the adventure’s `images/` folder. Set `loopStart` to the same value you passed to `--loop-start`.
 
 ### Review the whole loop
 

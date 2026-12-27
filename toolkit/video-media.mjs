@@ -4,38 +4,21 @@ import { basename, dirname, extname, isAbsolute, join } from "node:path";
 import { reviewWebM } from "../game-server/thinking/webm.mjs";
 import { videoHome, input, destination } from "./video.mjs";
 
-function ffmpeg(args, probe = false) {
+function ffmpeg(args) {
   const local = join(videoHome, process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
   const binary = process.env.AI_ADVENTURE_FFMPEG ?? (existsSync(local) ? local : "ffmpeg");
   if (process.env.AI_ADVENTURE_FFMPEG && !isAbsolute(binary))
     throw Error("Set AI_ADVENTURE_FFMPEG to an absolute executable path");
-  const result = spawnSync(binary,["-nostdin","-hide_banner","-n","-loglevel",probe?"info":"error",...args],
+  const result = spawnSync(binary,["-nostdin","-hide_banner","-n","-loglevel","error",...args],
     {windowsHide:true,encoding:"utf8",timeout:300000, cwd:existsSync(videoHome) ? videoHome : dirname(process.execPath)});
   if (result.error?.code === "ENOENT") throw Error("Install FFmpeg or set AI_ADVENTURE_FFMPEG to its full path");
-  if (result.error || (!probe && result.status !== 0))
+  if (result.error || result.status !== 0)
     throw Error("FFmpeg could not process this clip. Check its format, dimensions and available codecs.");
-  return result.stderr;
 }
 
 function source(file) {
   const path = input(file,[".mp4",".webm"]);
   return ["-protocol_whitelist","file","-f",extname(path).toLowerCase() === ".mp4" ? "mov" : "matroska","-i",path];
-}
-
-function stitch(paths,output) {
-  if (paths.length < 2) throw Error("Choose at least two clips to join");
-  const inputs = paths.map(source);
-  const tracks = inputs.map(args=>{
-    const info = ffmpeg(args,true);
-    if (!/Stream #.*Video:/.test(info)) throw Error("Expected a video track in each clip");
-    return /Stream #.*Audio:/.test(info);
-  });
-  const sound = tracks[0];
-  if (tracks.some(v=>v !== sound)) throw Error("Give every clip audio or make them all silent");
-  const streams = inputs.map((_,i)=>"["+i+":v:0]"+(sound ? "["+i+":a:0]" : "")).join("");
-  const filter = streams+"concat=n="+inputs.length+":v=1:a="+Number(sound)+"[v]"+(sound?"[a]":"");
-  ffmpeg([...inputs.flat(),"-filter_complex",filter,"-map","[v]",...(sound ? ["-map","[a]","-c:a","aac"] : []),
-    "-c:v","libx264","-pix_fmt","yuv420p","-movflags","+faststart","-map_metadata","-1",output]);
 }
 
 function prepare(opts,out,sound) {
@@ -58,8 +41,8 @@ function prepare(opts,out,sound) {
   }
 }
 
-export function editVideo(action,opts,paths) {
-  const outputs = [destination(opts.output, {"final-frame":".png",stitch:".mp4",prepare:".webm"}[action])];
+export function prepareVideo(opts) {
+  const outputs = [destination(opts.output,".webm")];
   if (opts.audio) outputs.push(destination(opts.audio,".mp3"));
   const folders = [];
   try {
@@ -69,10 +52,7 @@ export function editVideo(action,opts,paths) {
       folders.push(dir);
       return join(dir,basename(path));
     });
-    if (action === "stitch") stitch(paths,temp[0]);
-    else if (action === "final-frame") {
-      ffmpeg([...source(opts.video),"-map","0:v:0","-an","-fps_mode","passthrough","-update","1",temp[0]]);
-    } else prepare(opts,...temp);
+    prepare(opts,...temp);
     for (const [i,path] of outputs.entries()) linkSync(temp[i],path);
     return "Saved " + outputs.join(" and ");
   } finally {

@@ -44,7 +44,7 @@ For illustrated adventures, [record each art prompt](https://github.com/twiddlin
 
 ### Make a video illustration
 
-Ask your AI assistant to plan the shot and run `ai-adventure video --help`. The [video workflow](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) covers optional Google Veo generation, recovering a job, joining shots and exporting silent WebM with a separate event sound. You can edit existing clips with FFmpeg offline. Only `generate` and `extend` with `--accept-cost` submit a paid job. Players need neither Google credentials nor FFmpeg.
+Start with your own MP4 or WebM, download a clip from a video tool, or ask your assistant to generate one with Google Veo. See the [prerequisites](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/thinking/ILLUSTRATIONS.md#prerequisites). Use FFmpeg directly or your editor to join or trim shots. With FFmpeg installed, `ai-adventure video prepare` exports a silent WebM and an optional MP3. Players need neither FFmpeg nor a Google account.
 
 ## Choose a Game Master for local testing
 

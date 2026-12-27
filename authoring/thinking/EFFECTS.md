@@ -4,10 +4,6 @@ order: 16
 description: Prepare sound effects and instrumental music for the Game Master to use during play.
 ---
 
-## Pair a sound with a discovery
-
-Give the handout and its event the same trigger in their descriptions. A page can rustle when the player actually reads the entry. Merely picking up the book can leave it shut. If a purse spills one coin on the climb, describe the spill as a single event. Reaching the ledge need not spill another. When the number of knocks matters, listen to the finished clip and count them.
-
 # Sound effects in Thinking
 
 What can the player hear at the landing in [The Waiting Boat](README.md#make-your-first-scene)? Water lapping against the pilings is **ambience**, a sound that repeats. A single strike of the bell is an **event**, a sound that plays once. The module decides whether the player can reach the bell. A clip in the collection never makes it ring by itself.
@@ -16,7 +12,7 @@ Use the same [media conventions](README.md#images-voices-narration-and-sound-eff
 
 ## Prepare a clip
 
-Use MP3s you may distribute or ask ElevenLabs to make original sounds or instrumental music. Give your private authoring `ELEVENLABS_API_KEY` the **Sound Effects** permission for sounds or **Music** for a score. Use the same key as for local [narration](VOICES.md). Players need no key for these finished files.
+Use MP3s you may distribute or ask ElevenLabs to make original sounds or instrumental music. For generation, [set up your private key](VOICES.md#try-it-without-choosing-a-cast) with the **Sound Effects** permission for sounds or **Music** for a score. Use the same key as for local [narration](VOICES.md). Players need no key for these finished files.
 
 From the adventure folder, preview each request for free.
 
@@ -44,6 +40,10 @@ Listen to each MP3. Try a loop several times to catch a click or an abrupt music
 Each entry needs three strings. Use the exact MP3 filename in `file`, the playback behavior in `kind` and a private one-line `description` of up to 320 characters. The description helps the GM recognize the clip. It can differ from the prompt used to make it.
 
 Keep the 1–32 listed MP3s beside `effects.json`. Use at most 64 KiB for the JSON, 10 MiB per background, 1 MiB per event and 32 MiB for all clips. Unlisted files stay out of the build.
+
+## Pair a sound with a discovery
+
+Give the handout and its event the same trigger in their descriptions. A page can rustle when the player actually reads the entry. Merely picking up the book can leave it shut. If a purse spills one coin on the climb, describe the spill as a single event. Reaching the ledge need not spill another. When the number of knocks matters, listen to the finished clip and count them.
 
 ## Pair sound with video
 

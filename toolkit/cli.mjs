@@ -14,7 +14,7 @@ const help = `AI Adventure
   ai-adventure guide [--classic | --thinking]
   ai-adventure check [folder]
   ai-adventure describe-images [folder] [--apply]   Blind review, then apply JSON on stdin
-  ai-adventure video --help   Make, resume, join and prepare video illustrations
+  ai-adventure video --help   Generate, extend, resume or prepare video illustrations
   ai-adventure test [folder]
   ai-adventure build [folder] [--out <output-root>]
   ai-adventure play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
