@@ -1,13 +1,13 @@
 # AI Adventure
 
-The guard won’t open the gate. You offer to finish his shift so he can get home before dark. Does he hand you the key?
+**AI Adventure** is an open-source toolkit for writing, testing and running text adventures with an AI Game Master. It powers [Take a Lantern](https://www.takealantern.com/) and can also run locally or in your own app.
 
-**AI Adventure** is the open-source toolkit behind [Take a Lantern](https://www.takealantern.com/). Players say what they want to try in their own words. As the author, you decide how much of the answer to write in advance.
+This repository contains the two game engines, the browser players, the game server and the authoring tools. We distribute them together with the author guides in the [ai-adventure npm package](https://www.npmjs.com/package/ai-adventure). The [adventure catalog](https://github.com/twiddlingbits/ai-adventure-catalog) holds the games published on Take a Lantern.
 
 | Engine | What you write | Who decides what happens |
 | --- | --- | --- |
-| [Classic](authoring/classic/README.md) | Rooms, objects and rules in `adventure.json` | The AI interprets the request. The engine checks your rules. If the gate requires a key, the player still needs one. |
-| [Thinking](authoring/thinking/README.md) | An adventure module in plain English in `module.md` | The AI Game Master plays the guard, weighs the offer against your story and remembers the deal. |
+| [Classic](authoring/classic/README.md) | Rooms, objects and rules in `adventure.json` | The AI interprets the player’s words. The engine runs a rule interpreter that applies your JSON rules and updates the game state. |
+| [Thinking](authoring/thinking/README.md) | A plain-English adventure module in `module.md` | The AI Game Master reads your module and decides what happens on each turn. AI Adventure provides a harness that gives the Game Master a private notebook, a note editor and a calculator. |
 
 Both work as text adventures. Thinking also supports [illustrations and video](authoring/thinking/ILLUSTRATIONS.md), [narration](authoring/thinking/NARRATION.md), [music and sound effects](authoring/thinking/EFFECTS.md).
 
@@ -17,20 +17,17 @@ Both work as text adventures. Thinking also supports [illustrations and video](a
 
 > Install ai-adventure from npm, create a Thinking starter in river-crossing, then follow its AGENTS.md to run The Waiting Boat and be my Game Master.
 
-Your assistant can run the game without a separate API key. Try to signal the ferryman. Then lower the bell rope in `module.md`, restart and see what happens.
+Your assistant can run the game without a separate API key. Edit `module.md` and restart to try your changes.
 
 [Run the commands yourself](toolkit/README.md#setup-instructions-for-the-desktop-ai-assistant) · [Write an adventure](authoring/README.md) · [Playtest it](authoring/PLAYTEST.md) · [Share it](authoring/PUBLISH.md)
 
 ## What’s in this repository?
-
-This repository builds the [npm package](https://www.npmjs.com/package/ai-adventure). Start with the part you want to change.
 
 | Area | Where to look |
 | --- | --- |
 | How a move works | [Classic rules](engine/classic/), [Thinking sessions](engine/thinking/) and the [game server](game-server/) that connects them to a model and storage |
 | What players see | The [browser players](player/) and [how to use them in your app](toolkit/APPS.md) |
 | What authors use | The [command-line toolkit](toolkit/README.md), [author guides](authoring/README.md) and [test games](examples/README.md) |
-| Published adventures | The separate [community catalog](https://github.com/twiddlingbits/ai-adventure-catalog) includes two editions of *Colossal Cave Adventure* and accepts submissions. Its sources contain spoilers. |
 
 ## Build and play locally
 

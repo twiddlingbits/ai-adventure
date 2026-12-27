@@ -1,10 +1,10 @@
 # AI Adventure
 
-The last boat is leaving. The bell rope hangs just out of reach. How will you signal the ferryman?
+**AI Adventure** is an open-source toolkit for writing, testing and running text adventures with an AI Game Master. This npm package includes both game engines, a browser player, a game server, starter adventures and the command-line tools and guides for authors.
 
-**Play that scene, then rewrite it.** The `ai-adventure` npm package gives you a playable starter, two open-source game engines, a browser player and the tools to write, test and share your own adventure. Players type what they want to try. An AI Game Master tells them what happens.
+Use it to play locally, build your own app or write a game for [Take a Lantern](https://www.takealantern.com/).
 
-[Play more adventures](https://www.takealantern.com/) · [Author guides](https://www.takealantern.com/authoring/index.html) · [Source and issues](https://github.com/twiddlingbits/ai-adventure)
+[Author guides](https://www.takealantern.com/authoring/index.html) · [Source and issues](https://github.com/twiddlingbits/ai-adventure) · [Adventure catalog](https://github.com/twiddlingbits/ai-adventure-catalog)
 
 ## Play a sample with one prompt
 
@@ -33,10 +33,12 @@ Read the generated `AGENTS.md`. Leave the preview running and open its local URL
 
 ## Write your own adventure
 
-| Choose | Try this first |
+| Engine | How it runs your adventure |
 | --- | --- |
-| [Thinking](../authoring/thinking/README.md) | Edit `module.md` to lower the rope. Restart and try reaching it. The AI runs your prose, plays the characters and keeps notes as you go. |
-| [Classic](../authoring/classic/README.md) | From the parent folder run `ai-adventure create lost-kite --classic`. Edit `adventure.json`. The AI interprets what the player types and your rules decide what happens. |
+| [Thinking](../authoring/thinking/README.md) | The AI Game Master reads your plain-English `module.md` and decides what happens on each turn. AI Adventure provides a harness that gives the Game Master a private notebook, a note editor and a calculator. |
+| [Classic](../authoring/classic/README.md) | The AI interprets the player’s words. The engine runs a rule interpreter that applies the JSON rules in `adventure.json` and updates the game state. |
+
+Edit the starter’s `module.md` and restart to try your changes. For a Classic starter, run `ai-adventure create lost-kite --classic` from the parent folder.
 
 Start with text. For Thinking, [illustrate the opening](../authoring/thinking/ILLUSTRATIONS.md) or add [video](../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit), [recorded narration](../authoring/thinking/NARRATION.md), [live voices](../authoring/thinking/VOICES.md) or [sound effects and music](../authoring/thinking/EFFECTS.md). Each is optional.
 
