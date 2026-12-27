@@ -36,7 +36,12 @@ export function mobilePlayer() {
   const find = selector => document.querySelector(selector);
   const {body} = document;
   const narrow = matchMedia('(max-width:920px)');
+  const desktop = matchMedia('(min-width:921px) and (min-height:540px)');
   const dialog = find('#journey-dialog');
+  const bar = find('.master-bar');
+  const credit = find('.thinking-page > footer .hosting-credit');
+  const footerSlot = document.createComment('site credits');
+  credit?.before(footerSlot);
   const open = find('#journey-open');
   const form = find('#command-form');
   const controls = find('#menu-controls');
@@ -80,8 +85,6 @@ export function mobilePlayer() {
     const inForm = compact && !form.hidden;
     if (inForm && open.parentNode !== form) form.prepend(open);
     else if (!inForm && open.parentNode === form) find('#mobile-art-title').after(open);
-    // Keep the two volume rows together without taking space from the scene.
-    preferences.hidden = !audio || audio.hidden;
   }
 
   function update(voicePanel) {
@@ -96,14 +99,13 @@ export function mobilePlayer() {
         find('#mobile-art-title').after(open);
         move(items, scene);
         move(find('#story-controls'), controls);
-        move(find('.master-bar'), controls);
+        move(bar, controls);
         // Keep the location, exits, task and puzzles together below all settings.
         move(find('#scene-contents'), dialog);
       } else {
-        find('.master-bar').append(open);
+        bar.append(open);
         for (const [node, slot] of positions) slot.replaceWith(node);
         positions.clear();
-        audio = null;
         body.classList.remove('compact-game');
         body.style.removeProperty('--game-height');
         body.style.removeProperty('--game-top');
@@ -111,9 +113,20 @@ export function mobilePlayer() {
       labels[0].data = enabled ? 'Here' : normal[0];
       labels[1].data = enabled ? 'Carrying' : normal[1];
     }
-    if (enabled && panel && !audio) {
-      audio = panel.querySelector('.audio-option');
-      move(audio, preferences);
+    // Keep one set of inputs, including their listeners and current levels.
+    // Stop, retry and playback status stay near the story.
+    const playing = body.classList.contains('playing');
+    audio ??= panel?.querySelector('.audio-option');
+    if (audio) {
+      const target = enabled ? preferences : playing && desktop.matches && !bar.hidden ? bar : panel;
+      if (audio.parentNode !== target) target.prepend(audio);
+      preferences.hidden = target !== preferences || audio.hidden;
+    }
+    // Site credits are optional. Keep the site's links and installed version.
+    if (credit) {
+      if (playing && !desktop.matches && !open.hidden && (enabled || !bar.hidden)) {
+        if (dialog.lastElementChild !== credit) dialog.append(credit);
+      } else if (credit.parentNode === dialog) footerSlot.after(credit);
     }
     size();
   }
@@ -127,6 +140,7 @@ export function mobilePlayer() {
     if (event.target.closest('.exit-action, #story-controls button')) dialog.close();
   }, true);
   narrow.addEventListener('change', () => update(panel));
+  desktop.addEventListener('change', () => update(panel));
   window.addEventListener('resize', size);
   window.visualViewport?.addEventListener('resize', size);
   window.visualViewport?.addEventListener('scroll', size);

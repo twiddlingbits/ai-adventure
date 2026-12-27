@@ -71,6 +71,8 @@ An optional **Turn around** control shows the other side of a location without s
 
 On wide screens, keep the whole location illustration and command box in view. Separate the illustration from the scrolling story and show complete lines of prose at the edges. Let the player scroll the story and the scene independently. Give the location and inventory a full row each and let discoveries fill the reply width. Keep All adventures beside Start again.
 
+On desktop, group audio settings beside the Game Master selector when the host shows that selector. Leave playback status, Stop and retry controls near the story. When the layout has no room for the site's footer, put its credit line at the bottom of the game menu. Restore it to the footer on wider screens and on return to the catalog. Resizing must preserve audio choices.
+
 While the Game Master prepares the opening, show a visible wait message even when the player chose the last card in a long catalog. Respect reduced motion. Clear the message on success, failure or retry.
 
 If the Game Master does not answer, show the connection message and **Try again** on the selected card. Use the original request when the outcome is uncertain. An acknowledged failure leaves the previous journey available. Give the remote service a minute to reply and allow the local desktop assistant up to 16 minutes.

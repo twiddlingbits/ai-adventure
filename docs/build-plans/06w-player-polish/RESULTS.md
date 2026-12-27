@@ -11,3 +11,9 @@ Both test suites passed all 1,070 tests on the final runs. Type, guide, installe
 An independent review covered mute, playback continuity, fixed-volume devices, fades and the responsive layout. A silent browser test used the local website shell with a synthetic opening and checked keyboard selection, the menu, the footer and the absence of the notice. At widths of 1280, 949, 921, 820 and 390 pixels the two controls fit side by side. At 320 pixels the second control wrapped with its three squares. Gaps measured 3 pixels. No horizontal overflow was observed.
 
 No live GM calls, listening session or physical phone test were needed for this interface check. GM feedback was off. No issue, entertainment or optional difficulty suggestions were collected. The local catalog preview was restarted. No release or deployment.
+
+## Follow-up on desktop audio and site credits
+
+The desktop player places the audio group beside the Game Master selector. The same inputs move into the illustrated game menu on smaller screens. Standalone previews without a desktop selector keep audio in the game. The website supplies the credit line and version. The player moves that line to the bottom of the compact menu and restores it on return to desktop or the catalog.
+
+In a scripted Dragon session, the audio group and credit line fit at 1280 and 921 pixels. At 800 and 390 pixels, the game menu showed the credits after the task. Changing the background to Quiet and resizing in both directions preserved the selection. The check used a simulated opening with no GM feedback. Independent review identified the website's matching menu template as a dependency for the next package upgrade. The website README records that check.
