@@ -96,7 +96,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06AF | Video authoring CLI | Complete locally | [Plan](06af-video-cli/PLAN.md) · [Results](06af-video-cli/RESULTS.md) · `b50a098` |
 | 06AG | Simpler video tools and prerequisites | Complete locally | [Plan](06ag-video-tools/PLAN.md) · [Results](06ag-video-tools/RESULTS.md) · `ec82a8f` |
 | 06AH | Reveal the ending after the final reply | Complete | [Plan](06ah-ending-scroll/PLAN.md) · [Results](06ah-ending-scroll/RESULTS.md) · `ac5e111` |
-| 06AI | Location video and narration timing | In progress | [Plan](06ai-scene-audio/PLAN.md) |
+| 06AI | Location video and narration timing | Complete | [Plan](06ai-scene-audio/PLAN.md) · [Results](06ai-scene-audio/RESULTS.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
