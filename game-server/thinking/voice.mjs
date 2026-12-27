@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { speechFailure } from "../providers/elevenlabs.mjs";
 import { pictureText } from "./illustrations.mjs";
 import { cues } from "./cast.mjs";
 import { directors, narrator, performanceHistory, performer, resolveVoice } from "./casting.mjs";
@@ -208,13 +209,24 @@ export function playtestVoices(story,saved,live) {
     ...(images?.length && {images})},...(story.narration && {narration:{reply,images:recorded}})};
 }
 
+// Once MP3 bytes have started the HTTP status cannot change. Keep only
+// recent limit refusals so a dropped stream can be checked without a
+// second synthesis. A different worker or an expired check returns unknown.
+const interruptions = new WeakMap();
+function rememberLimit(provider, id, owner, revision) {
+  let pending = interruptions.get(provider);
+  if (!pending) interruptions.set(provider, pending = new Map());
+  if (pending.size >= 32) pending.delete(pending.keys().next().value);
+  pending.set(id, {owner,revision,expires:Date.now()+60_000});
+}
+
 // Observe the bytes handed to the local preview. This makes no claim about
 // the player's audio device. A late failure is different from pressing Stop.
 function observeStream(result,observe) {
   const reader = result.body.getReader();
   let finished = false;
-  function finish(status) {
-    if (!finished) observe(status);
+  function finish(status,error) {
+    if (!finished) observe(status,error);
     finished = true;
   }
   return new Response(new ReadableStream({
@@ -223,7 +235,7 @@ function observeStream(result,observe) {
         const {value,done} = await reader.read();
         if (done) { finish("served"); controller.close(); }
         else controller.enqueue(value);
-      } catch (error) { finish("failed"); controller.error(error); }
+      } catch (error) { finish(error?.status===429 ? "budget" : "failed",error); controller.error(error); }
     },
     cancel(reason) { finish("cancelled"); return reader.cancel(reason); },
   }),{headers:result.headers,status:result.status});
@@ -234,6 +246,10 @@ export async function speechResponse(provider,stories,owner,row,p) {
     {status,headers:{"Cache-Control":"private, no-store"}});
   if (!row?.game || p?.action!=="speak" || Object.keys(p).length!==3) return error(404);
   if (!row.revision || row.revision!==p.revision) return error(409);
+  if (Object.hasOwn(p,"check")) {
+    const hit = interruptions.get(provider)?.get(p.check);
+    return error(hit && hit.owner===owner && hit.revision===row.revision && hit.expires>Date.now() ? 429 : 404);
+  }
   const saved = row.game;
   const story = stories.find(s=>s.id===saved.id && s.hash===saved.hash);
   if (!story) return error(404);
@@ -248,10 +264,12 @@ export async function speechResponse(provider,stories,owner,row,p) {
   const {performance} = saved;
   const voices = {narrator:narrator(story),target:input.target};
   const start = Date.now();
-  function observe(status) {
+  function observe(status,failure) {
     if (!provider.onListen) return;
     try {
       const timing = {status,ms:Date.now()-start};
+      const detail = speechFailure(failure);
+      if (detail) voices.failure = detail;
       const log = effect ? {effects:{[p.target.effect]:effect.file,...timing}} : {voices:{...voices,...timing}};
       provider.onListen({phase:"listen",turn:saved.state.history.length,...log},
         {session:owner,revision:row.revision});
@@ -276,9 +294,18 @@ export async function speechResponse(provider,stories,owner,row,p) {
     const result = await speech.speak(scope,segments,source=>{
       voices.source = mixed && source==="live" ? "mixed" : source;
     });
+    if (parts.length>1 && voices.source!=="cached") {
+      const id = randomUUID();
+      const stream = observeStream(result,(status,failure)=>{
+        if (status==="budget") rememberLimit(provider,id,owner,row.revision);
+        observe(status,failure);
+      });
+      stream.headers.set("X-Narration-Id",id);
+      return stream;
+    }
     return provider.onListen ? observeStream(result,observe) : result;
   } catch (failure) {
-    observe(failure?.status===429 ? "budget" : "failed");
+    observe(failure?.status===429 ? "budget" : "failed",failure);
     return error(failure?.status===429 ? 429 : 503);
   }
 }

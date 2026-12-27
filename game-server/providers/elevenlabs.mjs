@@ -13,6 +13,37 @@ const headers = {
 const unavailable = () => Error("Speech unavailable.");
 const limited = () => Object.assign(Error("Speech limit reached."), { status: 429 });
 
+// Only diagnostics constructed here can reach the private playtest log.
+// Never copy a provider error message, request, response or voice ID.
+const failures = new WeakMap();
+export const speechFailure = error => failures.get(error);
+function failure(reason, part, httpStatus) {
+  const error = ["quota", "rate-limit", "allowance"].includes(reason) ? limited() : unavailable();
+  failures.set(error, { reason, part, httpStatus });
+  return error;
+}
+
+// ElevenLabs also uses 401 for a valid key that has exhausted its allowance.
+async function refused(response, part) {
+  const { status, body } = response;
+  let reason = status === 429 ? "rate-limit" : [401,403].includes(status) ? "access" : "provider";
+  if (body && [401,403,429].includes(status)) {
+    try {
+      const data = [];
+      let size = 0;
+      for await (const chunk of body) {
+        if ((size += chunk.length) > 8192) break;
+        data.push(chunk);
+      }
+      if (size <= 8192) {
+        const detail = JSON.parse(Buffer.concat(data).toString()).detail;
+        if (detail?.status === "quota_exceeded" || detail?.code === "quota_exceeded") reason = "quota";
+      }
+    } catch { /* A malformed refusal still has a usable HTTP status. */ }
+  } else void body?.cancel().catch(() => {});
+  return failure(reason, part, status);
+}
+
 // Copy only approved inputs before charging. A caller changing an array during
 // playback cannot alter later requests, their reserved cost or the cache key.
 function recording(scope, segments, maxBytes) {
@@ -113,10 +144,11 @@ export function createSpeech({ apiKey, directory, fetch = globalThis.fetch, char
     const { signal } = job.stop;
     let bytes = 0;
     for (const { voice, text, audio } of parts) {
+      job.part++;
       signal.throwIfAborted();
       if (audio) {
         bytes += audio.length;
-        if (bytes > maxBytes) throw unavailable();
+        if (bytes > maxBytes) throw failure("size", job.part);
         job.write(audio);
         continue;
       }
@@ -125,31 +157,34 @@ export function createSpeech({ apiKey, directory, fetch = globalThis.fetch, char
         headers: { "xi-api-key": apiKey, "Content-Type": "application/json", "Accept": "audio/mpeg" },
         body: JSON.stringify({ model_id: model, text }),
       });
+      if (response.status !== 200) throw await refused(response, job.part);
       const length = response.headers.has("content-encoding") ? null : response.headers.get("content-length");
-      if (response.status !== 200 || !response.body || Number(length) > maxBytes - bytes ||
+      if (!response.body || Number(length) > maxBytes - bytes ||
           response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "audio/mpeg") {
         void response.body?.cancel().catch(() => {});
-        throw response.status === 429 ? limited() : unavailable();
+        throw failure(Number(length) > maxBytes - bytes ? "size" : "format", job.part, 200);
       }
       const start = bytes;
       for await (const chunk of response.body) {
         signal.throwIfAborted();
         if (!chunk.byteLength) continue;
         bytes += chunk.byteLength;
-        if (bytes > maxBytes) throw unavailable();
+        if (bytes > maxBytes) throw failure("size", job.part, 200);
         job.write(chunk);
       }
-      if (bytes === start || (length !== null && Number(length) !== bytes - start)) throw unavailable();
+      if (bytes === start || (length !== null && Number(length) !== bytes - start))
+        throw failure("incomplete", job.part, 200);
     }
   }
 
   async function run(job, hash, parts) {
-    const timer = setTimeout(() => job.stop.abort(), timeoutMs);
+    const timer = setTimeout(() => job.stop.abort(failure("timeout", job.part)), timeoutMs);
     const aborted = new Promise((_, reject) =>
-      job.stop.signal.addEventListener("abort", () => reject(unavailable()), { once: true }));
+      job.stop.signal.addEventListener("abort", () => reject(job.stop.signal.reason), { once: true }));
     try {
       await Promise.race([generate(job, parts), aborted]);
       job.stop.signal.throwIfAborted();
+      job.part = undefined;
       const temp = join(root, randomUUID() + ".part");
       try {
         writeFileSync(temp, Buffer.concat(job.chunks), { flag: "wx", mode: 0o600 });
@@ -160,7 +195,7 @@ export function createSpeech({ apiKey, directory, fetch = globalThis.fetch, char
       job.finish();
     } catch (error) {
       job.stop.abort();
-      job.finish(error?.status === 429 ? limited() : unavailable());
+      job.finish(speechFailure(error) ? error : job.part ? failure("network", job.part) : failure("cache"));
     } finally {
       clearTimeout(timer);
       active.delete(hash);
@@ -178,15 +213,16 @@ export function createSpeech({ apiKey, directory, fetch = globalThis.fetch, char
         return new Response(await openAsBlob(path), { headers });
       }
       mkdirSync(root, { recursive: true, mode: 0o700 });
-    } catch { throw unavailable(); }
+    } catch { throw failure("cache"); }
     observe("live");
     if (!apiKey) throw unavailable();
-    if (active.size >= 4 || characters > characterLimit || calls > callLimit) throw limited();
+    if (active.size >= 4 || characters > characterLimit || calls > callLimit) throw failure("allowance");
     // Reserve the full clip before any asynchronous work. A timeout, abort or
     // transport failure cannot tell us how much the upstream service billed.
     characterLimit -= characters;
     callLimit -= calls;
     const job = broadcast();
+    job.part = 0;
     active.set(hash, job);
     const response = job.listen();
     void run(job, hash, parts);

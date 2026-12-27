@@ -69,12 +69,31 @@ async function appendAudio(source, body, signal) {
 }
 
 export async function playSpeech(revision, target, signal, started, blocked) {
-  const response = await fetch('/api/thinking', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({action:'speak', revision, target}), signal,
-  });
+  function request(fields, signal) {
+    return fetch('/api/thinking', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'speak', revision, ...fields}), signal,
+    });
+  }
+  const response = await request({target}, signal);
   if (response.status === 429) throw new Error('budget');
   if (!response.ok || !response.headers.get('Content-Type')?.startsWith('audio/mpeg')) throw new Error('audio');
+  try {
+    await playResponse(response, signal, started, blocked);
+  } catch (error) {
+    const check = response.headers.get('X-Narration-Id');
+    // A later part can exceed the allowance after HTTP 200. Check only
+    // that stream. Never send another reading target or retry on Stop.
+    if (check && !signal.aborted && error.name !== 'NotAllowedError') {
+      const status = await request({check}, AbortSignal.any([signal, AbortSignal.timeout(2000)]))
+        .catch(() => null);
+      if (status?.status === 429) throw new Error('budget');
+    }
+    throw error;
+  }
+}
+
+async function playResponse(response, signal, started, blocked) {
   const audio = new Audio();
   const stream = globalThis.MediaSource?.isTypeSupported?.('audio/mpeg') &&
     response.body?.[Symbol.asyncIterator] && response.body;

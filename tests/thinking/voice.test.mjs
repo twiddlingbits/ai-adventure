@@ -220,6 +220,29 @@ test("a provider failure or budget denial leaves the visible game intact, and di
   assert.equal(n,2);
 });
 
+test("the local HTTP player can diagnose an interrupted stream without changing the save", {timeout:15000}, async t=>{
+  const root=project(t);
+  let calls=0;
+  const refusal=Promise.withResolvers();
+  const speech=createSpeech({directory:join(root,"private-audio"),apiKey:secret,fetch:async ()=>
+    ++calls===1 ? fakeMp3("first") : refusal.promise});
+  const server=await startPreviewServer(root,{playerDir:root,speech,send:async ()=>jsonReply(opening)});
+  t.after(server.close);
+  const visit=visitor(server.url);
+  const start=await visit({revision:(await visit()).revision,id:randomUUID(),action:"start",story:"dock"});
+  const response=await visit(sound(start.revision,{reply:0}));
+  const check=response.headers.get("X-Narration-Id");
+  assert.ok(check);
+  const reader=response.body.getReader();
+  assert.equal(new TextDecoder().decode((await reader.read()).value),"ID3:first");
+  refusal.resolve(Response.json({detail:{status:"quota_exceeded",message:secret}},{status:401}));
+  await assert.rejects(reader.read());
+  const result=await visit({action:"speak",revision:start.revision,check},429);
+  assert.deepEqual(result,{error:"budget"});
+  assert.equal(calls,2);
+  assert.deepEqual(await visit(),start);
+});
+
 test("loopback playback starts before completion and reuses an identical performance without another charge", {timeout:15000}, async t=>{
   const root=project(t);
   let source;
@@ -616,6 +639,66 @@ test("cast validation rejects undeclared IDs, hidden or ambiguous scripts and ma
   narration(dir,captions);
   const speech={has:()=>true,speak:async ()=>new Response("not an MP3")};
   await assert.rejects(prepareVoice(dir,{file:"rope.mp3",export:true},speech),/MP3/);
+});
+
+test("a second-part quota refusal can be checked privately without another synthesis",async t=>{
+  const dir=castProject(t);
+  const story=readThinkingFolder(dir);
+  const rows=[];
+  const game={hash:story.hash,id:story.id,state:{opening:opening.reply,history:[],scene},
+    performance:{id:"demo",frames:[{reply:[{offset:0},{offset:14}]}]}};
+  const row={revision:"a",game};
+  let paid=0;
+  const deny=Promise.withResolvers();
+  const provider={onListen:r=>rows.push(r),speech:createSpeech({
+    apiKey:secret,directory:join(dir,"voice-cache"),fetch:async ()=>++paid===1 ? fakeMp3("first") : deny.promise,
+  })};
+  const play=()=>speechResponse(provider,[story],"owner",row,sound("a",{reply:0}));
+  const response=await play();
+  assert.equal(response.status,200);
+  const check=response.headers.get("X-Narration-Id");
+  assert.ok(check);
+  const query=(owner="owner",id=check,revision="a")=>speechResponse(provider,[story],owner,row,
+    {action:"speak",revision,check:id});
+  const reader=response.body.getReader();
+  assert.equal(new TextDecoder().decode((await reader.read()).value),"ID3:first");
+  assert.equal((await query()).status,404);
+  deny.resolve(Response.json({detail:{status:"quota_exceeded",message:secret}},{status:401}));
+  await assert.rejects(reader.read(),{status:429});
+  assert.equal((await query()).status,429);
+  assert.equal((await query("other")).status,404);
+  assert.equal((await query("owner",randomUUID())).status,404);
+  assert.equal((await query("owner",check,"stale")).status,409);
+  assert.equal(paid,2);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].voices.status,"budget");
+  assert.deepEqual(rows[0].voices.failure,{reason:"quota",part:2,httpStatus:401});
+  assert.doesNotMatch(JSON.stringify(rows),/private-canary|bell rings|quota_exceeded/);
+  assert.equal(readdirSync(join(dir,"voice-cache")).length,0);
+  t.mock.timers.enable({apis:["Date"],now:Date.now()});
+  t.mock.timers.tick(61_000);
+  assert.equal((await query()).status,404);
+  assert.equal(paid,2);
+});
+
+test("a provider quota refusal differs from a bad key and keeps private errors out of the log",async t=>{
+  const dir=castProject(t);
+  const story=readThinkingFolder(dir);
+  const rows=[];
+  const errors=["quota_exceeded","invalid_api_key"];
+  const provider={onListen:r=>rows.push(r),speech:createSpeech({directory:join(dir,"speech"),apiKey:secret,
+    fetch:async ()=>Response.json({detail:{code:errors.shift(),message:secret}},{status:401})})};
+  const row={revision:"a",game:{hash:story.hash,id:story.id,state:{opening:opening.reply,history:[],scene}}};
+  const play=()=>speechResponse(provider,[story],"owner",row,sound("a",{reply:0}));
+  const denied=await play();
+  assert.equal(denied.status,429);
+  assert.deepEqual(await denied.json(),{error:"budget"});
+  assert.equal((await play()).status,503);
+  assert.deepEqual(rows.map(r=>[r.voices.status,r.voices.failure]),[
+    ["budget",{reason:"quota",part:1,httpStatus:401}],
+    ["failed",{reason:"access",part:1,httpStatus:401}],
+  ]);
+  assert.doesNotMatch(JSON.stringify(rows),/private-canary|bell rings|invalid_api_key/);
 });
 
 test("cached live speech, late stream failures and budget refusals reach the playtest",async t=>{

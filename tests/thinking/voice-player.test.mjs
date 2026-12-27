@@ -615,6 +615,35 @@ test('Blob fallback reuses the same clip when a browser requires another tap', a
   assert.deepEqual(events, ['play','pause','revoke']);
 });
 
+for (const stream of [true,false]) test('an interrupted reading checks its limit without repeating the target, streaming='+stream, async t => {
+  const {input,events,requests} = fakePlayer(t,{stream});
+  const original = globalThis.fetch;
+  const checks = [];
+  globalThis.fetch = async (url,options) => {
+    const payload = JSON.parse(options.body);
+    if (payload.check) {
+      checks.push(payload);
+      return new Response(null,{status:429});
+    }
+    const result = await original(url,options);
+    result.headers.set('X-Narration-Id','this-reading');
+    return result;
+  };
+  t.after(()=>{globalThis.fetch=original;});
+  const notices = [];
+  const queue = speechQueue((_, message) => notices.push(message));
+  const done = queue.start('rev', [{reply:2}]);
+  input.enqueue(Uint8Array.of(12));
+  await tick();
+  if (stream) assert.deepEqual(events, ['play',12]);
+  input.error(new TypeError('connection closed'));
+  await done;
+  assert.equal(requests.length,1);
+  assert.deepEqual(checks,[{action:'speak',revision:'rev',check:'this-reading'}]);
+  assert.equal(notices.at(-1),'Voice limit reached.');
+  assert.equal(queue.active(),null);
+});
+
 test('a spending limit stops autoplay and leaves a local message without retrying', async t => {
   const send = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status:429}));
   const notices = [];
