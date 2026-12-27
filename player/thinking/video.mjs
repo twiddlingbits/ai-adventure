@@ -32,10 +32,9 @@ export function replayPosition(frame, targets) {
 export function illustrationPlayer() {
   const clips = new Map(), stills = new Map();
   let retainedFront = null;
-  // Turning around temporarily detaches the front view. A single-play
-  // location should keep its position until we actually leave that scene.
+  // Turning around temporarily detaches the front view. Keep the intro's
+  // progress until we actually leave that scene.
   function retainFront(url) { retainedFront = url; }
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const observer = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
       const clip = clips.get(target);
@@ -65,18 +64,15 @@ export function illustrationPlayer() {
   const dialogs = new MutationObserver(update);
   for (const dialog of document.querySelectorAll('dialog')) dialogs.observe(dialog, {attributeFilter:['open']});
   document.addEventListener('visibilitychange', update);
-  reduced.addEventListener('change', () => {
-    for (const clip of clips.values()) clip.preference(reduced.matches);
-  });
 
   function defer(img, load) {
     stills.set(img, {load,visible:false});
     observer.observe(img);
   }
-  function mount(slot, url, picture, button, inspect, loop = true) {
+  function mount(slot, url, picture, button, inspect, loopStart) {
     let clip = [...clips.values()].find(item => item.slot === slot && item.url === url);
     if (!clip) {
-      clip = illustrationClip(slot, url, !reduced.matches, loop);
+      clip = illustrationClip(slot, url, loopStart);
       clips.set(clip.video, clip);
       observer.observe(clip.video);
     }
@@ -120,10 +116,10 @@ function replayButton() {
   return button;
 }
 
-function illustrationClip(slot, url, motion, loop) {
+function illustrationClip(slot, url, loopStart) {
   const video = el('video');
   video.muted = video.defaultMuted = video.playsInline = true;
-  video.loop = loop;
+  video.loop = loopStart === 0;
   video.preload = 'auto';
   video.disablePictureInPicture = true;
   video.draggable = false;
@@ -134,30 +130,20 @@ function illustrationClip(slot, url, motion, loop) {
   const retry = el('button', 'picture-retry', 'Try again');
   retry.type = 'button';
   message.append(label, retry);
-  const replay = loop ? null : replayButton();
+  const replay = video.loop ? null : replayButton();
 
   const supported = !!video.canPlayType('video/webm; codecs="vp9"');
   const unsupported = 'This browser can’t play this illustration.';
   let failure = supported ? '' : unsupported;
   let loaded = false, started = false, enlarged = false;
-  // A one-time scene change belongs to this view, never to the game clock.
-  // Only an explicit replay can leave the settled pose during this visit.
-  let finished = !loop && !motion;
+  // Only Replay returns to the intro. Delay a queued tail seek while the
+  // picture is offscreen, behind a menu or detached for a reverse view.
+  let phase = 'intro', playAttempt;
   let picture, button, inspect;
-  const clip = {slot, url, video, visible:false, preference, bind, sync, enlarge};
+  const clip = {slot, url, video, visible:false, bind, sync, enlarge};
   function showLastFrame() {
-    if (finished && Number.isFinite(video.duration) && video.duration > 0)
+    if (phase === 'held' && !video.loop && Number.isFinite(video.duration) && video.duration > 0)
       video.currentTime = Math.max(0,video.duration - 0.001);
-  }
-  function preference(reduce) {
-    if (finished) return;
-    if (reduce && !loop) {
-      finished = true;
-      showLastFrame();
-      reflect();
-    }
-    motion = !reduce;
-    sync();
   }
   function reflect() {
     picture.classList.toggle('loaded', loaded);
@@ -171,7 +157,10 @@ function illustrationClip(slot, url, motion, loop) {
     message.classList.toggle('picture-error', !!failure);
     label.textContent = failure || 'Loading illustration…';
     retry.hidden = !failure || !supported;
-    if (replay) replay.hidden = !loaded || !finished || !!failure;
+    // Leave small draggable tiles and handout controls clear. Their
+    // enlarged view has room for the same Replay button.
+    if (replay) replay.hidden = !loaded || phase === 'intro' || !!failure ||
+      tile || (!enlarged && picture.classList.contains('handout-picture'));
     if (inspect) inspect.hidden = !failure || enlarged;
   }
   function fail(reason) {
@@ -181,7 +170,7 @@ function illustrationClip(slot, url, motion, loop) {
     reflect();
   }
   function sync() {
-    if (!clip.visible || document.hidden || !video.isConnected || failure || (!enlarged && document.querySelector('dialog[open]'))) {
+    if (phase === 'held' || !clip.visible || document.hidden || !video.isConnected || failure || (!enlarged && document.querySelector('dialog[open]'))) {
       video.pause();
       return;
     }
@@ -189,13 +178,22 @@ function illustrationClip(slot, url, motion, loop) {
       started = true;
       video.src = url;
     }
-    if (!motion || finished || (!loop && video.ended)) video.pause();
-    else if (video.paused) video.play().catch(error => {
-      if (error.name === 'AbortError' || failure || !video.isConnected) return;
+    if (phase === 'rewind') {
+      phase = 'tail';
+      video.currentTime = loopStart;
+    }
+    if (!video.paused || video.ended) return;
+    const attempt = video.play();
+    playAttempt = attempt;
+    attempt.catch(error => {
+      if (attempt !== playAttempt || error.name === 'AbortError' || failure || !video.isConnected) return;
       if (error.name === 'NotSupportedError') fail(video.error?.code === 4 ? 'Illustration unavailable.' : unsupported);
       else {
         // The browser may require a gesture even for a silent inline video.
-        preference(true);
+        phase = 'held';
+        video.pause();
+        showLastFrame();
+        reflect();
       }
     });
   }
@@ -228,17 +226,19 @@ function illustrationClip(slot, url, motion, loop) {
     };
   }
   replay?.addEventListener('click', () => {
-    if (!finished || !loaded || failure) return;
+    if (replay.hidden) return;
     // A user gesture may play this clip even when autoplay was suppressed.
     // Reuse the buffered video. No turn, speech or sound event is involved.
-    finished = false;
-    motion = true;
+    phase = 'intro';
+    playAttempt = null;
     video.currentTime = 0;
     reflect();
     sync();
   });
   retry.addEventListener('click', () => {
     failure = '';
+    phase = 'intro';
+    playAttempt = null;
     started = false;
     reflect();
     sync();
@@ -247,11 +247,15 @@ function illustrationClip(slot, url, motion, loop) {
     showLastFrame();
     reflect();
   });
+  // Some browsers don't clear ended until the seek completes.
+  video.addEventListener('seeked', sync);
   video.addEventListener('ended', () => {
-    if (!loop) {
-      finished = true;
-      reflect();
-    }
+    // A previous run can still have an ended event queued during Replay.
+    if (video.loop || video.seeking || !video.ended || failure || phase === 'held') return;
+    const tail = Number.isFinite(video.duration) && loopStart > 0 && loopStart < video.duration;
+    phase = tail ? 'rewind' : 'held';
+    reflect();
+    sync();
   });
   video.addEventListener('loadeddata', () => {
     loaded = true;
