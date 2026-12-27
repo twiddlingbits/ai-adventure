@@ -31,10 +31,15 @@ export function fingerprint(p) {
 
 // Local and hosted saves expose the same public view and use the same command rules.
 export function browserActions(stories, provider) {
-  const catalog = stories.map(story => publicStoryCard(story, story, {
-    illustrated: !!story.art,
-    sound: !!(provider.speech || story.narration?.clips.size || story.effects?.clips.size),
-  }));
+  const catalog = stories.map(story => {
+    // Count all playable views, including reverse views. Covers live outside this map.
+    const files = [...(story.art?.assets.keys() ?? [])];
+    return publicStoryCard(story, story, {
+      illustrated: files.some(file => file.endsWith(".webp")),
+      video: files.some(file => file.endsWith(".webm")),
+      sound: !!(provider.speech || story.narration?.clips.size || story.effects?.clips.size),
+    });
+  });
   function view(revision,saved) {
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;

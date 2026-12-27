@@ -64,7 +64,7 @@ Give the player a reason to start without revealing the solution. Use `\n` insid
 
 An optional `cover.webp` goes beside the story file. Choose a wide 16∶9 image of up to 4 MiB that leaves surprises for the player.
 
-The menu derives **Illustrated** from the in-game pictures. It adds **& Sound** when recordings, sound effects, background audio or live narration are available. A text adventure can also have sound. Leave these labels out of the listing.
+The menu shows **Illustrations · Video · Audio** for a game with all three. It lists only the features available during play. A WebP illustration counts toward **Illustrations** and a WebM clip counts toward **Video**. **Audio** covers recordings, sound effects, background audio or live narration enabled by the host. With none of these, the card says **Text only**. Covers and cast lists alone do not count. Leave these labels out of the listing.
 
 ## Host your own game
 

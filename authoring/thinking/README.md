@@ -163,7 +163,7 @@ The leap brings the open eye within reach for one action. That’s the important
 
 Run `ai-adventure check` in your adventure folder. The free check verifies the header, prose length and any listing or picture files. [Playtest the module](../PLAY.md) to check what the Game Master actually reveals. If you work in the engine repository, see [the checkout commands](../PLAY.md#in-an-engine-checkout).
 
-For [Take a Lantern](../PUBLISH.md#write-a-catalog-listing), add `listing.json` beside `module.md` with exactly `description`, `difficulty` and `duration`. Keep the ID and title in the header. A standalone game without a listing has no menu description. The menu detects **Illustrated** or **Text only** from the pictures used during play. A cover alone counts as text only.
+For [Take a Lantern](../PUBLISH.md#write-a-catalog-listing), add `listing.json` beside `module.md` with exactly `description`, `difficulty` and `duration`. Keep the ID and title in the header. A standalone game without a listing has no menu description. The menu detects **Illustrations**, **Video** and **Audio** from playable media and live narration. A game with only cover art is **Text only**.
 
 Choose a cover that feels like the adventure. Save it as `cover.webp` next to `module.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. If you omit the cover, the menu shows a lantern.
 

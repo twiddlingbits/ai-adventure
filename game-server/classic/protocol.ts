@@ -25,6 +25,7 @@ export interface CatalogView {
     title: string;
     theme?: AdventureTheme;
     illustrated: boolean;
+    video: boolean;
     sound: boolean;
     mode: "Classic";
     updated?: boolean;

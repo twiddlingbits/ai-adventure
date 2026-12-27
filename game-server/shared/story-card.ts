@@ -9,7 +9,7 @@ export interface Listing {
 export function publicStoryCard(
   { id, title }: { id: string; title: string },
   { description, difficulty, duration, cover }: Listing = {},
-  { illustrated = false, sound = false } = {},
+  { illustrated = false, video = false, sound = false } = {},
 ) {
-  return { id, title, description, difficulty, duration, cover, illustrated, sound };
+  return { id, title, description, difficulty, duration, cover, illustrated, video, sound };
 }

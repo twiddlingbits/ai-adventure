@@ -31,22 +31,29 @@ test("a link cannot put a pending start, move or undo under another title", () =
     assert.deepEqual(thinkingLink("?story=a", state, {action}), {item:b, resume:true});
 });
 
-test("catalog sound comes from playback capabilities, never a cast, cover or media description", t => {
+test("cards list stills, video and audio independently without exposing the manifest", t => {
   mockDocument(t);
   const media = {clips:new Map([["private.mp3", {description:"private"}]])};
+  const art = (...files) => ({assets:new Map(files.map(file=>[file,{description:"private"}]))});
+  const still = art("private.webp"), video = art("private.webm"), both = art("private.webm","private.webp");
   for (const [story,speech,expected] of [
     [{cast:{},cover:"cover.webp"},null,"Text only"],
-    [{art:{}},null,"Illustrated"],
-    [{},{},"Text & Sound"],
-    [{art:{},narration:media},null,"Illustrated & Sound"],
-    [{effects:media},null,"Text & Sound"],
-    [{art:{},effects:media},null,"Illustrated & Sound"],
+    [{art:still},null,"Illustrations"],
+    [{art:video,cover:"cover.webp"},null,"Video"],
+    [{art:both},null,"Illustrations · Video"],
+    [{},{},"Audio"],
+    [{art:still,narration:media},null,"Illustrations · Audio"],
+    [{effects:media},null,"Audio"],
+    [{art:video,effects:media},null,"Video · Audio"],
+    [{art:both},{},"Illustrations · Video · Audio"],
     [{narration:{clips:new Map()}},null,"Text only"],
   ]) {
     const entry = {id:"game",title:"Test",description:"A story",module:"private",...story};
     const [item] = browserActions([entry],{speech}).view("start").stories;
     assert.doesNotMatch(JSON.stringify(item), /private/);
-    assert.equal(item.sound,expected.endsWith("Sound"));
+    assert.equal(item.illustrated,expected.includes("Illustrations"));
+    assert.equal(item.video,expected.includes("Video"));
+    assert.equal(item.sound,expected.includes("Audio"));
     const card = storyCard(item,"Thinking",false,null);
     const copy = card.children.find(el => el.className === "card-copy");
     assert.equal(copy.children.find(el => el.className === "card-estimates").textContent, expected);
