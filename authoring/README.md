@@ -11,7 +11,7 @@ AI Adventure is a free, open-source toolkit with **two game engines**. Players t
 
 The usual way to write an adventure is with a **desktop AI assistant**. Describe your world and its puzzles. Your assistant reads the detailed instructions in these guides, writes the files and helps you playtest.
 
-The popular tools are all excellent, each with its own strengths and trade-offs. We built AI Adventure, the adventures and *Take a Lantern* with Codex (mostly Astra, with some Terra). We chose it in part for its excellent writing and image generation.
+The popular tools are all excellent, each with its own strengths and trade-offs. We built AI Adventure, the adventures and *Take a Lantern* with Codex (mostly Astra, with some Terra). We chose Codex in part for the quality of its writing and illustrations. We used Google Veo for the videos and ElevenLabs for narration and sound effects.
 
 Open an empty folder in an assistant that can edit files and run commands. With Node.js 24 or newer installed, paste one of the prompts below. Each one downloads the toolkit from npm and creates a playable starter in a new folder.
 
