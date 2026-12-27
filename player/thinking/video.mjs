@@ -144,11 +144,16 @@ function illustrationClip(slot, url, loopStart, onReplay) {
   const clip = {slot, url, video, visible:false, bind, sync, enlarge,
     waitForIntro:video.loop ? undefined : waitForIntro, finishWait:() => wait?.done()};
   const covered = () => document.hidden || (!enlarged && document.querySelector('dialog[open]'));
-  // Use the same phase change as the Replay button. A slow download or a
-  // stalled decoder must never hold a reading indefinitely.
+  // Give the reading a second to start up, using media time so loading or
+  // pausing doesn't eat into the introduction. Replay still waits for the end.
   let wait;
+  function readyToRead() {
+    if (phase !== 'intro' || failure) return true;
+    const end = hasTail() ? loopStart : video.duration;
+    return loaded && !video.seeking && video.currentTime > 0 && video.currentTime >= end - 1;
+  }
   function waitForIntro(signal) {
-    if (signal.aborted || (!covered() && (phase !== 'intro' || failure))) return;
+    if (signal.aborted || (!covered() && readyToRead())) return;
     return new Promise(resolve => {
       let position = video.currentTime, timer;
       function pause() {
@@ -156,7 +161,9 @@ function illustrationClip(slot, url, loopStart, onReplay) {
         timer = undefined;
       }
       function resume() {
-        if (timer === undefined && !covered()) timer = setTimeout(done, 4000);
+        if (covered()) return;
+        if (readyToRead()) return done();
+        if (timer === undefined) timer = setTimeout(done, 4000);
       }
       function progress() {
         if (video.currentTime <= position) return;
@@ -182,7 +189,7 @@ function illustrationClip(slot, url, loopStart, onReplay) {
       video.currentTime = Math.max(0,video.duration - 0.001);
   }
   function reflect() {
-    if (wait && !covered() && (phase !== 'intro' || failure)) wait.done();
+    if (wait && !covered() && readyToRead()) wait.done();
     picture.classList.toggle('loaded', loaded);
     if (video.videoWidth && video.videoHeight) {
       picture.style.setProperty('--ratio', String(video.videoWidth / video.videoHeight));

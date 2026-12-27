@@ -12,7 +12,7 @@ You don’t need a speech key to play recordings. For live speech, [set up a pro
 
 ## Give the scene time to play
 
-When a new location video appears, the player waits for its first pass to finish before it reads the reply aloud. For a video with a repeating ending, narration starts at `loopStart`. Stills and videos that loop from the beginning have no delay. You can always select Play to hear an available reading right away.
+For a new location video, the player requests narration about one second before the video ends or reaches `loopStart`. The first words may overlap the last second of the action. Leave room for them when planning sound effects. Stills and videos that loop from the beginning have no delay. You can always select Play to hear an available reading right away.
 
 For example, let a bridge fall with a crash, then loop the drifting dust. Check that the crash plays on arrival and the narrator begins as the dust settles. Replay the scene and check that only the picture and the current sound effect restart.
 

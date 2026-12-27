@@ -94,14 +94,21 @@ test('one-shot and tail intros release narration once, whole loops and stills ne
     const ready = media.intro(video)(signal).then(() => readings++);
     visible(video);
     video.fire('loadeddata');
-    video.currentTime = 2.99;
+    const cue = (loop ?? video.duration) - 1;
+    video.currentTime = cue - 0.01;
     video.fire('timeupdate');
     await Promise.resolve();
     assert.equal(readings, 0);
+    video.currentTime = cue;
+    video.fire('timeupdate');
+    await Promise.resolve();
+    assert.equal(readings, 1);
+    assert.equal(replay.hidden, true);
     if (loop) {
       video.currentTime = loop;
       video.fire('timeupdate');
     } else video.end();
+    assert.equal(replay.hidden, false);
     await Promise.resolve();
     assert.equal(readings, 1);
     await ready;
@@ -110,6 +117,26 @@ test('one-shot and tail intros release narration once, whole loops and stills ne
     await Promise.resolve();
     assert.equal(readings, 1);
   }
+});
+
+test('a short introduction needs playback progress and a covered cue waits for the menu', async t => {
+  const {media, place, visible, modal} = setup(t);
+  const {video} = place();
+  video.duration = 0.7;
+  visible(video);
+  let readings = 0;
+  media.intro(video)(new AbortController().signal).then(() => readings++);
+  video.fire('loadeddata');
+  await Promise.resolve();
+  assert.equal(readings, 0);
+  modal(true);
+  video.currentTime = 0.2;
+  video.fire('timeupdate');
+  await Promise.resolve();
+  assert.equal(readings, 0);
+  modal(false);
+  await Promise.resolve();
+  assert.equal(readings, 1);
 });
 
 test('intro timeout measures lack of progress, including when downloads never start', async t => {

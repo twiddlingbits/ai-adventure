@@ -2,7 +2,7 @@
 
 **AI Adventure** is an open-source toolkit for writing, testing and running text adventures with an AI Game Master. It powers [Take a Lantern](https://www.takealantern.com/) and can also run locally or in your own app.
 
-This repository contains the two game engines, the browser players, the game server and the authoring tools. We distribute them together with the author guides in the [ai-adventure npm package](https://www.npmjs.com/package/ai-adventure). The [adventure catalog](https://github.com/twiddlingbits/ai-adventure-catalog) holds the games published on Take a Lantern.
+This repository contains the two game engines, the browser players, the game server and the authoring tools. We distribute them with the author guides on [npm](https://www.npmjs.com/package/ai-adventure). The [ai-adventure package README](toolkit/README.md) explains how to install and use the toolkit. The [adventure catalog](https://github.com/twiddlingbits/ai-adventure-catalog) holds the games published on Take a Lantern.
 
 | Engine | What you write | Who decides what happens |
 | --- | --- | --- |

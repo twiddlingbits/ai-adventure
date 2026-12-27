@@ -37,6 +37,8 @@ First compare the package files with the last verified release. Include shipped 
 
 Use [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for the package `ai-adventure`, GitHub repository `twiddlingbits/ai-adventure` and workflow `npm-publish.yml`. Allow direct publishing and leave separate tag management disabled. Keep two-factor authentication enabled for personal account actions.
 
+Check the [npm listing](https://www.npmjs.com/package/ai-adventure) in a browser after release. The verification workflow compares the registry README with the file in the downloaded archive. If those match but the page is blank, keep the direct [package README](../toolkit/README.md) available and report the display issue to npm. Do not republish to refresh a page.
+
 ## Keep the authoring principles current
 
 Read the [Classic principles](../authoring/classic/PRINCIPLES.md) or [Thinking guide](../authoring/thinking/README.md) when designing or reviewing adventures. Update them as design discussions, implementation, playtests and player feedback reveal lessons other creators and their AI assistants can use. Include a short example and a way to test the advice. Revise earlier guidance when evidence changes. At each milestone closeout, check for missed lessons. Keep private transcripts out of the guide.
