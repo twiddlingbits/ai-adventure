@@ -1,0 +1,11 @@
+# Video authoring verification
+
+Implemented locally in `b50a098`. [Make a video with the toolkit](../../../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) is the starting point for authors. The package instructions, generated draft instructions and contributor guidance all lead to the same command.
+
+- `npm run check` passed. Both `npm test` and `npm run test:all` passed 1,133 tests with the sibling catalog, including the FFmpeg integration test on this computer. The media test uses synthetic footage when a private or explicitly configured FFmpeg is installed. The provider tests always use injected responses.
+- Independent review reproduced a Windows path problem, truncated media, unnecessary private data in job records and an unclear interrupted submission error. Repeat checks confirmed the invalid paths caused no request or file creation. A lost response reserves the job filename and asks the author to check Google Cloud. No automatic resubmission occurs.
+- `npm run toolkit:test` packed and installed the CLI outside the checkout, checked the offline preview and private job ignores, and exercised both starter engines. `npm run docs:check` passed. A separate consumer installed the local archive and validated six games, nine catalog tests and 22 Classic cases. The website development check built 17 guide pages and passed five host tests.
+- With the former Python helper and its virtual environment removed, the installed Node command resumed an existing completed Veo operation. The MP4 matched the original byte for byte. The local workflow extracted a final frame, joined two clips with audio and prepared a silent VP9 WebM and a separate event MP3. Exporting the approved victory edit preserved 129 frames at 24 fps and reproduced the existing MP3 exactly. The comparison WebM used different compression and did not replace the approved game asset.
+- Generating a new shot, uploading for extension and recovering a Cloud Storage result were checked with simulated responses. No new paid video job was submitted. The checks establish local file handling and request construction, not live acceptance of every Veo model and parameter combination.
+
+The runtime, save format, published dependencies and release pins are unchanged. No credentials, temporary job records, master footage or provider tools ship to players.
