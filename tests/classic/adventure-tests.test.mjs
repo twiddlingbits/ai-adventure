@@ -1,19 +1,30 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { catalogFolders } from "../../game-server/shared/adventure-folder.mjs";
 
 function run(folder) {
   return spawnSync(process.execPath, ["scripts/classic/try-adventure.mjs", "--tests", folder],
     { encoding: "utf8" });
 }
 
-test("the folder runner checks the browser demo and the three starter routes offline", () => {
-  const demo = run("examples/classic/the-last-tram");
-  assert.equal(demo.status, 0, demo.stderr);
-  assert.match(demo.stdout, /Passed demo\.case\.json \(6 turns\)/);
+// Discover cases even for games that aren't on the browser menu.
+const examples = readdirSync("examples/classic", { withFileTypes: true })
+  .filter(entry => entry.isDirectory()).map(entry => join("examples/classic", entry.name));
+for (const folder of [...examples, ...catalogFolders("classic")]) {
+  test("offline adventure cases · " + folder, () => {
+    const result = run(folder);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Passed .+\.case\.json \(\d+ turns\)/);
+    if (folder === join("examples/classic", "the-last-tram"))
+      assert.match(result.stdout, /Passed demo\.case\.json \(6 turns\)/);
+  });
+}
+
+test("the folder runner checks all three starter routes offline", () => {
   const starter = run("authoring/classic/templates");
   assert.equal(starter.status, 0, starter.stderr);
   assert.deepEqual(starter.stdout.match(/\S+\.case\.json/g), ["return.case.json", "visit.case.json", "win.case.json"]);

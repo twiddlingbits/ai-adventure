@@ -22,7 +22,7 @@ const print = row => console.log(JSON.stringify(row));
 try {
   print({name, group, start: meter.total()});
   for (const key of selection.length ? selection : Object.keys(scripts)) {
-    const { moves, memory, scene } = scripts[key];
+    const { moves, memory, scene, expectedOutcome } = scripts[key];
     let state;
     if (scene) state = await stagePosition({scene, memory});
     else {
@@ -56,6 +56,11 @@ try {
       }
     }
     if (process.exitCode) break;
+    if (expectedOutcome && (state.history.length !== moves.length || state.outcome !== expectedOutcome)) {
+      print({key, expectedOutcome, expectedMoves:moves.length, outcome:state.outcome, moves:state.history.length});
+      process.exitCode = 1;
+      break;
+    }
   }
 } finally {
   print({total: meter.total()});

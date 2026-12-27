@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "turns": [
+    {"steps":[{"verb":"take","targetId":"sword"}]},
+    {"steps":[{"verb":"strike","targetId":"sword","parameters":{"aim":"other"}}],"expect":{"state":{"lost":true,"properties":{"player.exposed":true}}}},
+    {"control":"undo","expect":{"state":{"location":"lair","properties":{"player.exposed":false}}}},
+    {"steps":[{"verb":"move","targetId":"climb"}]},
+    {"steps":[{"verb":"move","targetId":"up"}]},
+    {"steps":[{"verb":"wait"}],"expect":{"state":{"properties":{"ledge.timeLeft":1}}}},
+    {"steps":[{"verb":"wait"}],"expect":{"state":{"lost":true,"properties":{"ledge.timeLeft":0}}}},
+    {"control":"undo","expect":{"state":{"location":"ledge","properties":{"ledge.timeLeft":1}}}},
+    {"steps":[{"verb":"move","targetId":"jump"}]},
+    {"steps":[{"verb":"wait"}],"expect":{"state":{"lost":true,"properties":{"player.caught":true}}}},
+    {"control":"undo","expect":{"state":{"location":"air"}}},
+    {"steps":[{"verb":"strike","targetId":"sword","parameters":{"aim":"eye"}}],"expect":{"state":{"won":true}}}
+  ]
+}

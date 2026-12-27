@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "turns": [
+    {"steps":[{"verb":"open","targetId":"chest"}]},
+    {"steps":[{"verb":"close","targetId":"chest"}],"expect":{"state":{"properties":{"chest.open":false}}}},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"location":"quay","won":false}}},
+    {"steps":[{"verb":"move","targetId":"east"}]},
+    {"steps":[{"verb":"open","targetId":"chest"}]},
+    {"steps":[{"verb":"take","targetId":"ruby"}]},
+    {"steps":[{"verb":"move","targetId":"west"}],"expect":{"state":{"won":true}}}
+  ]
+}
