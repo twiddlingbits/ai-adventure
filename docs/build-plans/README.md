@@ -90,7 +90,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06Z | Play a location animation once | Player complete locally, adventure art pending | [Plan](06z-play-once/PLAN.md) · [Results](06z-play-once/RESULTS.md) · `76d4d78` |
 | 06AA | One player interface per engine | Verified locally | [Plan](06aa-player-pages/PLAN.md) · [Results](06aa-player-pages/RESULTS.md) · `a39d3a4` |
 | 06AB | A repeating ending in one video | Complete locally | [Plan](06ab-video-loops/PLAN.md) · [Results](06ab-video-loops/RESULTS.md) · `cc202db` |
-| 06AC | Links to an adventure | In progress | [Plan](06ac-story-links/PLAN.md) |
+| 06AC | Links to an adventure | Complete locally | [Plan](06ac-story-links/PLAN.md) · [Results](06ac-story-links/RESULTS.md) · `c51f8ef` |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
