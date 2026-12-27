@@ -126,10 +126,12 @@ test("idle, duplicate, aborted and closed requests cannot answer a different mov
   const other = send(body, new AbortController().signal);
   await assert.rejects(reply({ id, text: "Too late." }), /no longer pending/);
   const second = await next();
-  const answer = { id: second.id, text: "Ready." };
-  const results = await Promise.allSettled([reply(answer), reply(answer)]);
+  const answers = ["Ready.", "Still waiting."].map(text => ({ id: second.id, text }));
+  const results = await Promise.allSettled(answers.map(reply));
   assert.deepEqual(results.map(r => r.status).sort(), ["fulfilled", "rejected"]);
-  assert.equal((await (await other).json()).output[0].content[0].text, answer.text);
+  const accepted = results.findIndex(r => r.status === "fulfilled");
+  assert.match(results[1 - accepted].reason.message, /no longer pending/);
+  assert.equal((await (await other).json()).output[0].content[0].text, answers[accepted].text);
   const last = send(body, new AbortController().signal);
   close();
   await assert.rejects(last, { name: "AbortError" });

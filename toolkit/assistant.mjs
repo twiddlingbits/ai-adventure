@@ -52,7 +52,12 @@ export function assistantBridge(projectDir) {
   const shutdown = new AbortController();
   const pending = new Set();
   function cleanup(folder) {
-    if (pending.delete(folder)) rmSync(folder, { recursive: true, force: true });
+    if (!pending.has(folder)) return;
+    // A slow writer may still know this path. Invalidate the request before
+    // removing the claim, then retry cleanup if its draft is still open.
+    rmSync(join(folder, "request.json"), { force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+    pending.delete(folder);
   }
   function close() {
     process.off("exit", close);
@@ -100,7 +105,7 @@ function pendingRequest(projectDir, id) {
       const file = join(folder, "request.json");
       if (!lstatSync(file).isFile()) continue;
       const request = JSON.parse(readFileSync(file, "utf8"));
-      if (request.id === match[2]) return { folder, request };
+      if (request.id === match[2] && !existsSync(join(folder, "claimed"))) return { folder, request };
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
@@ -137,12 +142,20 @@ export async function assistantCommand(projectDir, args) {
   if (!current) throw stale();
   const { folder, request } = current;
   output(request, answer);
-  // Atomically claim the request once, then publish the complete reply.
+  // Two Windows processes can both rename the same open request file.
+  // Create one exclusive claim and keep it until the preview removes the folder.
   const draft = join(folder, randomUUID());
   try {
     writeFileSync(draft, JSON.stringify(answer), { mode: 0o600, flag: "wx" });
-    renameSync(join(folder, "request.json"), join(folder, "claimed.json"));
-    renameSync(draft, join(folder, "reply.json"));
+    const claim = join(folder, "claimed");
+    writeFileSync(claim, "", { mode: 0o600, flag: "wx" });
+    try {
+      if (!existsSync(join(folder, "request.json"))) throw stale();
+      renameSync(draft, join(folder, "reply.json"));
+    } catch (error) {
+      rmSync(claim, { force: true });
+      throw error;
+    }
   } catch (error) {
     if (["EEXIST", "ENOENT"].includes(error.code)) throw stale();
     throw error;
