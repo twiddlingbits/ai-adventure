@@ -6,7 +6,7 @@ description: Choose a narrator and characters, hear auditions and prepare record
 
 # Cast a Thinking adventure
 
-An adventure can have a cast just as it can have a collection of illustrations. You can also leave casting to the Game Master. Your existing `module.md` is enough. If a detail matters, a line such as “The ferryman tells even the worst news with the cheerful calm of a weather announcer” gives the GM a useful lead.
+If you want spoken narration, you can choose the voices or leave casting to the Game Master. You can skip this chapter entirely for a game without speech. If a detail matters, a line such as “The ferryman tells even the worst news with the cheerful calm of a weather announcer” gives the GM a useful lead.
 
 Follow the [same conventions as images, narration and sound effects](README.md#images-voices-narration-and-sound-effects). A performer has a name because you can use it in many recordings. The GM uses the private description to choose a voice. The audience hears the words of the story.
 

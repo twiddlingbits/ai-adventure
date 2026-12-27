@@ -4,17 +4,19 @@ order: 8
 description: Give an AI Game Master a world to run, illustrate the first scene and decide how to judge unexpected ideas.
 ---
 
-The GM has an 8,000-character notebook. For complicated moves it can try edits on a private draft and calculate quantities before it answers. For instance, it can check how many ferry trips the remaining fuel permits, record the new fuel level, then update the passenger list. Describe the rules in prose. The GM chooses whether to use these tools, up to three calls combined. It saves the final result once. Test that Undo restores all the quantities together.
-
 # Write a Thinking adventure
 
-Write the adventure you’d hand to a friend to run at the table. Describe the places, the people, the objects that matter and how you imagine the player solving the puzzles. Give the Game Master enough to judge an unexpected idea, then leave room for creativity. Be prescriptive only about the things that matter to your plot or story.
+Write the adventure you’d hand to a friend to run as a Game Master. Describe the places, the people, the objects that matter and how you imagine the player solving the puzzles. Give the Game Master enough to judge an unexpected idea, then leave room for creativity. Be prescriptive only about the things that matter to your plot or story.
 
-In Thinking, you write an **adventure module** in `module.md`. The AI Game Master reads it to introduce the story and judge each move. It keeps a private notebook of what changes. Players can type a plan, click an object or drag one thing onto another.
+## Start simple
 
-Imagine a brass bell on a river landing. The rope hangs a foot beyond the player’s reach. A long branch lies on the planks. Across the river, a light burns in the ferryman’s window. What could a player try? Which details would help the Game Master decide whether it works?
+All you need is one file, `module.md`. Give it a [short header](#write-for-the-game-master) with the adventure’s ID and title, then write the adventure in plain English. The AI Game Master reads it, introduces the story and judges each move. You can play the whole adventure in text.
+
+**Adding illustrations is a good first step.** Try [illustrating the opening scene](ILLUSTRATIONS.md#illustrate-your-first-location) so players can see where they are and click things to explore. Include handout and object illustrations. Add [video](ILLUSTRATIONS.md#make-a-video-with-the-toolkit), [spoken narration](#speaking-the-story), [sound effects or background music](EFFECTS.md) in any combination, whenever you like.
 
 ## Make your first scene
+
+Imagine a brass bell on a river landing. The rope hangs a foot beyond the player’s reach. A long branch lies on the planks. Across the river, a light burns in the ferryman’s window. What could a player try? Which details would help the Game Master decide whether it works?
 
 1. [Create the Thinking starter](../#playtest-your-own-adventure) and [play it](../PLAY.md). In *The Waiting Boat*, try to reach the bell with your bare hand. Then look for something longer.
 2. Open `module.md`. Change one fact, such as how high the rope hangs. Restart the preview. Does the introduction reflect the change? Does your puzzle still work?
@@ -104,6 +106,8 @@ The Game Master starts with an empty notebook and can record details it establis
 
 During play, the Game Master sees the last two exchanges and keeps notes on lasting changes. It also sees the introduction on the first two moves. Check that the panel and the story agree after a move. If the player leaves the bag on the boat, both letters should go with it.
 
+The GM has an 8,000-character notebook. For complicated moves it can try edits on a private draft and calculate quantities before it answers. For instance, it can check how many ferry trips the remaining fuel permits, record the new fuel level, then update the passenger list. Describe the rules in prose. The GM chooses whether to use these tools, up to three calls combined. It saves the final result once. Test that Undo restores all the quantities together.
+
 ## What should the player figure out?
 
 In your notes for each location, name any puzzle there. Say what the player must work out, what they can notice and which details the Game Master can supply once they have the idea. Skip this for locations without a puzzle.
@@ -141,13 +145,15 @@ For motion, [prepare a downloaded video](ILLUSTRATIONS.md#prepare-a-downloaded-c
 
 [Illustrate a location and its reverse view](ILLUSTRATIONS.md), add clickable objects and exits, then test the changes after a move and after Undo. The [quay example](ILLUSTRATIONS.md#prepare-the-files) uses the opening above.
 
-## Speaking the story
-
-Your existing module is enough. With speech enabled, the GM can cast voices and add acting directions while writing a reply. It can remember a casting choice in its private notebook. If a detail matters, say it in ordinary prose. For example, “The ferryman tells even the worst news with the cheerful calm of a weather announcer.”
-
 Use an object for something the player can interact with now. Use a handout for a discovery the player can revisit in the story. See [Choose an object or a handout](ILLUSTRATIONS.md#choose-an-object-or-a-handout) for an example that uses both.
 
-An adventure can have a cast just as it can have a collection of illustrations. [Cast a Thinking adventure](VOICES.md) explains how to audition voices and enable live narration during play. You can also [mix recorded and live narration](NARRATION.md). Try a line of dialogue surrounded by narration. Listen for the same narrator on both sides, even if the mood changes. Check handout clues word for word.
+## Speaking the story
+
+**Spoken narration is optional.** The Game Master writes the story whether or not anyone reads it aloud. You can supply [recorded passages](NARRATION.md), enable [live speech](VOICES.md#try-it-without-choosing-a-cast) or mix both. For example, record the ferryman’s greeting once and let live voices answer the player’s questions.
+
+Players don’t need an ElevenLabs account or speech key to hear recordings. For live speech, the computer or service running the adventure needs [access to speech generation](../PUBLISH.md#who-pays-for-speech). You can [choose the voices](VOICES.md) or let the Game Master cast them. If a detail matters, say it in ordinary prose. For example, “The ferryman tells even the worst news with the cheerful calm of a weather announcer.”
+
+Try a line of dialogue surrounded by narration. Listen for the same narrator on both sides, even if the mood changes. Check handout clues word for word.
 
 You can also [prepare music and sound effects](EFFECTS.md) for the GM to choose during play. Try a background loop of water against the pilings and a single knock at the post office door. Under **Audio**, **Narration/SFX** controls GM replies and one-time sounds. **Background** controls music and ambience. Both start on. The three squares set the background level. The browser remembers that level and both checkboxes across games on the same site. Item and handout readings wait for **Play**.
 

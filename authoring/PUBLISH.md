@@ -20,9 +20,15 @@ Two questions help narrow it down. **Who pays for the Game Master’s model call
 
 ## Who pays for speech?
 
-For Thinking, [cast the adventure](thinking/VOICES.md) with your own account. Ship the voice list in `voices/voices.json` and [pre-recorded narration](thinking/NARRATION.md) in `narration/narration.json` with its approved MP3s. For [sound effects](thinking/EFFECTS.md), include `effects/effects.json` and its listed MP3s. As with `images/images.json`, the server needs the collection to make choices. Keep it out of public browser assets. Confirm rights to distribute every clip and check the destination's submission rules first. A desktop or mobile game can play these files without a speech key. For live narration use a publisher service with a private key and budget, or let the player supply a key privately on their device. Never bundle a publisher key.
+**Spoken narration is optional in Thinking.** You can publish a text or illustrated adventure without a cast, recordings or a speech key. The Game Master still writes each reply. Its model calls are separate from any cost of reading the reply aloud.
 
-Each host funds its own live narration and connects the cast to voices in its workspace. Rehearse the transition from a recording to live dialogue with that host. Take a Lantern would use its own account if it enables live speech. This toolkit feature does not change what the catalog accepts or what the site currently offers.
+- **Recorded narration.** Include `narration/narration.json` and the [approved MP3s](thinking/NARRATION.md). If you use a paid service, you pay when you create the recordings. Players can listen without an ElevenLabs account.
+- **Live narration.** The host supplies and pays for speech generation. When you run the game locally, you’re the host. For a distributed app, keep the publisher’s key on a server or let players supply their own key privately on their devices. Never bundle a publisher key.
+- **Both.** Try a recorded greeting followed by a live answer to a player’s question. Listen for changes in voice or volume.
+
+If you [choose a cast](thinking/VOICES.md), include `voices/voices.json`. Otherwise the GM can cast the voices. [Sound effects and music](thinking/EFFECTS.md) work independently of narration. Include `effects/effects.json` and its listed MP3s if you use them.
+
+Keep the manifests on the server and confirm distribution rights for each clip. Check which media and services your host supports before sharing. A cast list alone doesn’t enable live speech.
 
 ## Run it on your computer
 

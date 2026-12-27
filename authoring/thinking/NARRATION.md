@@ -6,7 +6,9 @@ description: Give the Game Master approved MP3s to weave into a reply or play fo
 
 # Mix recorded and live narration
 
-**Pre-recorded narration** is a finished performance supplied with the adventure. **Live narration** is spoken during play. Both can use the same [cast](VOICES.md). For instance, record the ferryman’s call once and let the GM improvise what happens before and after it.
+**Pre-recorded narration** comes with the adventure. **Live narration** is generated as you play. Both are optional, and you can mix them. For instance, record the ferryman’s call once and let the GM improvise what happens before and after it.
+
+You don’t need a speech key to play recordings. For live speech, [set up a provider](VOICES.md#try-it-without-choosing-a-cast) on the host.
 
 ## List the recordings
 
