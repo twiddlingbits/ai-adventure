@@ -42,6 +42,10 @@ For private Thinking feedback, add `--playtest` to either play command. Each new
 
 For illustrated adventures, [record each art prompt](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/thinking/ILLUSTRATIONS.md#keep-a-prompt-history) in `ART-PROMPTS.md` beside the module. Run `ai-adventure describe-images` to prepare the finished stills and silent videos for an independent review. The guide explains how to apply the descriptions afterward.
 
+### Make a video illustration
+
+Ask your AI assistant to plan the shot and run `ai-adventure video --help`. The [video workflow](https://github.com/twiddlingbits/ai-adventure/blob/main/authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) covers optional Google Veo generation, recovering a job, joining shots and exporting silent WebM with a separate event sound. You can edit existing clips with FFmpeg offline. Only `generate` and `extend` with `--accept-cost` submit a paid job. Players need neither Google credentials nor FFmpeg.
+
 ## Choose a Game Master for local testing
 
 - **Your desktop AI assistant** uses its existing session and service limits. No separate API key is needed. Keep the assistant active while you play. It follows the generated `AGENTS.md` to read and answer each request.

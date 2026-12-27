@@ -139,6 +139,7 @@ try {
   for (const guide of [entry,readFileSync(join(pkg,"authoring/thinking/ILLUSTRATIONS.md"),"utf8")]) {
     assert.match(guide,/ART-PROMPTS\.md/);
     assert.match(guide,/describe-images/);
+    assert.match(guide,/ai-adventure video/);
   }
   for (const [, target] of entry.matchAll(/`((?:authoring\/|toolkit\/)[\w./-]+\.md|README\.md|package\.json)`/g)) {
     assert.ok(existsSync(join(pkg, target)), "Missing installed guide " + target);
@@ -186,11 +187,19 @@ try {
       { ...options, stdio: "inherit" });
   }
   assert.equal(run(root, "--version").trim(), manifest.version);
+  assert.match(run(root,"video","--help"),/--accept-cost/);
+  assert.match(run(root,"video","generate","--project","test-project","--prompt","Rain on the river",
+    "--output","rain.mp4"),/No upload or charge/);
+  assert.ok(!existsSync(join(root,"rain.mp4")) && !existsSync(join(root,"rain.operation.json")));
+  assert.ok(existsSync(join(pkg,"toolkit/video-media.mjs")));
+  assert.ok(!existsSync(join(root,"node_modules/google-auth-library")));
   for (const engine of ["classic", "thinking"]) {
     const cwd = join(root, engine);
     assert.equal(realpathSync(run(root, "guide", "--" + engine).trim()), realpathSync(join(pkg, "authoring", engine, "README.md")));
     run(root, "create", engine, "--" + engine);
     const guide = readFileSync(join(cwd, "AGENTS.md"), "utf8");
+    assert.match(guide,/ai-adventure video/);
+    assert.match(readFileSync(join(cwd,".gitignore"),"utf8"),/\*\.operation\.json/);
     assert.equal(readFileSync(instructions, "utf8"), "# Existing project instructions");
     assert.match(guide, new RegExp("guide --" + engine));
     assert.match(guide, /play --assistant/);

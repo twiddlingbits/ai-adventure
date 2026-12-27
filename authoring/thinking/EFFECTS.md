@@ -45,6 +45,20 @@ Each entry needs three strings. Use the exact MP3 filename in `file`, the playba
 
 Keep the 1–32 listed MP3s beside `effects.json`. Use at most 64 KiB for the JSON, 10 MiB per background, 1 MiB per event and 32 MiB for all clips. Unlisted files stay out of the build.
 
+## Pair sound with video
+
+A finished illustration WebM has no audio track. If the approved master contains the sound you want, [prepare both files locally](ILLUSTRATIONS.md#make-a-video-with-the-toolkit) with FFmpeg installed. From the draft root, use new filenames in the existing media folders.
+
+```sh
+ai-adventure video prepare --video .ai-adventure/video/wake-master.mp4 --output images/wake.webm --audio effects/wake.mp3
+```
+
+Listen to the exported MP3 and check that its duration and timing match the edited action. If the source has no audio, supply or create a separate sound. Add an `event` entry to `effects/effects.json`, such as `{"file":"wake.mp3","kind":"event","description":"On the first climb, a pebble wakes the dragon with a scrape and a breath."}`. In `module.md`, describe the same first-climb condition for `wake.mp3` and the waking illustration. The filenames and descriptions help the GM choose both on the appropriate turn. Validate the files and sizes above.
+
+Sound and picture are **separate choices**. There is no automatic binding or frame-accurate synchronization between the MP3 and WebM. Playback can be delayed or blocked, narration can soften the effect, and the player can disable sound. Test the scene in the player, including the first visit, a return, Undo, replay and sound off. Replay and video loops do not repeat the event. If the picture loops, avoid an event that implies a repeated sound is synchronized to every visual cycle. Use a suitable `ambience` loop for continuous sound when needed, understanding that it is independent of the video loop. The story and clues must still make sense without sound or motion.
+
+The GM can choose **one event per reply**. Try visiting a bend and a ledge in separate moves, then climb straight to the ledge in one move. If both arrivals have sounds, decide which matters most. For example, “On a continuous climb, the scrape at the bend is lost in the rush of wings at the ledge.” Check the selected event in the playtest history.
+
 ## Carry a loop across scenes
 
 Music and environmental sound share one background. For example, replace the river entry with `{"file":"crossing.mp3","kind":"ambience","description":"Quiet strings on the landing and aboard the boat."}`. The generator used to make it stays out of the file. You can simply tell the GM in `module.md` that the same music follows the player from the landing to the boat and ends on the far bank.

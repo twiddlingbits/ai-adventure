@@ -84,6 +84,10 @@ Provide Markdown guides for assistants and creators, a human-readable site gener
 
 An invalid upload creates no playable copy or save. Start a fresh game to play a revision. Restoring an earlier save loads its original version. A creator may share the adventure file, which contains potential spoilers. Each recipient imports an independent private copy with a fresh game. Neither party gets access to the other's saves or transcript. Public catalog entries require separate review.
 
+### Video authoring
+
+An author or assistant can [prepare a Thinking video](../../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) with the installed Node CLI. Support private, optional Veo generation and extension, offline request previews and recovery by operation ID without a second submission. Local frame extraction, editing and export work independently of Google. Preserve sources, keep job files private and validate the silent VP9 WebM before delivery. Sound is a separate optional event. Playback and ordinary installs require no cloud authoring access, Python or FFmpeg.
+
 ### How an authoring assistant tests a draft
 
 **In Classic use the same engine as play.** Give the assistant a local, headless test runner first. Load an adventure and a separate set of cases into an isolated, disposable run. Use the same loader, briefing, action checks and turn resolution as the website. Start fresh or branch from a reached test position. Keep test expectations, separate answer keys and inspection tools out of both modes. Classic withholds hidden solutions in ordinary play. Thinking includes the author’s entire module and secrets, so check that they stay out of public replies until earned. No deployment, real saves, model key or network access is required for the default checks.

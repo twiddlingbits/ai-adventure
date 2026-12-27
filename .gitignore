@@ -7,5 +7,6 @@ dist/
 *.local
 .local-saves/
 .ai-adventure/
+*.operation.json
 .turnzero/
 .tzteam/

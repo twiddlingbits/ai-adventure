@@ -14,6 +14,7 @@ const help = `AI Adventure
   ai-adventure guide [--classic | --thinking]
   ai-adventure check [folder]
   ai-adventure describe-images [folder] [--apply]   Blind review, then apply JSON on stdin
+  ai-adventure video --help   Make, resume, join and prepare video illustrations
   ai-adventure test [folder]
   ai-adventure build [folder] [--out <output-root>]
   ai-adventure play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
@@ -50,7 +51,7 @@ function create(dir, engine) {
     writeFileSync(join(dir,"module.md"),module.replace(/^id: .+$/m,"id: "+id));
   }
   cpSync(join(template, "tests"), join(dir, "tests"), { recursive: true });
-  writeFileSync(join(dir, ".gitignore"), ".env*\n.ai-adventure/\nnode_modules/\ndist/\n");
+  writeFileSync(join(dir, ".gitignore"), ".env*\n.ai-adventure/\n*.operation.json\nnode_modules/\ndist/\n");
   cpSync(join(root, "toolkit/AUTHOR.md"), join(dir, "AGENTS.md"));
   console.log("Created " + engine + " draft in " + dir + "\n" +
     "Run these commands in that folder.\n  ai-adventure check\n  ai-adventure test\n" +
@@ -101,6 +102,10 @@ async function preview(dir, options) {
 async function main([command, ...args]) {
   if (!command || command === "--help" || command === "help") return console.log(help);
   if (command === "--version") return console.log(JSON.parse(readFileSync(join(root, "package.json"))).version);
+  if (command === "video") {
+    const { videoCommand } = await import("./video.mjs");
+    return console.log(await videoCommand(args));
+  }
   if (command === "gm") {
     const { assistantCommand } = await import("./assistant.mjs");
     return assistantCommand(process.cwd(), args);

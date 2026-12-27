@@ -144,6 +144,78 @@ Sketch a floor plan before you generate pictures. Mark where the player stands, 
 
 Use one silent VP9 WebM per illustration in `images/`. Keep the public cover a still `cover.webp`. If you replace a WebP, change the filename everywhere it occurs, including `from`, object targets, recordings and tests.
 
+### Plan and make the shots
+
+1. Decide what happens in the story before choosing movement. Sketch where the player stands, what is visible or hidden, and the state before and after the action. For a pebble waking a dragon, the first frame has the dragon asleep and the last has one eye open. On a return visit the eye should already be open. The video illustrates those facts; the module and the GM still decide what happens.
+2. Choose a camera position and keep the path, light, character, movable objects and scale consistent with the neighboring views. Make or select a starting image and an ending image. Review both before spending time on motion. Check for misplaced objects, visible secrets and a viewpoint that contradicts the story. The ending should work as a held pose if the clip plays only once.
+3. Use an editor, an animator or a video generator to create each short shot. If the tool accepts starting and ending frames, provide the matching images and describe the camera, subject, action and sound. Ask for only the movement needed. If it does not, use reference images or animate the scene manually. Model outputs can invent people or duplicate objects, so inspect the whole shot, not just its first and last frames. Keep original files, exact prompts and reference order in the [prompt history](#keep-a-prompt-history). Use media you have permission to distribute and keep account credentials and private material out of prompts.
+4. For a longer sequence, end one shot on a pose that can begin the next. Extract its actual final frame, inspect it, and use it as the next shot’s starting reference when the tool supports that. Some tools offer native extension; follow their input and duration rules. A reference image guides a model but does not guarantee identical frames, movement or sound. If an action or join looks wrong, revise the frames or split the action into simpler shots.
+5. Join the approved shots in an editor or with FFmpeg. Match their frame size, frame rate and audio layout. Re-encode if necessary, then watch the join for jumps, duplicated frames, changing anatomy and sound discontinuities. Save a master with its sound before exporting a separate silent game video. Keep the original shots so another edit does not degrade them.
+
+Choose whether the finished movement plays once, repeats in full or has a one-time introduction followed by a repeating tail. A single clip can be enough. For an introduction and tail, the result is **one WebM** with the loop boundary recorded below. Match the tail’s last frame to its first, including the camera and lighting. A model may not follow either frame exactly, so check the actual exported frames.
+
+### Make a video with the toolkit
+
+You can start with a clip you already have. Ask your assistant to run `ai-adventure video --help`. For example, “Join my two shots, let the dragon wake once and keep breathing, then show me the result with its sound. Use only my local files.”
+
+Work in a **private folder** outside your submission, such as `.ai-adventure/video/` inside the draft. Create it first. Run the examples there. Keep the source MP4s, reference frames and job records there too. Each output needs a new filename in an existing folder. Add only finished game assets to the media folders.
+
+#### Edit existing shots locally
+
+Install FFmpeg with H.264, VP9 and MP3 support. Put it on your PATH or set `AI_ADVENTURE_FFMPEG` to its full executable path. These commands work offline without a Google account.
+
+```sh
+ai-adventure video final-frame --video wake.mp4 --output awake.png
+ai-adventure video stitch --output edit.mp4 wake.mp4 breathing.mp4
+ai-adventure video prepare --video edit.mp4 --output bend.webm --loop-start 8 --kbps 1800 --audio wake.mp3
+```
+
+- **Extract** the last decoded frame for comparison or as the next shot’s start. When the player changes position, use that reference to match the dragon’s pose from the new viewpoint.
+- **Join** two or more approved shots in order. Match dimensions and frame rates first. Give every shot sound or make them all silent. The command re-encodes a new MP4. Watch and listen across the cut.
+- **Prepare** a silent VP9 WebM from the edited master. Skip the join and use a single shot if that tells the story. Include `--audio` only for a master with sound. It extracts the entire soundtrack as a separate MP3. For a one-time sound lasting only as long as the first shot, prepare that shot separately or trim the audio in your editor.
+- **Check** the size and timing. The command validates the WebM and rejects a video larger than 4 MiB or an event sound larger than 1 MiB. For two eight-second shots, the example uses 1800 kbps in place of the default 2500 to stay within the video limit. If the file is still too large, shorten the edit or lower the rate and inspect fine details again.
+
+Copy the approved WebM to `images/` and the optional MP3 to `effects/`. Add the corresponding entries yourself. The command leaves the manifests unchanged. Match `--loop-start` in seconds to `loopStart` in the [image entry](#let-a-location-change-once). Omit both for a single pass. [Pair a sound with the video](EFFECTS.md#pair-sound-with-video) and check the timing in play.
+
+#### Generate a shot with Google Veo
+
+Generation is optional. Preview a shot with the author’s Google Cloud project ID in place of `my-project`. The preview checks local inputs and shows the request settings. It does not sign in, upload a file, quote a price or submit a job.
+
+```sh
+ai-adventure video generate --project my-project --start-frame asleep.png --last-frame awake.png --prompt "Fixed view from the bend. A pebble taps the snout. One eye opens. A quiet scrape, then silence." --output wake.mp4
+```
+
+Use text alone, a starting image, or [a start and end frame](https://docs.cloud.google.com/gemini/platform/models/video/generate-videos-from-first-and-last-frames). For [subject references](https://docs.cloud.google.com/gemini/platform/models/video/generate-videos-from-references), use `--ref-image` up to three times with an eight-second shot and no boundary frames. Supply PNGs or JPEGs. The default is one eight-second 16:9 shot at 720p with sound using `veo-3.1-generate-001` in `us-central1`. For other options see `video --help` and the [model’s supported combinations](https://cloud.google.com/vertex-ai/generative-ai/docs/models/veo/3-1-generate).
+
+Before contacting Google, check the author’s permission, [current prices](https://cloud.google.com/vertex-ai/generative-ai/pricing), budget, model access and rights to the inputs. To set up this computer once, use a project with billing and Vertex AI enabled. Install Google’s authentication library in your private tools folder and [configure Application Default Credentials](https://cloud.google.com/docs/authentication/provide-credentials-adc). For a local Google Cloud CLI sign-in, run these in PowerShell or a Unix shell.
+
+```sh
+npm install --prefix "$HOME/.ai-adventure/video" --ignore-scripts google-auth-library
+gcloud auth application-default login
+```
+
+Keep credentials outside the adventure. Supply `--project` on each preview and submission or set `GOOGLE_CLOUD_PROJECT` in your shell. Override the region with `--location` or `GOOGLE_CLOUD_LOCATION`.
+
+**To submit one paid job**, repeat the reviewed command with `--accept-cost`. Google receives the prompt, selected media and generation settings. Keep the adjacent `wake.operation.json` private. It identifies the job. You can also choose a new private path with `--operation-file`.
+
+#### Recover or extend a clip
+
+If polling stops, keep the job record and resume it. This checks the existing operation and downloads its result. It never asks Veo to generate another shot. Supply a new `--output` if the destination already exists or you used a custom job filename.
+
+```sh
+ai-adventure video resume --operation-file wake.operation.json --output recovered.mp4
+```
+
+Polling waits up to 1,200 seconds by default. Use `--timeout` to change that interval. A local timeout does not cancel the remote job. If the record is empty or incomplete, check Google Cloud for the original request before considering another submission. An interrupted connection can hide a successful charge.
+
+To ask Veo to [extend a compatible clip](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/extend-a-veo-video), preview the following command with your own private Cloud Storage bucket.
+
+```sh
+ai-adventure video extend --project my-project --bucket gs://my-private-bucket/shots --video wake.mp4 --prompt "The eye stays open. The dragon breathes slowly." --output longer.mp4
+```
+
+Only add `--accept-cost` after reviewing the upload and cost. This sends the input MP4 to a new object in that bucket. Both generation commands accept `--output-gcs gs://my-private-bucket/results/` to store results in Cloud Storage too. Uploaded inputs and cloud results remain there until you or your storage policy remove them. Check storage permissions and charges. Review the resulting action before using it, then [record the prompt](#keep-a-prompt-history) without project identifiers or credentials.
+
 ### Let a location change once
 
 A dragon wakes when a pebble lands on its snout. The pebble falls once. While the player reads, the dragon keeps breathing with one eye open. Export both movements as **one video**. In `images/images.json`, set `loopStart` to the time in seconds when the breathing begins.
@@ -171,12 +243,12 @@ This works for locations, objects, handouts and reverse views. Use a number in s
 1. End the introduction on a pose that can last. Match the first and last poses of the repeating section, including camera, lighting and background. With a generator that supports start and end frames, use the introduction’s last frame for both. Watch for extra blinks, duplicated falls or a second attack.
 2. Join the clips at the same resolution and frame rate. Count from the beginning of the finished video. At 24 frames per second an introduction of 192 frames lasts eight seconds. Avoid a duplicated pause at the join. Keep the exits and object targets usable throughout.
 3. Encode an opaque 8-bit 4:2:0 VP9 WebM with one video track, no audio, a duration and track information before the frames. **Put a keyframe at the beginning and at the loop boundary.** A keyframe at the first repeated frame helps the browser seek directly to it. Keep the initial cluster small for a quick start. Check the [sound effects guide](EFFECTS.md) for one-time sounds.
-4. Verify the exported timestamps. If the cut changes, update the keyframe and the JSON together. Passing validation alone does not establish that the join is smooth.
+4. Verify the exported timestamps. If the cut changes, update the keyframe and the JSON together. Passing validation alone does not establish that the join is smooth. For a clip that plays once or repeats from the beginning, leave out the extra boundary keyframe and set its `loopStart` as in the table.
 
-For an eight-second introduction in a finished 24 fps edit, these FFmpeg commands encode the file and list its keyframe times in seconds. Look for `0.000000` and `8.000000` in the output. Additional keyframes are fine.
+For an eight-second introduction in a finished 24 fps edit, use the toolkit to encode the file, then optionally use FFprobe to list its keyframe times in seconds. Look for `0.000000` and `8.000000` in the output. Additional keyframes are fine.
 
 ```sh
-ffmpeg -i edit.mp4 -map 0:v:0 -an -c:v libvpx-vp9 -pix_fmt yuv420p -crf 32 -b:v 0 -force_key_frames 0,8 images/bend.webm
+ai-adventure video prepare --video edit.mp4 --loop-start 8 --kbps 1800 --output images/bend.webm
 ffprobe -v error -select_streams v:0 -skip_frame nokey -show_entries frame=best_effort_timestamp_time -of csv=p=0 images/bend.webm
 ```
 
@@ -186,7 +258,7 @@ Test in the game on **desktop and phone**. Watch the introduction, the transitio
 
 **Replay video** restarts a completed introduction or single pass from the beginning. Try it in the enlarged view as well. Looping and replaying spend no turns and never repeat a sound cue or narration. A whole-file loop simply repeats. A player can act immediately, even during the introduction. Write the number of turns available into the module if timing matters.
 
-Visible video plays automatically when the browser allows it. Test a slow load and blocked autoplay. Keep the text and named actions sufficient to play even if the picture never moves. The GM chooses the scene from your description and the story, independently of the video clock.
+Visible video plays automatically when the browser allows it. Test a slow load and blocked autoplay. Keep the text and named actions sufficient to play even if the picture never moves. The GM chooses the scene from your description and the story, independently of the video clock. A finished WebM is silent. To use sound from the master, prepare a separate MP3 and [describe its matching event](EFFECTS.md#pair-sound-with-video). The GM chooses the sound separately; the game does not bind it to the video or guarantee frame-perfect synchronization.
 
 Use the [independent illustration review](#describe-the-finished-illustrations) for video too. Run `ai-adventure describe-images` and pass only its `review` object to a fresh reviewer who can inspect video. The command copies the complete clip under a random name and removes identifying metadata. Keep the module, prompts, original filenames and expected details out of the brief.
 

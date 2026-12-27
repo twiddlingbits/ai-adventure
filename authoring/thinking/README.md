@@ -137,6 +137,8 @@ Run `ai-adventure check` and build into a fresh folder. Play through the moment 
 
 ## Illustrate your adventure
 
+For a moving scene, [make a video with the toolkit](ILLUSTRATIONS.md#make-a-video-with-the-toolkit). Start with the player’s viewpoint and decide which action happens once and what keeps moving.
+
 [Illustrate a location and its reverse view](ILLUSTRATIONS.md), add clickable objects and exits, then test the changes after a move and after Undo. The [quay example](ILLUSTRATIONS.md#prepare-the-files) uses the opening above.
 
 ## Speaking the story

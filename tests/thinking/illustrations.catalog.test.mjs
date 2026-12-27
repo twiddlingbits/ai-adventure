@@ -336,7 +336,8 @@ test("the dragon's first climb changes the visible artwork and undo restores the
   assert.ok(games.picture(token,"dragon",start.game.scene.image));
   assert.equal(start.game.exitMarkers.length,1);
   assert.ok(games.picture(token,"dragon","sleeping.webp"));
-  assert.equal(games.picture(token,"dragon","victory.webp"),undefined);
+  const victory = dragon.art.images.find(image=>/^victory\.web[pm]$/.test(image.file)).file;
+  assert.equal(games.picture(token,"dragon",victory),undefined);
   const next = await games.act(token,request(start,"move",{text:"Climb the path"}));
   assert.equal(next.game.scene.image,pathImage);
   assert.equal(games.picture(token,"dragon",start.game.scene.image),undefined);
