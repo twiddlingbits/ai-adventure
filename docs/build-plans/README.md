@@ -91,7 +91,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06AA | One player interface per engine | Verified locally | [Plan](06aa-player-pages/PLAN.md) · [Results](06aa-player-pages/RESULTS.md) · `a39d3a4` |
 | 06AB | A repeating ending in one video | Complete locally | [Plan](06ab-video-loops/PLAN.md) · [Results](06ab-video-loops/RESULTS.md) · `cc202db` |
 | 06AC | Links to an adventure | Complete locally | [Plan](06ac-story-links/PLAN.md) · [Results](06ac-story-links/RESULTS.md) · `c51f8ef` |
-| 06AD | Interrupted narration | In progress | [Plan](06ad-narration-errors/PLAN.md) |
+| 06AD | Interrupted narration | Complete locally | [Plan](06ad-narration-errors/PLAN.md) · [Results](06ad-narration-errors/RESULTS.md) · `e8a37b5` |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
