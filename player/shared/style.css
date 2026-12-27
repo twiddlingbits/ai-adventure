@@ -1621,3 +1621,15 @@ body:has(#catalog:not([hidden])) .page footer > span:last-child { display:inline
 }
 .catalog .shelf-problem button:hover {background:#315f4c}
 .catalog .shelf-problem button:disabled {cursor:wait}
+
+/* A shared story opens on its cover. Leave the full library one tap away. */
+.page:has(#catalog.linked-story:not([hidden])) .masthead,
+.linked-story :is(.catalog-intro, .shelf-heading) { display:none }
+.page .catalog.linked-story { max-width:440px; padding-bottom:32px }
+.linked-story .all-stories {
+  display:inline-block;
+  padding:16px 0;
+  color:var(--accent);
+  font:600 16px/1.5 "Segoe UI",sans-serif;
+  text-underline-offset:.2em;
+}

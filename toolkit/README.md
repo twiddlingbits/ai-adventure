@@ -147,7 +147,9 @@ Run `npm install ai-adventure` in your app. Choose the entry point that fits you
 | `…/player/classic` and `…/player/thinking` | Bundle the browser entry point and styles for your engine. Use the HTML from the same installation. |
 | `…/player/classic.html` and `…/player/thinking.html` | Read the matching HTML body at build time. Both include their own menus, controls and dialogs. |
 
-For example, a host can build the Thinking page with Node.js. Insert this body into a document with a viewport meta tag and load your bundled `import "ai-adventure/player/thinking"` entry as a module. Build with Vite in production mode. Serve the Thinking page at `/` as the shared picker and the Classic page at `/classic.html` using `classic` in both paths for the latter. For a Classic-only picker, set `data-engine="classic"` on the root page’s `<html>` element. A link such as `/classic.html?story=harbor` opens the selected adventure.
+For example, a host can build the Thinking page with Node.js. Insert this body into a document with a viewport meta tag and load your bundled `import "ai-adventure/player/thinking"` entry as a module. Build with Vite in production mode. Serve the Thinking page at `/` as the shared picker and Classic at `/classic.html`.
+
+To support links that players can copy, also serve the Thinking page at `/thinking.html` and add `data-story-links` to the `<html>` element of both the picker and that page. The player uses `/thinking.html?story=harbor` and `/classic.html?story=harbor`. The ID selects the adventure. The recipient plays their own journey. Thinking opens a matching save or offers **Begin the story** before calling the Game Master.
 
 ```js
 import { readFileSync } from "node:fs";

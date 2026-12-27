@@ -12,6 +12,24 @@ export function journeyAction(item, game = undefined) {
   return 'begin';
 }
 
+// A shared link identifies a catalog entry, never a particular run.
+export function storyAddress(engine, id) {
+  return '/' + engine + '.html?story=' + encodeURIComponent(id);
+}
+
+export function thinkingLink(search, state, pending) {
+  const ids = new URLSearchParams(search).getAll('story');
+  // The tab may already be awaiting a result. Only the original request can
+  // safely be retried and its button must stay with the original adventure.
+  const target = pending ? (pending.action === 'start' ? pending.story : state.game?.story)
+    : ids.length === 1 ? ids[0] : null;
+  const item = state.stories.find(story => story.id === target);
+  if (!item) return null;
+  // Starting Thinking calls a live GM. Opening a link alone must never start
+  // a journey, including a replay after victory or replacing another save.
+  return {item, resume: pending ? pending.action !== 'start' : journeyAction(item, state.game) === 'resume'};
+}
+
 // A shared-menu replay is valid only for the exact victory the player saw.
 export function classicReplayToken(item) {
   const save = item.saved;

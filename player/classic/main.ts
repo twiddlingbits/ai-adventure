@@ -1,7 +1,7 @@
 import "../shared/style.css";
 const initialTitle = document.title;
 const siteName = initialTitle.split(/ [·|] /)[0];
-import { journeyAction, classicReplayToken } from "../shared/story-card.js";
+import { journeyAction, classicReplayToken, storyAddress } from "../shared/story-card.js";
 
 import type {
   GameView,
@@ -736,8 +736,10 @@ restart.addEventListener("close", () => {
 });
 // The shared menu links directly to the selected Classic journey. Start is
 // also the server's resume operation for a compatible save.
-const selected = sharedMenu && new URLSearchParams(location.search).get("story");
+const ids = new URLSearchParams(location.search).getAll("story");
+const selected = sharedMenu && ids.length === 1 && ids[0];
 async function openSelected(storyId: string) {
+  if (import.meta.env.PROD && !preview) history.replaceState(null, "", storyAddress("classic", storyId));
   catalogView.hidden = true;
   const replay = sessionStorage.getItem("classic-replay");
   sessionStorage.removeItem("classic-replay");

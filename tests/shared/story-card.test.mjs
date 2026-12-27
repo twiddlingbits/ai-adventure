@@ -1,7 +1,35 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classicReplayToken, journeyAction, publicCards, storyCard } from "../../player/shared/story-card.js";
+import { classicReplayToken, journeyAction, publicCards, storyCard, storyAddress, thinkingLink } from "../../player/shared/story-card.js";
 import { browserActions } from "../../game-server/thinking/session-actions.mjs";
+
+test("public addresses distinguish engines and contain only the encoded adventure ID", () => {
+  for (const engine of ["classic", "thinking"]) {
+    assert.equal(storyAddress(engine, "the-hollow"), "/" + engine + ".html?story=the-hollow");
+    assert.equal(storyAddress(engine, "a&reset=1"), "/" + engine + ".html?story=a%26reset%3D1");
+  }
+});
+
+test("shared Thinking links can resume only the recipient's matching journey", () => {
+  const item = {id:"harbor"}, stories = [item, {id:"boat"}];
+  for (const search of ["", "?story=", "?story=lost", "?story=harbor&story=boat", "?story=__proto__"])
+    assert.equal(thinkingLink(search, {stories}), null);
+  for (const [game, resume] of [[null, false], [{story:"boat",outcome:"playing"},false],
+      [{story:"harbor",outcome:"playing"},true], [{story:"harbor",outcome:"lost"},true],
+      [{story:"harbor",outcome:"won"},false]]) {
+    assert.deepEqual(thinkingLink("?story=harbor&restart=1&runId=other", {stories, game}), {item, resume});
+  }
+});
+
+test("a link cannot put a pending start, move or undo under another title", () => {
+  const a = {id:"a"}, b = {id:"b"};
+  const state = {stories:[a,b], game:{story:"b",outcome:"playing"}};
+  const start = {id:"same-request", action:"start", story:"a"};
+  assert.deepEqual(thinkingLink("?story=b", state, start), {item:a, resume:false});
+  assert.deepEqual(thinkingLink("?story=b", state, {...start,story:"b"}), {item:b, resume:false});
+  for (const action of ["move","undo"])
+    assert.deepEqual(thinkingLink("?story=a", state, {action}), {item:b, resume:true});
+});
 
 test("catalog sound comes from playback capabilities, never a cast, cover or media description", t => {
   mockDocument(t);

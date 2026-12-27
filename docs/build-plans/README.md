@@ -88,7 +88,8 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06X | Recover interrupted openings and audio | Complete locally | [Plan](06x-player-recovery/PLAN.md) · [Results](06x-player-recovery/RESULTS.md) · `e856a43` |
 | 06Y | Silent WebM illustrations | Complete locally | [Plan](06y-thinking-video/PLAN.md) · [Results](06y-thinking-video/RESULTS.md) · `c013935` |
 | 06Z | Play a location animation once | Player complete locally, adventure art pending | [Plan](06z-play-once/PLAN.md) · [Results](06z-play-once/RESULTS.md) · `76d4d78` |
-| 06AA | One player interface per engine | In progress | [Plan](06aa-player-pages/PLAN.md) |
+| 06AA | One player interface per engine | Verified locally | [Plan](06aa-player-pages/PLAN.md) · [Results](06aa-player-pages/RESULTS.md) · `a39d3a4` |
+| 06AC | Links to an adventure | In progress | [Plan](06ac-story-links/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
