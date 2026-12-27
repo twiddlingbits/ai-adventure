@@ -65,6 +65,14 @@ test("WebM requires positive timing and frames within the declared duration", ()
   assert.throws(() => reviewWebM(source), /duration/);
 });
 
+test("loopStart uses seconds and honors the WebM timestamp scale", () => {
+  const source = webm();
+  source.writeUIntBE(500_000, source.indexOf(hex("0f4240")), 3); // 1000 ticks at 0.5 ms each
+  for (const loopStart of [NaN, Infinity, -Infinity, -1, 0.5, 0.51])
+    assert.throws(() => reviewWebM(source,loopStart), /loopStart/);
+  assert.deepEqual(reviewWebM(source,0.49),reviewWebM(source));
+});
+
 test("WebM rejects non-WebM, malformed boundaries, incomplete and streaming files", () => {
   const source = webm();
   for (let end = 0; end < source.length; end++)

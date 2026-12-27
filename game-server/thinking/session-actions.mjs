@@ -40,11 +40,17 @@ export function browserActions(stories, provider) {
     const state = saved?.state;
     const reverse = story?.art ? reverseView(story,state.scene) : null;
     const imageText = story?.art ? publicCaptions(story,saved,reverse) : {};
+    // Caption keys are the authorized pictures, including those with no caption.
+    const loopStarts = {};
+    for (const file of Object.keys(imageText)) {
+      const {loopStart} = story.art.assets.get(file);
+      if (loopStart !== undefined) loopStarts[file] = loopStart;
+    }
     return {revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
       ...audioView(story,saved,imageText,!!provider.speech),
       ...effectView(story,saved),
       ...(story.art ? {theme:story.art.theme,imageText,reverse,
-        ...(story.art.assets.get(state.scene.image)?.loop === false ? {locationLoop:false} : {}),
+        ...(Object.keys(loopStarts).length ? {loopStarts} : {}),
         exitMarkers:pictureExitMarkers(story,state.scene,state.history),
         objectTargets:pictureObjectTargets(story,state.scene)} : {}),
       story:story.id, opening:state.opening,
