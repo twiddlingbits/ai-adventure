@@ -19,6 +19,8 @@
     "./postgres": "./game-server/storage/postgres.js",
     "./player/classic": "./player/classic/main.js",
     "./player/thinking": "./player/thinking/index.mjs",
+    "./player/classic.html": "./player/classic.html",
+    "./player/thinking.html": "./player/thinking.html",
     "./package.json": "./package.json"
   },
   "peerDependencies": { "@electric-sql/pglite": "^0.5.8", "pg": "^8.23.1" },

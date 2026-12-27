@@ -15,29 +15,23 @@ Use this guide with the [project instructions](../AGENTS.md).
 
 When reviewing a local playtest, keep the running save database under the sole control of the preview. Use a private, disposable copy for transcript queries. Never connect a second SQL client to the active PGlite database. Keep raw transcripts out of logs, tests and Git.
 
-## Push work across repositories
+## Local development and pushes
 
-When the owner asks to push everything, check all three repositories for outstanding changes. Keep private working files and unapproved drafts out of Git. Verify each pushed commit on GitHub. A push leaves npm and the live site unchanged.
+Commit and merge tested work locally. Keep test games and cases in this repository. Do not bump the package for each merge. Push only on the owner's instruction, then verify the intended commits on GitHub. A push runs checks. It never publishes. When unpushed work accumulates, remind the owner at a handoff and report the count.
 
-- **AI Adventure.** Merge tested engine, player, toolkit, guide and example changes into `main`. Record the exact commit used to build any preview package.
-- **Take a Lantern.** Merge website changes that pass with the existing published package and catalog pins. Keep work requiring a later package on a review branch. Never build the website against the engine checkout or a local archive.
-- **Adventure catalog.** Merge reviewed games that work with the locked npm package. When a new feature needs an unreleased toolkit, push the games and proposed validator to a named review branch. Keep validator changes in separate commits from game data. Leave the published dependency and lockfile intact.
-
-For the catalog preview, build the toolkit with `npm run toolkit:pack` at the recorded engine commit. In a disposable copy of the catalog branch, install the archive with `npm install --ignore-scripts --no-save --package-lock=false <archive>` and run `npm test`. Run the engine’s `npm run test:all` with `AI_ADVENTURE_CATALOG` pointing to that copy. Record both commits, archive SHA-256, results and save compatibility. Report which changes are on review branches and why. Never commit the temporary install.
-
-After an owner-requested release, verify the published package and matching GitHub tag. Pin the exact package and lockfile in the catalog, check the validator separately from the game data and rerun the full catalog checks with a clean install. For a breaking format change, review the validator and game migrations separately and land them together so `main` passes. Test the website with the compatible published package and reviewed catalog revision before updating its pins. Deploy only with owner approval.
+Use the [package boundary](architecture/README.md#where-code-belongs) to decide where a change belongs. To verify a consumer, install the archive from `npm run toolkit:pack` in an isolated directory. Keep development archives out of shared dependencies and Git.
 
 ## npm releases
 
 A request to release authorizes the release operator to handle the following steps. The owner can review writing and playtests during development. Ordinary pushes, pull requests and tests never publish. Keep release credentials out of normal checks.
+
+First compare the package files with the last verified release. Include shipped Markdown, prompts, browser templates and assets. A new regression test, internal plan or example alone needs no release. Compare the unpacked content when the archive differs. Ignore tar metadata. Stop if the installed contents are unchanged.
 
 1. Set the version in `toolkit/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:check`. Review changes, package contents and both authoring modes.
 2. Run the [manual workflow](../.github/workflows/npm-publish.yml) on main with the digest blank. Check the package name, version, archive SHA-256 and Windows Electron results. The release operator performs these checks.
 3. Run it again at the same commit with the verified digest as `expected_sha256`. Only the repository owner's workflow dispatch can publish. The job verifies the rebuilt archive and uses npm trusted publishing to publish it directly. Never supply a personal token or hand off a staged package. On an uncertain result, check the registry before retrying.
 4. Run [Verify public npm install and Electron app](../.github/workflows/npm-verify.yml) with the same digest. npm can still be validating the upload. Verification waits up to five minutes for `latest` to change. If validation takes longer, check the package's Versions tab and rerun only verification once the tag matches. Never upload the version twice. Confirm the default version, exact bytes, fresh installation and [both starters on Windows](../tests/electron/).
 5. Pair the verified version with a GitHub Release. Confirm that the tag `vX.Y.Z` is unused or already points to the tested SHA. Use `gh release create vX.Y.Z --target <tested-commit> --title "AI Adventure X.Y.Z" --notes-file <notes>` for a new tag. Include the npm link, digest, migration steps, compatibility and verification results. Do not move a published tag. If a step fails after npm publication, resume from the verified release.
-6. Update the exact published version and lock in Take a Lantern, regenerate the author guides and version footer, and test against its existing catalog pin when compatible. Follow the [cross-repository steps](#push-work-across-repositories) for pending validator and game migrations. Record all three commit IDs and the ZIP digest. Only deploy from an authorized session when the owner has requested a live update. Check the live version, pages, catalog and APIs. Roll back the site independently if needed.
-7. Ordinary engine merges accumulate on main until the owner requests a release. A website-only change can ship using its current pins. Changes to published games use catalog review and a separate website pin update. Example-only changes stay in this repository. No new npm release is required for these cases.
 
 Use [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for the package `ai-adventure`, GitHub repository `twiddlingbits/ai-adventure` and workflow `npm-publish.yml`. Allow direct publishing and leave separate tag management disabled. Keep two-factor authentication enabled for personal account actions.
 

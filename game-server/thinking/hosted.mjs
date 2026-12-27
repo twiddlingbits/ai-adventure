@@ -38,11 +38,12 @@ async function payload(request) {
 
 class BudgetDenied extends Error {}
 
-function hostedModels(apiKey, baseUrl, reserve) {
+function hostedModels(apiKey, baseUrl, reserve, onPlaytest) {
   return {
     name: "astra",
+    onPlaytest, onListen:onPlaytest,
     models: choices.map(({id,label}) => ({id,label})),
-    respond(story, _audit, id, fast, playerName, performance) {
+    respond(story, audit, id, fast, playerName, performance) {
       const {model,effort} = choices.find(c => c.id === id);
       const transport = openAITransport(apiKey, baseUrl);
       const send = async (body, signal) => {
@@ -50,7 +51,8 @@ function hostedModels(apiKey, baseUrl, reserve) {
         if (await reserve() !== true) throw new BudgetDenied();
         return transport(body, signal);
       };
-      return gameMaster(story.module, model, send, {effort, fast, playerName, performance,images:story.art?.images});
+      return gameMaster(story.module, model, send, {effort, fast, playerName, performance,images:story.art?.images,
+        playtest:onPlaytest ? notes => { audit.notes = notes; } : undefined});
     },
   };
 }
@@ -58,13 +60,16 @@ function hostedModels(apiKey, baseUrl, reserve) {
 // The function entry point verifies the public host and request origin. Guest
 // identity comes only from a random server-issued cookie in this engine's scope.
 /**
+ * @typedef {{session:string,revision:string,story?:string,storyHash?:string,model?:string}} PlaytestContext
+ * @typedef {(event:{phase:string,turn:number}, context:PlaytestContext) => void} PlaytestObserver
  * @param {{stories: object[], store: import("../storage/index.ts").Store<any>,
  *  speech?:import("./voice.mjs").Speech,
+ *  onPlaytest?:PlaytestObserver,
  *  newGuest?: () => Promise<boolean>, reserve: () => Promise<boolean>, apiKey: string, baseUrl?: string}} options
  * @returns {(request: Request) => Promise<Response>}
  */
-export function createThinkingHandler({stories, store, newGuest = async () => true, reserve, apiKey, baseUrl,speech}) {
-  return thinkingHandler({ stories, store, newGuest, provider: {...hostedModels(apiKey, baseUrl, reserve),speech} });
+export function createThinkingHandler({stories, store, newGuest = async () => true, reserve, apiKey, baseUrl,speech,onPlaytest}) {
+  return thinkingHandler({ stories, store, newGuest, provider: {...hostedModels(apiKey, baseUrl, reserve, onPlaytest),speech} });
 }
 
 // Both the embedded game and the website use the same receipts and save protocol.

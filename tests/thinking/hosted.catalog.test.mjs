@@ -18,7 +18,7 @@ const key = "fake-offline-test-key";
 const frame = body => JSON.parse(body.input[2].content);
 
 function setup(t, {store = memoryStore(), reserve = async () => true, answer = () => proposal,
-  introduce = () => opening} = {}) {
+  onPlaytest, introduce = () => opening} = {}) {
   const calls = [];
   t.mock.method(globalThis,"fetch",async (url, options) => {
     const body = JSON.parse(options.body);
@@ -28,7 +28,7 @@ function setup(t, {store = memoryStore(), reserve = async () => true, answer = (
       {type:"message",role:"assistant",content:[{type:"output_text",text}]},
     ]});
   });
-  const handler = (stories = [bees]) => createThinkingHandler({stories,store,reserve,apiKey:key});
+  const handler = (stories = [bees]) => createThinkingHandler({stories,store,reserve,apiKey:key,onPlaytest});
   const handle = handler();
   async function open(cookie = "") {
     const response = await handle(new Request(path,{headers:{cookie}}));
@@ -294,4 +294,17 @@ test("an expired claim cannot overwrite a restart from another worker",async t =
   finish.resolve();
   assert.deepEqual(await pending,{error:"stale"});
   assert.deepEqual((await open(cookie)).view.game,restart.game);
+});
+
+test("a private host can record GM feedback once without returning it to the player", async t => {
+  const events = [];
+  const feedback = {issues:["PRIVATE FEEDBACK"], entertainment:[], challenge:[]};
+  const {start,post} = setup(t, {onPlaytest:event => events.push(event),
+    introduce:() => ({...opening,playtest:feedback})});
+  const {cookie,begin,first} = await start();
+  assert.ok(first.game);
+  assert.doesNotMatch(JSON.stringify(first), /PRIVATE FEEDBACK|PRIVATE START/);
+  await post(cookie,begin);
+  assert.equal(events.length,1);
+  assert.deepEqual(events[0].playtest,feedback);
 });

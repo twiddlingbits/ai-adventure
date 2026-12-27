@@ -6,6 +6,8 @@ Keep gameplay in `engine/`, model calls and session handlers in `game-server/`, 
 
 Publish JavaScript, declarations, a bundled player, guides and required resources. Use exported package paths. Keep the two optional database drivers separate. Hosts own authentication, access, spending and distribution. Desktop games use one private storage profile and a request handler registered on a local scheme. Local PGlite saves persist. Hosted guest records retain their existing expiry.
 
+[064](064-player-pages.md) clarifies how the host receives the complete player interface.
+
 The website builds its static pages with tzdocs from the Markdown shipped in the pinned npm release. It reads its version from the same package and pins the catalog separately. Never fall back to a source checkout.
 
 Verify with a fresh install, a TypeScript consumer, both starters in packaged Electron, disposable database tests, catalog validation and a website build without an engine checkout.

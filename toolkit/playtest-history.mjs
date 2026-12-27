@@ -55,9 +55,9 @@ function reports(projectDir) {
   return directory;
 }
 
-export function playtestHistory(projectDir) {
+export function playtestHistory(projectDir, sourceDir = projectDir) {
   const directory = reports(projectDir);
-  const git = revision(projectDir);
+  const git = revision(sourceDir);
   // In the installed package the manifest is one level above the toolkit.
   const local = new URL("package.json", import.meta.url);
   const manifest = lstatSync(local,{throwIfNoEntry:false}) ? local : new URL("../package.json", import.meta.url);
@@ -71,6 +71,7 @@ export function playtestHistory(projectDir) {
     closeSync(run.file);
   }
 
+  /** @type {import("../game-server/thinking/hosted.mjs").PlaytestObserver} */
   function record(row, {session,story,storyHash,model,revision}) {
     const time = new Date().toISOString();
     let opening;

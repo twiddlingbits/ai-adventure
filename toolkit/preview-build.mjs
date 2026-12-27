@@ -5,6 +5,20 @@ import { build, normalizePath } from "vite";
 
 const web = fileURLToPath(new URL("../player/", import.meta.url));
 
+// Keep the entire body, including dialogs outside the page wrapper. A host
+// supplies its own navigation, credits and document head at build time.
+export function hostedBody(mode) {
+  const source = readFileSync(join(web, mode, "index.html"), "utf8");
+  const body = source.match(/<body>([\s\S]*?)<\/body>/)?.[1];
+  if (!body) throw Error("Missing player body for " + mode);
+  const html = body.replace(/<header\b[^>]*>[\s\S]*?<\/header>/, "<!--header-->")
+    .replace(/<footer>[\s\S]*?<\/footer>/, "<!--footer-->");
+  if (!html.includes("<!--header-->") || !html.includes("<!--footer-->") ||
+      /<(header|footer|script)\b|library-filter|Local preview/i.test(html))
+    throw Error("Check hosted player slots for " + mode);
+  return html;
+}
+
 // Keep both player templates. Only the surrounding site navigation, branding
 // and catalog introduction change in the single-adventure player.
 function playerPage(mode) {

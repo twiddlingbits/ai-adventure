@@ -144,7 +144,21 @@ Run `npm install ai-adventure` in your app. Choose the entry point that fits you
 | `…/classic` and `…/thinking` | Run the rules or manage a notebook session in your own client or tests. |
 | `…/game-server` | Create private, single-player games with `createLocalGame` or hosted request handlers with `createClassicHandler` and `createThinkingHandler`. |
 | `…/pglite` and `…/postgres` | Use local PGlite or hosted PostgreSQL. Install only the driver you use, `@electric-sql/pglite` or `pg`. |
-| `…/player/classic` and `…/player/thinking` | Bundle the browser entry points with the [matching page templates](https://github.com/twiddlingbits/ai-adventure/tree/main/player). These modules attach controls to an existing document. |
+| `…/player/classic` and `…/player/thinking` | Bundle the browser entry point and styles for your engine. Use the HTML from the same installation. |
+| `…/player/classic.html` and `…/player/thinking.html` | Read the matching HTML body at build time. Both include their own menus, controls and dialogs. |
+
+For example, a host can build the Thinking page with Node.js. Insert this body into a document with a viewport meta tag and load your bundled `import "ai-adventure/player/thinking"` entry as a module. Build with Vite in production mode. Serve the Thinking page at `/` as the shared picker and the Classic page at `/classic.html` using `classic` in both paths for the latter. For a Classic-only picker, set `data-engine="classic"` on the root page’s `<html>` element. A link such as `/classic.html?story=harbor` opens the selected adventure.
+
+```js
+import { readFileSync } from "node:fs";
+
+const template = new URL(import.meta.resolve("ai-adventure/player/thinking.html"));
+const body = readFileSync(template, "utf8")
+  .replace("<!--header-->", '<header class="masthead"><a href="/">My stories</a></header>')
+  .replace("<!--footer-->", '<footer><small class="hosting-credit">My studio</small></footer>');
+```
+
+Use trusted HTML for those two slots. A compact Thinking menu can display the optional `.hosting-credit` element. Leave the rest of the body intact. Serve the player and the matching game handler on the same origin.
 
 For a packaged Electron app, use the local player directly in the main process. Register the secure scheme before Electron starts. After it is ready, connect the window's session to your built adventure.
 
@@ -171,6 +185,8 @@ On a website, check the requesting origin, supply the reviewed catalog and enfor
 Each handler supplies its own public cards. Pass Classic rules in `adventures` and any menu information in `listings`, keyed by adventure ID. Each value can include `description`, `difficulty`, `duration` and the public `cover` filename. Thinking reads its own folder entries. Keep the private game files on the server.
 
 The shared menu loads both shelves by default. When hosting only Thinking, set `data-engine="thinking"` on the menu's `<html>` element. Use `data-engine="classic"` for a Classic-only menu.
+
+For a private multi-story rehearsal, the root package exports `playtestHistory(directory, sourceDir)` and `openSpeech(directory)`. Use the source folder for the Git revision and keep reports in the private directory. Pass `history.record` as `onPlaytest` to `createThinkingHandler` and call `history.close()` when done. The callback opts into private GM feedback. Use a private directory outside your public files. Supply `speech` only when live narration is enabled and budgeted. Omit the callback for public play.
 
 For a private Thinking rehearsal, use `startPreviewServer(folder, {send, playtest: true})`. The result includes `playtestDirectory`. Pass `onPlaytest(row)` too if you want each accepted event as it happens. A callback alone requests observations in memory without saving files. Keep the feedback out of the player interface. Close the server when finished.
 

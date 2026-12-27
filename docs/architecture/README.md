@@ -15,18 +15,24 @@ The [engines](../../engine/) implement rules or notebook updates. The [game serv
 
 The toolkit starts an HTTP listener for browser previews. A desktop app can instead call `createLocalGame` and route `adventure://game` requests to it inside the main process. Both use the same Classic and Thinking handlers as hosted play. An embedded game owns one save per mode and story ID in its own storage profile. Hosted play isolates visitors using cookies. Choose an in-memory store, local PGlite or hosted PostgreSQL. PGlite and PostgreSQL share the SQL and migrations.
 
-Only the [website](https://github.com/twiddlingbits/take-a-lantern) builds static author guides. It renders Markdown from its locked npm package with tzdocs. The engine checks the source Markdown locally.
-
-## Hosted guests
-
-The website’s guest service checks the site origin and shares one PostgreSQL connection pool per worker. The browser holds separate host-only cookies. Only the approved catalog, public covers and page assets ship to the client. The server loads the JSON rules and Thinking modules privately, including the images unlocked in a particular save. See [guest play and operator limits](../decisions/053-guest-play.md).
+Hosts can turn the package’s Markdown guides into static pages. The engine checks the source Markdown locally.
 
 ## Where code belongs
+
+**Would a different website or desktop app need the same behavior?** Put reusable capabilities here. Hosts choose branding, access, budgets, analytics, story selection and deployment. An individual game owns its story, art, audio and walkthroughs.
+
+| Area | Responsibility |
+| --- | --- |
+| `engine/` | Rules, notebook changes and game state |
+| `game-server/` | GM prompts, provider calls, retries, persistence and session handlers |
+| `player/` | Both complete game interfaces, including HTML, styles, scripts, dialogs, audio, video and responsive controls |
+| `toolkit/` and `authoring/` | CLI, package assembly, local play and author guides |
+| `examples/`, `tests/` and `scripts/` | Development games, regression tests and shared runners |
+
+The player owns **how** a control behaves. The host chooses **which** capabilities it supplies. For example, the player places audio controls and can move a supplied credit into the compact menu. The host decides whether live speech is available and supplies the credit text. See [how to embed the player](../../toolkit/README.md#use-the-package-in-an-app).
 
 The [combined local preview](../../scripts/shared/adventure-menu.mjs) opens [built adventure folders](../../examples/README.md). Each engine reads its own files. With the [optional sibling checkout](../decisions/055-independent-checkouts.md), the server combines the [release catalog](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/catalog.json) with [local extras](../../examples/local-menu.json). It identifies each entry by engine and story ID so two versions of one story can appear on different shelves. The picker receives public listings and covers. The server keeps gameplay files private and sends discovered pictures through the Thinking session. See [the folder decision](../decisions/047-adventure-folders.md).
 
 Use the same mode name inside each area. Keep engines independent of providers, web clients and individual stories. Keep private stories, model access, state and receipts behind the backend. Browser code receives only player-visible information. Shared provider and cost code belongs in [game-server/providers](../../game-server/providers/) and presentation assets in [player/shared](../../player/shared/).
 
 Each adventure owns its examples and expected outcomes under `tests/`. The [Classic runner](../../scripts/classic/try-adventure.mjs) and [Thinking rehearsals](../../scripts/thinking/README.md) read data from those folders. Shared tests check the engines, providers and clients. The [mode comparison](../../scripts/shared/compare-modes.mjs) uses the same player commands in both engines.
-
-The separate website build reads the release catalog independently. Both engines keep their gameplay files on the server. The website’s packaging tests check that authored cases, test games and local saves stay out of the release. See the [distribution decision](../decisions/054-author-distribution.md) and [development workflow](../development.md).

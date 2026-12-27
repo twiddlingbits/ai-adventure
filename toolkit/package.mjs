@@ -3,7 +3,7 @@ import { chmodSync, cpSync, lstatSync, mkdirSync, readFileSync, realpathSync, rm
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { postgresMigrations } from "../game-server/storage/migrations.ts";
-import { buildPlayer } from "./preview-build.mjs";
+import { buildPlayer, hostedBody } from "./preview-build.mjs";
 
 // Compile the dependency graph of the public tools, never the site or a developer's draft.
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -60,6 +60,8 @@ for (const { name, url } of postgresMigrations) {
   writeFileSync(dest, readFileSync(url, "utf8").replaceAll("\r\n", "\n"));
 }
 chmodSync(join(out, "toolkit/cli.mjs"), 0o755);
+for (const mode of ["classic", "thinking"])
+  writeFileSync(join(out, "player", mode + ".html"), hostedBody(mode));
 await buildPlayer(join(out, "preview"));
 // npm runs the same way on Windows and Unix. None of the copied files supply lifecycle scripts.
 const [artifact] = JSON.parse(execFileSync(process.execPath, [process.env.npm_execpath, "pack", "--json",

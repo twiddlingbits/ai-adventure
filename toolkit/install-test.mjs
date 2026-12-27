@@ -148,10 +148,10 @@ try {
     assert.ok(!existsSync(join(root, "node_modules", driver)), "Optional database driver " + driver);
   execFileSync(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict";
-    import { existsSync } from "node:fs";
+    import { existsSync, readFileSync } from "node:fs";
     const pkg = ${JSON.stringify(manifest.name)};
     for (const [suffix, api] of Object.entries({
-      "": ["prepare", "buildAdventure", "startPreviewServer"],
+      "": ["prepare", "buildAdventure", "startPreviewServer", "playtestHistory", "openSpeech"],
       "/classic": ["initialState", "resolveProposal"],
       "/thinking": ["start", "submit", "undo"],
       "/game-server": ["createLocalGame", "createClassicHandler", "createThinkingHandler",
@@ -164,6 +164,16 @@ try {
     }
     for (const suffix of ["/postgres", "/player/classic", "/player/thinking"])
       assert.ok(existsSync(new URL(import.meta.resolve(pkg + suffix))), suffix);
+    for (const mode of ["classic", "thinking"]) {
+      const url = new URL(import.meta.resolve(pkg + "/player/" + mode + ".html"));
+      const body = readFileSync(url, "utf8");
+      for (const slot of ["<!--header-->", "<!--footer-->"]) assert.equal(body.split(slot).length, 2);
+      for (const id of ["command", "transcript", "catalog-list", ...(mode === "classic"
+        ? ["inventory", "save-dialog", "restore-choice-dialog"]
+        : ["journey-open", "menu-controls", "notes-voice", "follow-narration", "image-dialog"])])
+        assert.equal(body.split('id="' + id + '"').length, 2, mode + " " + id);
+      assert.doesNotMatch(body, /<script|library-filter|Local preview|__GM__|hosting-credit/);
+    }
   `], options);
   // The preparation checkout has TypeScript. Public archive verification
   // deliberately has no development dependencies.
