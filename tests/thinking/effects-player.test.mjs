@@ -97,6 +97,72 @@ function player(t, {muted = false, blocked = false, fixedVolume = false, mixer =
   return {controls, panel, split, form, requests, storage, effects, channel, audio, revoked, toggle, level, retry, advance, allow:() => { blocked = false; }};
 }
 
+test('an intro delays automatic speech only and Replay reuses the selected event without restarting speech or music', async t => {
+  const {controls, audio, requests, toggle} = player(t);
+  const state = scene('1');
+  state.game.voice = true;
+  controls.view(state);
+  const intro = Promise.withResolvers();
+  assert.ok(controls.autoplay('start',null,state,() => intro.promise));
+  await tick();
+  assert.deepEqual(requests.map(r => r.body.target), [{effect:'ambience'},{effect:'event'}]);
+  const [music,event] = audio;
+  event.currentTime = 6;
+  event.pause();
+  event.dispatchEvent(new Event('ended'));
+  intro.resolve();
+  await tick();
+  const speech = audio[2];
+  assert.ok(speech.playing);
+  music.currentTime = 27;
+  speech.currentTime = 3;
+  controls.replayEvent();
+  assert.ok(event.playing);
+  assert.equal(event.currentTime,0);
+  assert.equal(music.currentTime,27);
+  assert.equal(speech.currentTime,3);
+  assert.equal(requests.length,3);
+  toggle(false,1);
+  controls.replayEvent();
+  assert.ok(!event.playing);
+  toggle(true,1);
+  controls.view(scene('2', 'loop-a', false));
+  controls.replayEvent();
+  assert.equal(requests.length,3);
+  controls.view(null);
+});
+
+test('an explicit Replay after restoring a save fetches only its current event and shares an in-flight request', async t => {
+  const {controls, requests, audio} = player(t);
+  controls.view(scene('restored',null));
+  assert.equal(requests.length,0);
+  controls.replayEvent();
+  controls.replayEvent();
+  await tick();
+  assert.equal(requests.length,1);
+  assert.deepEqual(requests[0].body,{action:'speak',revision:'restored',target:{effect:'event'}});
+  assert.ok(audio[0].playing);
+  controls.view(null);
+});
+
+test('mute and subsequent moves cancel an intro before any speech request', async t => {
+  const {controls, requests, toggle} = player(t);
+  for (const action of ['mute','move']) {
+    const state = scene(action, null, false);
+    state.game.voice = true;
+    controls.view(state);
+    const intro = Promise.withResolvers();
+    let wait;
+    controls.autoplay('start',null,state,signal => { wait = signal; return intro.promise; });
+    if (action === 'mute') { toggle(false,1); toggle(true,1); }
+    else controls.view(state,true);
+    assert.equal(wait.aborted,true);
+    intro.resolve();
+    await tick();
+    assert.equal(requests.length,0);
+  }
+});
+
 test('effects-only games respect a saved mute and never replay an earlier event', async t => {
   const {controls, panel, effects, channel, toggle, storage, requests, audio} = player(t, {muted:true});
   const others = scene('else');
@@ -143,7 +209,7 @@ test('when another tab changes the mix, the checkboxes, playback and squares agr
   const loop = audio.find(a => a.loop);
   assert.deepEqual(audio.filter(a => a.playing), [loop]);
   set('background-level','1');
-  assert.equal(loop.volume, .1);
+  assert.equal(loop.volume, .05);
   assert.ok(channel(2).children[1].children[0].checked);
   set('background','off');
   assert.equal(channel(2).children[0].children[0].checked, false);
@@ -219,7 +285,7 @@ test('only background has three levels and changing them preserves full speech a
   const speech = audio.find(clip => clip.volume === 1);
   loop.currentTime = 19;
   assert.equal(loop.volume,0.1);
-  for (const [step, volume] of [[1,0.05],[2,0.1],[3,0.2]]) {
+  for (const [step, volume] of [[1,0.025],[2,0.1],[3,0.2]]) {
     level(step);
     assert.equal(speech.volume,1);
     assert.equal(event.volume,0.275);
@@ -234,7 +300,7 @@ test('only background has three levels and changing them preserves full speech a
   assert.equal(loop.volume,0.4);
   assert.ok(!storage.has('thinking-audio-narration-level'));
   assert.equal(storage.get('thinking-audio-background-level'),'3');
-  for (const [step, volume] of [[1,0.1],[2,0.2],[3,0.4]]) {
+  for (const [step, volume] of [[1,0.05],[2,0.2],[3,0.4]]) {
     level(step);
     assert.equal(loop.volume,volume);
     assert.equal(loop.currentTime,19);

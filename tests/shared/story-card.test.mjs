@@ -132,7 +132,25 @@ test("offline cards keep matching IDs separate and a late fallback cannot replac
   list.replaceChildren(live);
   await pending;
   assert.equal(list.card, live);
-  assert.equal(list.card.children[0].src, "/covers/thinking-same.webp");
+  assert.equal(list.card.children[0].children[0].src, "/covers/thinking-same.webp");
+});
+
+test("both shelves connect covers to their own primary action without a second keyboard stop", t => {
+  mockDocument(t);
+  for (const resume of [true,false]) {
+    const ids = new Set();
+    for (const mode of ["Thinking","Classic"]) {
+      const card = storyCard({id:"cave",title:"Cave",cover:"cave.webp"},mode,resume,() => {});
+      const [cover,copy] = card.children;
+      const button = copy.children.find(child => child.className === "primary");
+      assert.equal(cover.tag,"label");
+      assert.equal(cover.htmlFor,button.id);
+      assert.equal(cover.children[0].tag,"img");
+      assert.equal(button.textContent,resume ? "Resume journey" : "Begin the story");
+      ids.add(button.id);
+    }
+    assert.equal(ids.size,2);
+  }
 });
 
 test("a won card offers only Begin, with no saved location or automatic replay", t => {

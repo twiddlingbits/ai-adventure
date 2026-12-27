@@ -4,7 +4,7 @@ import {illustrationPlayer,itemSlots,replayPosition} from '../../player/thinking
 
 // Exercise the real controller with independent visibility, decoding and play
 // events. No media, clock, saved journey or network is needed for these tests.
-function setup(t, {supported = true} = {}) {
+function setup(t, {supported = true, replayLocation} = {}) {
   const requests = [], observed = new Set(), buttons = [];
   let intersect, modalChanged, dialogOpen = false;
   class Node extends EventTarget {
@@ -69,7 +69,7 @@ function setup(t, {supported = true} = {}) {
       else delete globalThis[name];
     });
   }
-  const media = illustrationPlayer();
+  const media = illustrationPlayer(replayLocation);
   function place(url = '/room.webm', slot = 'room', loopStart, kind = 'location-picture') {
     const picture = new Node(), button = new Node();
     picture.classList.toggle(kind, true);
@@ -82,6 +82,125 @@ function setup(t, {supported = true} = {}) {
   const modal = open => { dialogOpen = open; modalChanged(); };
   return {media, place, visible, requests, observed, doc, modal, buttons};
 }
+
+test('one-shot and tail intros release narration once, whole loops and stills never wait', async t => {
+  const {place, visible, media} = setup(t);
+  const signal = new AbortController().signal;
+  assert.equal(media.intro(null), undefined);
+  assert.equal(media.intro(place('/loop.webm', 'location-picture', 0).video), undefined);
+  for (const loop of [undefined, 3]) {
+    const {video, replay} = place('/view-' + loop + '.webm', 'location-picture', loop);
+    let readings = 0;
+    const ready = media.intro(video)(signal).then(() => readings++);
+    visible(video);
+    video.fire('loadeddata');
+    video.currentTime = 2.99;
+    video.fire('timeupdate');
+    await Promise.resolve();
+    assert.equal(readings, 0);
+    if (loop) {
+      video.currentTime = loop;
+      video.fire('timeupdate');
+    } else video.end();
+    await Promise.resolve();
+    assert.equal(readings, 1);
+    await ready;
+    replay.fire('click');
+    video.end();
+    await Promise.resolve();
+    assert.equal(readings, 1);
+  }
+});
+
+test('intro timeout measures lack of progress, including when downloads never start', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {media, place, visible} = setup(t);
+  const {video} = place();
+  let reads = 0;
+  media.intro(video)(new AbortController().signal).then(() => reads++);
+  visible(video);
+  for (const time of [1,2,3]) {
+    t.mock.timers.tick(3000);
+    video.currentTime = time;
+    video.fire('timeupdate');
+    await Promise.resolve();
+    assert.equal(reads, 0);
+  }
+  t.mock.timers.tick(4000);
+  await Promise.resolve();
+  assert.equal(reads, 1);
+});
+
+test('menu and tab pauses suspend the intro watchdog so the user can mute before speech starts', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {media, place, visible, modal, doc} = setup(t);
+  const {video} = place();
+  let reads = 0;
+  media.intro(video)(new AbortController().signal).then(() => reads++);
+  visible(video);
+  video.fire('loadeddata');
+  for (const cover of [modal, value => { doc.hidden = value; doc.fire('visibilitychange'); }]) {
+    cover(true);
+    assert.ok(video.paused);
+    t.mock.timers.tick(10_000);
+    await Promise.resolve();
+    assert.equal(reads, 0);
+    cover(false);
+    assert.ok(!video.paused);
+  }
+  video.end();
+  await Promise.resolve();
+  assert.equal(reads, 1);
+});
+
+test('a queued last frame or load error under the menu waits until it closes', async t => {
+  const {media, place, visible, modal} = setup(t);
+  for (const event of ['error','timeupdate']) {
+    const {video} = place('/' + event, 'location-picture', 3);
+    visible(video);
+    video.fire('loadeddata');
+    let reads = 0;
+    media.intro(video)(new AbortController().signal).then(() => reads++);
+    modal(true);
+    video.currentTime = 3;
+    video.fire(event);
+    await Promise.resolve();
+    assert.equal(reads,0);
+    modal(false);
+    await Promise.resolve();
+    assert.equal(reads,1);
+  }
+});
+
+test('failed, blocked or offscreen video releases the intro without waiting for its duration', async t => {
+  const {media, place, visible} = setup(t);
+  for (const reason of ['error','blocked','hidden']) {
+    const {video} = place('/' + reason);
+    const ready = media.intro(video)(new AbortController().signal);
+    video.blocked = reason === 'blocked';
+    visible(video);
+    if (reason === 'error') video.fire('error');
+    if (reason === 'hidden') visible(video, false);
+    assert.equal(await Promise.race([ready, new Promise(resolve => setImmediate(resolve, 'late'))]), undefined);
+  }
+});
+
+test('explicit Replay can repeat only a location effect, including in the enlarged view', t => {
+  const sounds = [];
+  const {place, visible, media, doc} = setup(t, {replayLocation:url => sounds.push(url)});
+  for (const slot of ['handout', 'tile0', 'location-picture']) {
+    const {video,replay,picture} = place('/room.webm',slot,3);
+    visible(video);
+    video.fire('loadeddata');
+    video.end();
+    video.end();
+    assert.deepEqual(sounds, []);
+    const restore = media.enlarge(picture,doc.createElement('div'));
+    replay.fire('click');
+    restore();
+  }
+  assert.deepEqual(sounds, ['/room.webm']);
+});
 
 test('Replay avoids doors and objects on the current illustration', () => {
   const frame = {left:10, top:60, width:300, height:169, right:310, bottom:229};

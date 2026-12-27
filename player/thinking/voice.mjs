@@ -145,11 +145,18 @@ export function speechQueue(update, play = playSpeech) {
       : 'Narration is unavailable. Select Play to try again.';
     update(null, message, null, target);
   }
-  async function start(revision, targets) {
+  async function start(revision, targets, intro) {
     stop();
     const controller = new AbortController();
     const {signal} = controller;
     try {
+      // A pending introduction owns no Play button. A manual reading can
+      // replace it immediately, and cancellation never spends a speech call.
+      if (intro) {
+        current = {controller};
+        await intro(signal);
+        if (signal.aborted) return;
+      }
       for (const target of targets) {
         const reading = current = {controller, target};
         // Bound loading and mid-sentence stalls, not the length of the reading
@@ -384,7 +391,7 @@ function backgroundPreference() {
   const channel = audioPreference('background', 'Background');
   const key = 'thinking-audio-background-level';
   const choices = [
-    {label:'Quiet', volume:0.1},
+    {label:'Quiet', volume:0.05},
     {label:'Normal', volume:0.2},
     {label:'Loud', volume:0.4},
   ];
@@ -568,12 +575,12 @@ export function voiceControls(form, layout) {
     syncPanel();
     revision = state?.revision;
   }
-  function autoplay(action, previous, current) {
+  function autoplay(action, previous, current, intro) {
     effects.autoplay(action, previous, current);
     if (!foreground.enabled()) return false;
     const targets = automaticSpeech(action, previous, current);
     if (!targets.length) return false;
-    void queue.start(current.revision, targets);
+    void queue.start(current.revision, targets, intro);
     // A reader can scroll back while the final audio is still loading.
     if (document.querySelector('#ending')?.hidden === false) {
       const port = storyReader(document.querySelector('#story-stream'));
@@ -581,5 +588,6 @@ export function voiceControls(form, layout) {
     }
     return true;
   }
-  return {panel, view, attach, viewer, autoplay, canPlay: target => options.canPlay(target)};
+  return {panel, view, attach, viewer, autoplay, replayEvent:effects.replayEvent,
+    canPlay: target => options.canPlay(target)};
 }

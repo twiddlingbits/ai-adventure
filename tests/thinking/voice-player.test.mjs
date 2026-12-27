@@ -745,6 +745,25 @@ test('manual Play respects Narration/SFX and explains the mute at the affected b
   play.click();
 });
 
+test('manual Play skips an intro without a second reading when it finishes', async t => {
+  const {controls, buttons} = fakeControls(t);
+  const {requests, input} = fakePlayer(t);
+  const intro = Promise.withResolvers();
+  controls.view(start);
+  controls.attach(buttons, {reply:0}, 'opening');
+  controls.autoplay('start',null,start,() => intro.promise);
+  const play = buttons.children[0];
+  assert.equal(play.title,'Play opening');
+  assert.equal(requests.length,0);
+  play.click();
+  input.close();
+  intro.resolve();
+  await tick();
+  assert.equal(requests.length,1);
+  assert.equal(play.title,'Stop opening');
+  play.click();
+});
+
 test('stalled narration releases Stop and offers Play beside the affected reading', async t => {
   const {controls, buttons} = fakeControls(t);
   t.mock.timers.enable({apis:['setTimeout']});

@@ -254,7 +254,10 @@ function imageURL(file) {
   if (hosted) return '/api/thinking?' + new URLSearchParams({story: state.game.story, file});
   return '/api/thinking/images/' + encodeURIComponent(state.game.story) + '/' + encodeURIComponent(file);
 }
-const media = illustrationPlayer();
+const media = illustrationPlayer(url => {
+  if (inStory && !facingBack && state.game?.scene?.image && url === imageURL(state.game.scene.image))
+    voice?.replayEvent();
+});
 function imageNode(file, name, className, source = null, slot = className) {
   const wrapper = el('div', 'picture ' + className);
   if (!file) {
@@ -1082,6 +1085,7 @@ async function sendPending(autoplay = false) {
     completed = true; completedAction = action;
   } finally {
     busy = false;
+    const previousVideo = $('#location-picture video');
     render();
     if (!retryArea.hidden) {
       $('#retry').focus({preventScroll:true});
@@ -1094,8 +1098,10 @@ async function sendPending(autoplay = false) {
     if (completed && state.game && inStory) {
       if (completedAction !== 'start' && !form.hidden && !mobile.active()) form.scrollIntoView({block:'nearest'});
       showNewReply(completedAction);
+      const locationVideo = $('#location-picture video');
+      const intro = !facingBack && locationVideo !== previousVideo ? media.intro(locationVideo) : undefined;
       const reading = (autoplay || (completedAction === 'start' && !state.game.history.length))
-        && voice?.autoplay(completedAction, previous, state);
+        && voice?.autoplay(completedAction, previous, state, intro);
       if (!reading) revealEnding();
     }
   }

@@ -52,12 +52,20 @@ export function storyCard(item,mode,resume,open) {
   card.dataset.theme = item.id;
   const cover = item.cover ? '/covers/' + encodeURIComponent(item.cover)
     : import.meta.env?.MODE === 'toolkit' ? null : new URL('../shared/lantern.svg', import.meta.url).href;
+  const primaryId = 'journey-' + mode.toLowerCase() + '-' + item.id;
   if (cover) {
     const image = el('img','card-art');
     image.alt = '';
     image.loading = import.meta.env?.MODE === 'toolkit' ? 'eager' : 'lazy';
     image.src = cover;
-    card.append(image);
+    // A native label activates the same button and respects its disabled or
+    // replaced state without adding a duplicate action to the tab order.
+    if (open) {
+      const label = el('label','card-cover');
+      label.htmlFor = primaryId;
+      label.append(image);
+      card.append(label);
+    } else card.append(image);
   }
   const copy = el('div','card-copy');
   copy.append(el('p','card-kicker','A ' + mode + ' adventure'),el('h3','',item.title));
@@ -71,6 +79,7 @@ export function storyCard(item,mode,resume,open) {
   if (item.updated) copy.append(el('p','card-note','This adventure changed. Starting it replaces your previous journey.'));
   if (open) {
     const start = el('button','primary',resume ? 'Resume journey' : 'Begin the story');
+    start.id = primaryId;
     start.type = 'button';
     start.setAttribute('aria-label',(resume ? 'Resume ' : 'Begin ') + item.title + ' · ' + mode);
     start.addEventListener('click',open);

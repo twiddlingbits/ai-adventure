@@ -138,7 +138,8 @@ export function effectControls(panel, foreground, background) {
       audio.loop = kind === 'ambience';
       mix(clip);
       audio.addEventListener('error', () => failed(clip), {signal});
-      if (!audio.loop) audio.addEventListener('ended', () => stop(kind), {signal});
+      // Keep the current event buffered for explicit location Replay.
+      // sync() releases it on mute, page hide or a change of revision.
       audio.src = clip.url = URL.createObjectURL(blob);
       await play(clip);
     } catch { failed(clip); }
@@ -178,12 +179,23 @@ export function effectControls(panel, foreground, background) {
     if (!['start','move'].includes(action) || current.revision !== revision ||
         revision === previous?.revision || revision === lastEvent) return;
     lastEvent = revision;
-    if (enabled(foreground) && effects.event) void load('event', revision);
+    if (enabled(foreground) && effects.event && !clips.event) void load('event', revision);
+  }
+  function replayEvent() {
+    if (!enabled(foreground) || !effects.event) return;
+    const clip = clips.event;
+    if (!clip || clip.failed) {
+      stop('event');
+      void load('event', revision);
+    } else if (clip.audio) {
+      clip.audio.currentTime = 0;
+      void play(clip);
+    }
   }
   function duck(active) {
     if (active === speaking) return;
     speaking = active;
     for (const clip of Object.values(clips)) mix(clip, true);
   }
-  return {view, autoplay, duck, sync, resumeSounds};
+  return {view, autoplay, replayEvent, duck, sync, resumeSounds};
 }

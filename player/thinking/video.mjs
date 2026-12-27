@@ -29,7 +29,7 @@ export function replayPosition(frame, targets) {
 // Keep the browser's own buffer and playhead. No blob fetch, extra poster or
 // second video for the close-up. A slot describes a place on the page, not a
 // permanent entitlement to a picture.
-export function illustrationPlayer() {
+export function illustrationPlayer(onLocationReplay) {
   const clips = new Map(), stills = new Map();
   let retainedFront = null;
   // Turning around temporarily detaches the front view. Keep the intro's
@@ -72,7 +72,7 @@ export function illustrationPlayer() {
   function mount(slot, url, picture, button, inspect, loopStart) {
     let clip = [...clips.values()].find(item => item.slot === slot && item.url === url);
     if (!clip) {
-      clip = illustrationClip(slot, url, loopStart);
+      clip = illustrationClip(slot, url, loopStart, slot === 'location-picture' ? onLocationReplay : null);
       clips.set(clip.video, clip);
       observer.observe(clip.video);
     }
@@ -86,6 +86,7 @@ export function illustrationPlayer() {
     for (const [video, clip] of clips) {
       if (video.isConnected) continue;
       video.pause();
+      clip.finishWait();
       if (!video.loop && clip.url === retainedFront) continue;
       observer.unobserve(video);
       clips.delete(video);
@@ -98,7 +99,7 @@ export function illustrationPlayer() {
       stills.delete(img);
     }
   }
-  return {defer, mount, enlarge, retainFront, discard};
+  return {defer, mount, enlarge, retainFront, discard, intro:video => clips.get(video)?.waitForIntro};
 }
 
 function replayButton() {
@@ -116,7 +117,7 @@ function replayButton() {
   return button;
 }
 
-function illustrationClip(slot, url, loopStart) {
+function illustrationClip(slot, url, loopStart, onReplay) {
   const video = el('video');
   video.muted = video.defaultMuted = video.playsInline = true;
   video.loop = loopStart === 0;
@@ -140,12 +141,48 @@ function illustrationClip(slot, url, loopStart) {
   // picture is offscreen, behind a menu or detached for a reverse view.
   let phase = 'intro', playAttempt;
   let picture, button, inspect;
-  const clip = {slot, url, video, visible:false, bind, sync, enlarge};
+  const clip = {slot, url, video, visible:false, bind, sync, enlarge,
+    waitForIntro:video.loop ? undefined : waitForIntro, finishWait:() => wait?.done()};
+  const covered = () => document.hidden || (!enlarged && document.querySelector('dialog[open]'));
+  // Use the same phase change as the Replay button. A slow download or a
+  // stalled decoder must never hold a reading indefinitely.
+  let wait;
+  function waitForIntro(signal) {
+    if (signal.aborted || (!covered() && (phase !== 'intro' || failure))) return;
+    return new Promise(resolve => {
+      let position = video.currentTime, timer;
+      function pause() {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+      function resume() {
+        if (timer === undefined && !covered()) timer = setTimeout(done, 4000);
+      }
+      function progress() {
+        if (video.currentTime <= position) return;
+        position = video.currentTime;
+        pause();
+        resume();
+      }
+      function done() {
+        clearTimeout(timer);
+        video.removeEventListener('timeupdate', progress);
+        signal.removeEventListener('abort', done);
+        wait = null;
+        resolve();
+      }
+      wait = {done, pause, resume};
+      resume();
+      signal.addEventListener('abort', done);
+      video.addEventListener('timeupdate', progress);
+    });
+  }
   function showLastFrame() {
     if (phase === 'held' && !video.loop && Number.isFinite(video.duration) && video.duration > 0)
       video.currentTime = Math.max(0,video.duration - 0.001);
   }
   function reflect() {
+    if (wait && !covered() && (phase !== 'intro' || failure)) wait.done();
     picture.classList.toggle('loaded', loaded);
     if (video.videoWidth && video.videoHeight) {
       picture.style.setProperty('--ratio', String(video.videoWidth / video.videoHeight));
@@ -170,10 +207,20 @@ function illustrationClip(slot, url, loopStart) {
     reflect();
   }
   function sync() {
-    if (phase === 'held' || !clip.visible || document.hidden || !video.isConnected || failure || (!enlarged && document.querySelector('dialog[open]'))) {
+    // Opening the menu to mute or undo must not start the reading.
+    if (covered()) {
       video.pause();
+      wait?.pause();
       return;
     }
+    // An error or the last queued frame may have arrived under the menu.
+    if (phase !== 'intro' || failure) wait?.done();
+    if (phase === 'held' || !clip.visible || !video.isConnected || failure) {
+      video.pause();
+      wait?.done();
+      return;
+    }
+    wait?.resume();
     if (!started) {
       started = true;
       video.src = url;
@@ -228,12 +275,13 @@ function illustrationClip(slot, url, loopStart) {
   replay?.addEventListener('click', () => {
     if (replay.hidden) return;
     // A user gesture may play this clip even when autoplay was suppressed.
-    // Reuse the buffered video. No turn, speech or sound event is involved.
+    // Only this explicit gesture can repeat a location sound.
     phase = 'intro';
     playAttempt = null;
     video.currentTime = 0;
     reflect();
     sync();
+    onReplay?.(url);
   });
   retry.addEventListener('click', () => {
     failure = '';
