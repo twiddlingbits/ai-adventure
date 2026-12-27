@@ -34,7 +34,7 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 ## A complete module
 
-Create a fresh starter with `ai-adventure create closing-time --thinking`. Replace its `module.md` with this example. If you use another folder, keep the starter’s [ID](README.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
+Create a fresh starter with `ai-adventure create closing-time --thinking`. Replace its `module.md` with this example. If you use another folder, keep the starter’s [ID](MODULE.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
 
 ````markdown
 ---
@@ -147,7 +147,7 @@ Those three sentences let the Game Master judge a shout, a return trip and an at
 
 Write down where important objects begin and what moves with them. If a player leaves a loaded basket on the pier, the contents stay there. If they tell Kit something in confidence, the captain needs a way to learn it. Return after a few unrelated moves and check that the right people remember.
 
-If the world changes with time, name the event that starts the clock, what the player can notice and what happens when time runs out. Use the [game’s step rules](README.md#how-time-passes). A rising tide might cover the lower landing while the upper path stays open. On the way down the player sees a crab scuttle across the lowest step. On the way back, a wave breaks over the next one up.
+If the world changes with time, name the event that starts the clock, what the player can notice and what happens when time runs out. Use the [game’s step rules](MODULE.md#how-time-passes). A rising tide might cover the lower landing while the upper path stays open. On the way down the player sees a crab scuttle across the lowest step. On the way back, a wave breaks over the next one up.
 
 Decide who tells the story. A neighbor telling it years later might answer a greeting. Only someone on the pier can catch the letter.
 

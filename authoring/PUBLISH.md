@@ -76,13 +76,15 @@ The menu shows **Illustrations · Video · Audio** for a game with all three. It
 
 We recommend [Turn Zero](https://turnzero.ai/), which hosts Take a Lantern. You can use any provider that runs your game server and supports the storage you choose. A static host can serve the player if you run the backend somewhere else.
 
-For a private group, for example, give each friend access to your site and set a spending limit before sending the invitation. A Thinking opening or move usually takes one Game Master request. Three optional tool calls and one correction can bring the total to five. Plan for three parts.
+Budget for hosting and model calls separately. Check [Turn Zero’s current allowance](https://turnzero.ai/pricing/) for hosting. When you [supply your own OpenAI key](https://turnzero.ai/cloud/guides/use-your-own-ai-keys/), OpenAI bills that account for model calls.
+
+For a private group, give each friend access to your site and set a spending limit before sending the invitation. A Thinking opening or move usually takes one Game Master request. Three optional tool calls and one correction can bring the total to five. Plan for three parts.
 
 1. **Build the game.** In your adventure folder run `ai-adventure build`. By default the playable files go into `dist/<engine>/<id>/` beside the source folder. They include private Game Master instructions or rules. Keep them out of the public web directory.
 2. **Connect the player.** Install the published toolkit as an application dependency. Bundle the matching browser player and page template. In the backend, connect `createClassicHandler` to `/api/classic` or `createThinkingHandler` to `/api/thinking`. The bundled player calls these paths on the same origin as the page. If the backend runs elsewhere, forward the API paths through your website. The browser sends moves and displays the result. Your backend loads the game and calls the model.
 3. **Keep saves and keys private.** Give each player a separate save. For persistent hosted games, apply `postgresMigrations` in order and connect the PostgreSQL store. Keep the model key in your host’s secret store. Check who can play, validate the requesting origin and limit requests and spending on the server.
 
-See the [toolkit interfaces and examples](https://github.com/twiddlingbits/ai-adventure/blob/main/toolkit/README.md#use-the-package-in-an-app). Ask your coding assistant to use the README and types from the installed version when writing the integration.
+See the [toolkit interfaces and examples](https://github.com/twiddlingbits/ai-adventure/blob/main/toolkit/APPS.md). Ask your coding assistant to read `toolkit/APPS.md` and the types from the installed version when writing the integration.
 
 ## Package an Electron app
 

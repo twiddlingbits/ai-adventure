@@ -7,7 +7,7 @@
 | File | Purpose |
 | --- | --- |
 | `adventure.json` | Classic rules, ID, title and opening premise. See [Classic Dragon](classic/one-heartbeat/). |
-| `module.md` | Thinking story. The [YAML header](../authoring/thinking/README.md#write-for-the-game-master) supplies the public ID and title. The Game Master reads the private prose below it and creates the opening scene. See [Thinking Dragon](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/). |
+| `module.md` | Thinking story. The [YAML header](../authoring/thinking/MODULE.md#write-for-the-game-master) supplies the public ID and title. The Game Master reads the private prose below it and creates the opening scene. See [Thinking Dragon](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/). |
 | `listing.json` | Required for [Take a Lantern submissions](../authoring/PUBLISH.md#write-a-catalog-listing) in either engine. Include exactly `description`, `difficulty` and `duration`. |
 | `cover.webp` | Optional public 16∶9 artwork for either engine. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
@@ -45,10 +45,10 @@ You can share a copy of a built folder with another author. It runs with the sam
 | [ai-adventure-catalog/thinking/](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/) | [The Dragon’s Small Lair](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/), [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees/) and [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-hollow-that-answers/) | Local play and public listings |
 | [ai-adventure-catalog/classic/](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/) | [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/classic/the-hollow-that-answers/adventure.json) and two text-only editions of Colossal Cave Adventure, [Original](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/colossal-cave-original/) and [350 points](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/classic/colossal-cave-350/) | Development while in progress. Public play only after explicit selection and release review |
 
-The separate Take a Lantern website builds a reviewed catalog revision. The engine can also read a sibling `ai-adventure-catalog` clone for local testing. See [how to test with published games](../README.md#test-with-the-published-games). Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
+The separate Take a Lantern website builds a reviewed catalog revision. The engine can also read a compatible sibling `ai-adventure-catalog` clone for local testing. See [how to test with published games](../README.md#test-with-the-published-games). Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
 
 Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 
-See [what an adventure describes](../GAME_REQUIREMENTS.md#what-an-adventure-describes).
+See [the authoring guide](../authoring/README.md) and [shared game requirements](../docs/requirements/shared.md).
 
 One Night at the Cat Cinema is an offline authoring example and a live evaluation fixture. It is absent from the website picker and deployment package.

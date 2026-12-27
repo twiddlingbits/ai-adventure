@@ -28,9 +28,9 @@ test("the three guide routes win, leave a way back and recover", () => {
   assert.match(draft("return"), /"won": true/);
 });
 
-test("the published reference command separates tram rules from nearby clues", () => {
+test("the Classic development guide command separates tram rules from nearby clues", () => {
   const args = ["scripts/classic/try-adventure.mjs", "examples/classic/the-last-tram/adventure.json", "--references", "bell.ringCount"];
-  assert.ok(readFileSync("authoring/classic/README.md", "utf8").includes("node " + args.join(" ")));
+  assert.ok(readFileSync("docs/classic-development.md", "utf8").includes("node " + args.join(" ")));
   const report = JSON.parse(execFileSync(process.execPath, args, { encoding: "utf8" }));
   const [counter] = report.matches;
   assert.equal(counter.definition, "objects[4].properties.ringCount");

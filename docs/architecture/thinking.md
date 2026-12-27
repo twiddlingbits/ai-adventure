@@ -157,7 +157,7 @@ The local store commits each new state and its diagnostic event together. The re
 
 ## Thinking media
 
-Authoring files, private briefings and playtest reports use [the same collection names](../../authoring/thinking/README.md#images-voices-narration-and-sound-effects). The stable prefix supplies arrays of choices as `images`, `voices`, `narration` and `effects`. Only live narration requests need voice choices. The changing frame includes `cast` with the narrator, character assignments and host capabilities, and `ambience` with the current loop. A private selection description never grants game permissions.
+Authoring files, private briefings and playtest reports use [the same collection names](../../authoring/thinking/MODULE.md#images-voices-narration-and-sound-effects). The stable prefix supplies arrays of choices as `images`, `voices`, `narration` and `effects`. Only live narration requests need voice choices. The changing frame includes `cast` with the narrator, character assignments and host capabilities, and `ambience` with the current loop. A private selection description never grants game permissions.
 
 The response uses the existing scene and handout fields for images, `performance.reply` and `performance.images` for acting directions, and `effects.ambience` and `effects.event` for sound effects. Public state exposes authorized image references, narration availability and opaque effect availability. An effects-only game advertises no speech. Build from the validated data and listed files, never from unchecked JSON text. See [the media decision](../decisions/060-thinking-media.md).
 

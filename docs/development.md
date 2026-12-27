@@ -17,6 +17,8 @@ When reviewing a local playtest, keep the running save database under the sole c
 
 ## Local development and pushes
 
+See [Run AI Adventure from a checkout](local-development.md) for both preview modes, example builds and catalog tests.
+
 Commit and merge tested work locally. Keep test games and cases in this repository. Do not bump the package for each merge. Push only on the owner's instruction, then verify the intended commits on GitHub. A push runs checks. It never publishes. When unpushed work accumulates, remind the owner at a handoff and report the count.
 
 Use the [package boundary](architecture/README.md#where-code-belongs) to decide where a change belongs. To verify a consumer, install the archive from `npm run toolkit:pack` in an isolated directory. Keep development archives out of shared dependencies and Git.

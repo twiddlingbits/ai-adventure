@@ -125,7 +125,7 @@ On the opening and moves, read the outcome and three lists under `playtest`.
 
 The GM is asked for one entertainment idea and one harder variation at the opening and each ending, even if play went well. On other moves ideas are optional. Issues always need evidence. An empty list means the GM offered nothing in that category. A `null` value marks unusable feedback for one category or the entire turn. Neither proves the adventure passed.
 
-Look for the [same four names as in the authoring files](thinking/README.md#images-voices-narration-and-sound-effects). The private turn records show the choices for this moment. They never copy the full collections. A missing section can mean the adventure or the host did not offer that kind of media.
+Look for the [same four names as in the authoring files](thinking/MODULE.md#images-voices-narration-and-sound-effects). The private turn records show the choices for this moment. They never copy the full collections. A missing section can mean the adventure or the host did not offer that kind of media.
 
 For illustrated games, `images` lists the scene, reverse view, nearby and carried pictures, and any handout or examined object shown with the reply. The GM receives descriptions. The reviewer must inspect the actual art in the preview or open the corresponding files under `images/`. These references can’t tell you how a picture appeared on screen. Turning around and zooming don’t add report entries. Check those views during play.
 

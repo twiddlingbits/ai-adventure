@@ -8,7 +8,7 @@ description: Choose a narrator and characters, hear auditions and prepare record
 
 If you want spoken narration, you can choose the voices or leave casting to the Game Master. You can skip this chapter entirely for a game without speech. If a detail matters, a line such as “The ferryman tells even the worst news with the cheerful calm of a weather announcer” gives the GM a useful lead.
 
-Follow the [same conventions as images, narration and sound effects](README.md#images-voices-narration-and-sound-effects). A performer has a name because you can use it in many recordings. The GM uses the private description to choose a voice. The audience hears the words of the story.
+Follow the [same conventions as images, narration and sound effects](MODULE.md#images-voices-narration-and-sound-effects). A performer has a name because you can use it in many recordings. The GM uses the private description to choose a voice. The audience hears the words of the story.
 
 ## Decide how you want to cast
 
@@ -35,6 +35,12 @@ ai-adventure play --assistant --voice --playtest
 ```
 
 Keep the [assistant GM loop](../PLAY.md#choose-your-game-master) running, or use `--openai` with your own OpenAI account. Try Play and Stop on the reply or a handout. Under **Audio**, use **Narration/SFX** for GM replies and one-time sounds. Use **Background** for music and ambience. Use the device volume for speech. The three squares set the background to Quiet, Normal or Loud. Clear either checkbox to mute that channel. Both start on. The browser remembers your choices across adventures on the same site. In the illustrated phone view, open **Menu**. Item and handout readings always wait for **Play**. An item reading uses its public caption or a line the GM has already delivered. An object without either stays silent. Only **Examine** or a player command asks the GM for a closer look. The arrival reply describes the location. A browser may require a tap to begin.
+
+## Limits and private recordings
+
+Each local preview or preparation process allows up to 100 new speech requests and 10,000 input characters across its sessions. Restarting resets those local limits. Provider limits and charges are separate. An interrupted request may still cost credits.
+
+The speech cache in `.ai-adventure/speech/` can contain words from a player’s story. Keep it private. To reuse recordings and casting choices across preparation and a multi-story preview, point `AI_ADVENTURE_VOICE_HOME` at the same private working directory for both. [Export approved recordings](NARRATION.md#prepare-and-check-the-mp3s) before clearing the cache.
 
 ## Name the performers
 

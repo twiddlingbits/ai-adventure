@@ -40,7 +40,7 @@ Decide which details must be exact. An inscription, a password or the first soun
 
 ## A complete module
 
-Create a fresh starter with `ai-adventure create closing-time --thinking`. Replace its `module.md` with this example. If you use another folder, keep the starter’s [ID](README.md#write-for-the-game-master). The Game Master uses the prose below the header to write the introduction. Notice which clues it must show and which discovery it must save.
+Create a fresh starter with `ai-adventure create closing-time --thinking`. Replace its `module.md` with this example. If you use another folder, keep the starter’s [ID](MODULE.md#write-for-the-game-master). The Game Master uses the prose below the header to write the introduction. Notice which clues it must show and which discovery it must save.
 
 ````markdown
 ---

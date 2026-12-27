@@ -1380,7 +1380,7 @@ The engine passes these author fields into the Game Master’s existing briefing
 
 **Engine checkout only.** From the repository root after `npm ci`, run `node scripts/classic/try-adventure.mjs <adventure.json> --references <id>` with the path to your draft and an ID from that file. The runner validates the file first and prints a read-only JSON report. Use `--references gate.open` to find property reads and writes, or `--references bell.ringCount` to find the bell’s count and its checks. Keep it with the author. A report can contain answers that the Game Master and player have yet to learn.
 
-For [the tram example](README.md#find-the-clues-affected-by-a-change), look up `bell.ringCount`. The paths count from zero. Read each entry in `matches` separately.
+For [the tram example](https://github.com/twiddlingbits/ai-adventure/blob/main/docs/classic-development.md#find-the-clues-affected-by-a-change), look up `bell.ringCount`. The paths count from zero. Read each entry in `matches` separately.
 
 | Field | How to use it |
 | --- | --- |
@@ -1399,7 +1399,7 @@ Search the rest of the story and the separate case files for unlinked wording an
 
 Save each case as `tests/<name>.case.json` beside `adventure.json`. Run `ai-adventure test` from the adventure folder to check them all. See [local testing](README.md#test-the-draft-locally) for a worked example.
 
-Set `version` to 1 and put one to 200 turns in order in `turns`. The optional `provider` selects the reply format to simulate, `openai` by default or `gemini`. Both run offline. Optional `seed` controls the random sequence for a fresh game or restart. Optional `revision` identifies the version of a rehearsal for the [append tool](README.md#let-your-assistant-try-the-game-master-s-role). Both are nonnegative safe integers, defaulting to zero.
+Set `version` to 1 and put one to 200 turns in order in `turns`. The optional `provider` selects the reply format to simulate, `openai` by default or `gemini`. Both run offline. Optional `seed` controls the random sequence for a fresh game or restart. Optional `revision` identifies the version of a rehearsal for the [append tool](https://github.com/twiddlingbits/ai-adventure/blob/main/docs/classic-development.md#let-your-assistant-try-the-game-masters-role). Both are nonnegative safe integers, defaulting to zero.
 
 Record only the replies the model would supply. The engine computes the rulings and checks the resulting state.
 
@@ -1448,7 +1448,7 @@ This complete case opens the gate and goes south in one turn. Run it against [th
 | Shortcut that wins | In the [winning case](templates/tests/win.case.json), the player carries the kite. The same direction wins and requests one `{"narration":{"outcome":"succeeded","line":"You bring the kite safely into the garden."}}` reply. There are no tool calls. A numbered choice can also request narration. |
 | Recovery or save | Instead of `text`, use `control` with `undo`, `restart`, `restoreStart`, `save` or `restore`. Both save and restore require a named `slot`. Use `restoreStart` to return to the opening. Use up to five distinct names. The runner cannot overwrite an existing slot. |
 
-If the runner asks for a reply where you expected a shortcut, check the route aliases first. Use [one request at a time](README.md#let-your-assistant-try-the-game-master-s-role) to see which reply comes next.
+If the runner asks for a reply where you expected a shortcut, check the route aliases first. Use [one request at a time](https://github.com/twiddlingbits/ai-adventure/blob/main/docs/classic-development.md#let-your-assistant-try-the-game-masters-role) to see which reply comes next.
 
 ### What does a passing case prove?
 

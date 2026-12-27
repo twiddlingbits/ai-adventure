@@ -8,7 +8,7 @@ description: Illustrate a playable scene, add a reverse view and keep pictures, 
 
 Draw the moment **before** the player acts. Then draw the moment that proves the action mattered. A gate swings open, a dragon opens one eye or the light goes out. Good illustrations let players notice the consequences of their own choices.
 
-Images follow the [same conventions as voices, narration and sound effects](README.md#images-voices-narration-and-sound-effects). The private `description` helps the GM choose an image. The public `caption` gives the player equivalent information and can be read aloud for an object or handout. Choose images from the facts in the story. An illustration alone cannot put an object within reach.
+Images follow the [same conventions as voices, narration and sound effects](MODULE.md#images-voices-narration-and-sound-effects). The private `description` helps the GM choose an image. The public `caption` gives the player equivalent information and can be read aloud for an object or handout. Choose images from the facts in the story. An illustration alone cannot put an object within reach.
 
 ## Illustrate your first location
 
@@ -346,7 +346,7 @@ In a dark scene, decide which light sources still work. In *The Hollow That Answ
 
 ## Prepare the files
 
-This second example uses the [quay opening](README.md#what-the-player-sees) in `module.md`. Create an `images` folder beside it. Put `images.json` and the WebP pictures inside that folder. Use just the filename to reference each picture.
+This second example uses the [quay opening](MODULE.md#what-the-player-sees) in `module.md`. Create an `images` folder beside it. Put `images.json` and the WebP pictures inside that folder. Use just the filename to reference each picture.
 
 ```json
 {

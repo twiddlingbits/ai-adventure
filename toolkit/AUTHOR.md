@@ -7,7 +7,7 @@ Work in this adventure folder. With a global install, use `ai-adventure` directl
 For play, go straight to “Choose your Game Master” below. For authoring, identify the engine from the files and read the path printed by the matching command. Resolve related files beside that guide.
 
 - **Classic** (`adventure.json`). Run `ai-adventure guide --classic`. Read `PRINCIPLES.md` before designing puzzles. Check `FORMAT.md` for JSON rules and `LIFECYCLE.md` for the order in which they run.
-- **Thinking** (`module.md`). Run `ai-adventure guide --thinking`. Choose `CLASSIC.md` for puzzles with authored solutions or `RPG.md` for open-ended play. For pictures, alternate views and clickable objects, follow `ILLUSTRATIONS.md`.
+- **Thinking** (`module.md`). Run `ai-adventure guide --thinking`. See `MODULE.md` for the header, the notebook, time and media files. Choose `CLASSIC.md` for puzzles with authored solutions or `RPG.md` for open-ended play. For pictures, alternate views and clickable objects, follow `ILLUSTRATIONS.md`.
 
 The story file alone is enough to play. Keep the ID the toolkit sets once from the lowercase folder name. Classic keeps `id`, `title` and the opening `premise` in `adventure.json`. For either engine, Take a Lantern submissions require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. Without it there’s no public menu description. A `cover.webp` is optional.
 

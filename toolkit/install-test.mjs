@@ -136,6 +136,9 @@ try {
   const entry = readFileSync(join(pkg, "AGENTS.md"), "utf8");
   assert.match(entry, /authoring\/README\.md/);
   assert.match(entry, /toolkit\/AUTHOR\.md/);
+  assert.match(entry, /toolkit\/UPGRADING\.md/);
+  assert.match(entry, /toolkit\/APPS\.md/);
+  assert.match(entry, /authoring\/thinking\/MODULE\.md/);
   for (const guide of [entry,readFileSync(join(pkg,"authoring/thinking/ILLUSTRATIONS.md"),"utf8")]) {
     assert.match(guide,/ART-PROMPTS\.md/);
     assert.match(guide,/describe-images/);
@@ -144,7 +147,17 @@ try {
   for (const [, target] of entry.matchAll(/`((?:authoring\/|toolkit\/)[\w./-]+\.md|README\.md|package\.json)`/g)) {
     assert.ok(existsSync(join(pkg, target)), "Missing installed guide " + target);
   }
-  assert.match(readFileSync(join(pkg, "README.md"), "utf8"), /node_modules\/ai-adventure\/AGENTS\.md/);
+  const overview = readFileSync(join(pkg, "README.md"), "utf8");
+  assert.match(overview, /node_modules\/ai-adventure\/AGENTS\.md/);
+  assert.doesNotMatch(overview, /raw\.githubusercontent|\]\((?!https:\/\/|#)/);
+  const tag = "https://github.com/twiddlingbits/ai-adventure/blob/v" + manifest.version + "/";
+  for (const doc of ["toolkit/APPS.md", "toolkit/UPGRADING.md", "authoring/thinking/README.md", "authoring/classic/README.md"]) {
+    assert.ok(overview.includes("](" + tag + doc + ")"), "Missing versioned link to " + doc);
+  }
+  for (const [, href] of overview.matchAll(/\]\((https:[^)]+)\)/g)) {
+    if (href.startsWith(tag)) assert.ok(existsSync(join(pkg, href.slice(tag.length).split("#")[0])), href);
+  }
+  assert.ok(existsSync(join(pkg, "authoring/thinking/MODULE.md")));
   for (const driver of ["pg", "@electric-sql/pglite"])
     assert.ok(!existsSync(join(root, "node_modules", driver)), "Optional database driver " + driver);
   execFileSync(process.execPath, ["--input-type=module", "-e", `

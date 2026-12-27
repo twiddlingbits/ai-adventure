@@ -29,7 +29,7 @@ Hosts can turn the package’s Markdown guides into static pages. The engine che
 | `toolkit/` and `authoring/` | CLI, package assembly, local play and author guides |
 | `examples/`, `tests/` and `scripts/` | Development games, regression tests and shared runners |
 
-The player owns **how** a control behaves. The host chooses **which** capabilities it supplies. For example, the player places audio controls and can move a supplied credit into the compact menu. The host decides whether live speech is available and supplies the credit text. See [how to embed the player](../../toolkit/README.md#use-the-package-in-an-app).
+The player owns **how** a control behaves. The host chooses **which** capabilities it supplies. For example, the player places audio controls and can move a supplied credit into the compact menu. The host decides whether live speech is available and supplies the credit text. See [how to embed the player](../../toolkit/APPS.md).
 
 The [combined local preview](../../scripts/shared/adventure-menu.mjs) opens [built adventure folders](../../examples/README.md). Each engine reads its own files. With the [optional sibling checkout](../decisions/055-independent-checkouts.md), the server combines the [release catalog](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/catalog.json) with [local extras](../../examples/local-menu.json). It identifies each entry by engine and story ID so two versions of one story can appear on different shelves. The picker receives public listings and covers. The server keeps gameplay files private and sends discovered pictures through the Thinking session. See [the folder decision](../decisions/047-adventure-folders.md).
 

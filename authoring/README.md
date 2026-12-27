@@ -29,7 +29,7 @@ Run npx -y ai-adventure create lost-kite --classic
 
 ## Thinking
 
-[**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write a tabletop-style adventure in `module.md`. Its [short header](thinking/README.md#write-for-the-game-master) gives the public ID and title. The AI Game Master uses the prose below it to introduce the world, judge each move and keep notes. Players can type, click and drag. [Start with text](thinking/README.md#start-simple), then illustrate the bell or show the ferry arriving. Video, spoken narration, music and sound effects are optional.
+[**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write a tabletop-style adventure in `module.md`. Its [short header](thinking/MODULE.md#write-for-the-game-master) gives the public ID and title. The AI Game Master uses the prose below it to introduce the world, judge each move and keep notes. Players can type, click and drag. [Start with text](thinking/README.md#start-simple), then illustrate the bell or show the ferry arriving. Video, spoken narration, music and sound effects are optional.
 
 **Getting started**
 
@@ -37,7 +37,7 @@ Run npx -y ai-adventure create lost-kite --classic
 Run npx -y ai-adventure create river-crossing --thinking
 ```
 
-[Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Design a puzzle with a set solution](thinking/CLASSIC.md) · [Write an open-ended RPG](thinking/RPG.md)
+[Module reference](thinking/MODULE.md) · [Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Design a puzzle with a set solution](thinking/CLASSIC.md) · [Write an open-ended RPG](thinking/RPG.md)
 
 When you create or revise art, [keep a prompt history](thinking/ILLUSTRATIONS.md#keep-a-prompt-history) beside the adventure. Ask a fresh reviewer to [describe the finished illustrations](thinking/ILLUSTRATIONS.md#describe-the-finished-illustrations) before your assistant updates the Game Master’s picture list.
 

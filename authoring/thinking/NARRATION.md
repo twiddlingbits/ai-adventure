@@ -12,7 +12,7 @@ You don’t need a speech key to play recordings. For live speech, [set up a pro
 
 ## List the recordings
 
-Put `narration/narration.json` and the approved MP3s together in the adventure folder. Follow the [media conventions](README.md#images-voices-narration-and-sound-effects). This example uses the Ferryman from the cast guide.
+Put `narration/narration.json` and the approved MP3s together in the adventure folder. Follow the [media conventions](MODULE.md#images-voices-narration-and-sound-effects). This example uses the Ferryman from the cast guide.
 
 ```json
 {
