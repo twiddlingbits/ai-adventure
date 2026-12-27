@@ -13,7 +13,9 @@ function run(folder) {
 
 // Discover cases even for games that aren't on the browser menu.
 const examples = readdirSync("examples/classic", { withFileTypes: true })
-  .filter(entry => entry.isDirectory()).map(entry => join("examples/classic", entry.name));
+  .filter(entry => entry.isDirectory()).map(entry => join("examples/classic", entry.name))
+  // Git can leave empty directories behind. Still fail on incomplete drafts.
+  .filter(folder => readdirSync(folder).length > 0);
 for (const folder of [...examples, ...catalogFolders("classic")]) {
   test("offline adventure cases · " + folder, () => {
     const result = run(folder);

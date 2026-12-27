@@ -234,17 +234,49 @@ function passages(line) {
   return {cues, words, restore:() => line.replaceChildren(...original)};
 }
 
-function followNarration(reply, audio) {
+// Illustrated phones and two-page layouts scroll the transcript. Short
+// windows and single-column text games scroll the page.
+function storyReader(stream) {
+  return getComputedStyle(stream).overflowY === 'auto' ? stream : document.scrollingElement;
+}
+
+function readingBounds(stream, port) {
+  let top = port === stream ? stream.getBoundingClientRect().top + stream.clientTop
+    : document.querySelector('.master-bar')?.offsetHeight ?? 0;
+  let bottom = port === stream ? top + stream.clientHeight : port.clientHeight;
+  const viewport = window.visualViewport;
+  if (viewport?.scale === 1) {
+    top = Math.max(top, viewport.offsetTop);
+    bottom = Math.min(bottom, viewport.offsetTop + viewport.height);
+  }
+  return {top, bottom};
+}
+
+export function revealEnding() {
+  const ending = document.querySelector('#ending');
+  if (!ending || ending.hidden) return;
+  const stream = document.querySelector('#story-stream');
+  const port = storyReader(stream);
+  const {top, bottom} = readingBounds(stream, port);
+  if (bottom <= top) return;
+  const label = document.querySelector('#ending-label').getBoundingClientRect();
+  const title = document.querySelector('#ending-title').getBoundingClientRect();
+  // Keep the closing sentences in view. On a very short screen the
+  // outcome takes priority over the subtitle and the action buttons.
+  const edge = Math.min(title.bottom + 8, label.top + bottom - top);
+  if (edge > bottom) port.scrollTop += Math.ceil(edge - bottom);
+}
+
+function followNarration(reply, audio, waiting) {
   const stream = document.querySelector('#story-stream');
   const follow = document.querySelector('#follow-narration');
-  const line = document.querySelectorAll('#transcript .opening-text, #transcript .reply')[reply];
+  const lines = document.querySelectorAll('#transcript .opening-text, #transcript .reply');
+  const line = lines[reply];
   if (!stream || !follow || !line?.textContent.trim()) return;
   const {cues, words, restore} = passages(line);
-  // The two-page and illustrated phone layouts scroll the transcript. A
-  // single-column text game or a short desktop window scrolls the page.
-  const reader = () => getComputedStyle(stream).overflowY === 'auto' ? stream : document.scrollingElement;
+  const reader = () => storyReader(stream);
   const viewport = window.visualViewport;
-  let active, port = reader(), position = port.scrollTop;
+  let active, port = reader(), position = waiting?.port === port ? waiting.position : port.scrollTop;
   let time = 0, word = 0;
   function update() {
     if (!line.isConnected) return finish();
@@ -265,14 +297,7 @@ function followNarration(reply, audio) {
     // A wheel or touch can change the position before its scroll event arrives.
     scrolled();
     if (!follow.hidden) return;
-    let top = port === stream ? stream.getBoundingClientRect().top + stream.clientTop
-      : document.querySelector('.master-bar')?.offsetHeight ?? 0;
-    let bottom = port === stream ? top + stream.clientHeight : port.clientHeight;
-    // The on-screen keyboard can cover part of the layout viewport.
-    if (viewport?.scale === 1) {
-      top = Math.max(top, viewport.offsetTop);
-      bottom = Math.min(bottom, viewport.offsetTop + viewport.height);
-    }
+    const {top, bottom} = readingBounds(stream, port);
     const height = bottom - top;
     if (height <= 0) return;
     let box = active.getBoundingClientRect();
@@ -304,8 +329,14 @@ function followNarration(reply, audio) {
     update();
   }
   function resume() { follow.hidden = true; resized(); }
+  function ended() {
+    if (!line.isConnected || reply !== lines.length - 1) return;
+    scrolled();
+    if (follow.hidden) revealEnding();
+  }
   function finish() {
     audio.removeEventListener('timeupdate', update);
+    audio.removeEventListener('ended', ended, {capture:true});
     stream.removeEventListener('scroll', scrolled);
     window.removeEventListener('scroll', scrolled);
     window.removeEventListener('resize', resized);
@@ -315,6 +346,8 @@ function followNarration(reply, audio) {
     restore();
   }
   audio.addEventListener('timeupdate', update);
+  // Run before the playback promise resolves and clears the reading.
+  audio.addEventListener('ended', ended, {capture:true});
   stream.addEventListener('scroll', scrolled);
   window.addEventListener('scroll', scrolled);
   window.addEventListener('resize', resized);
@@ -433,7 +466,7 @@ export function voiceControls(form, layout) {
     button.title = (active ? 'Stop ' : 'Play ') + button.dataset.subject;
     button.setAttribute('aria-label', button.title);
   }
-  let stopFollowing, viewerTarget, selectedButton;
+  let stopFollowing, viewerTarget, selectedButton, waiting;
   function showMessage(target, message) {
     const key = JSON.stringify(target);
     warning.remove();
@@ -454,7 +487,8 @@ export function voiceControls(form, layout) {
   const queue = speechQueue((target, message = '', audio, failed) => {
     effects.duck(!!audio);
     stopFollowing?.();
-    stopFollowing = audio && Number.isInteger(target.reply) ? followNarration(target.reply, audio) : null;
+    stopFollowing = audio && Number.isInteger(target.reply) ? followNarration(target.reply, audio, waiting) : null;
+    if (!target || audio) waiting = null;
     warning.remove();
     status.textContent = failed ? '' : message;
     viewerStatus.textContent = JSON.stringify(target) === viewerTarget ? message : '';
@@ -536,9 +570,16 @@ export function voiceControls(form, layout) {
   }
   function autoplay(action, previous, current) {
     effects.autoplay(action, previous, current);
-    if (!foreground.enabled()) return;
+    if (!foreground.enabled()) return false;
     const targets = automaticSpeech(action, previous, current);
-    if (targets.length) void queue.start(current.revision, targets);
+    if (!targets.length) return false;
+    void queue.start(current.revision, targets);
+    // A reader can scroll back while the final audio is still loading.
+    if (document.querySelector('#ending')?.hidden === false) {
+      const port = storyReader(document.querySelector('#story-stream'));
+      waiting = {port, position:port.scrollTop};
+    }
+    return true;
   }
   return {panel, view, attach, viewer, autoplay, canPlay: target => options.canPlay(target)};
 }

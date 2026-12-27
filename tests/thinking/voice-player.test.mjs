@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate as tick } from 'node:timers/promises';
-import { automaticSpeech, speechOptions, speechQueue, voiceControls } from '../../player/thinking/voice.mjs';
+import { automaticSpeech, revealEnding, speechOptions, speechQueue, voiceControls } from '../../player/thinking/voice.mjs';
 
 const start = {
   revision:'start', game:{
@@ -133,6 +133,9 @@ function fakeControls(t) {
   const body = new Element();
   const stream = Object.assign(new Element(), {scrollTop:0, clientTop:0, clientHeight:80});
   const follow = Object.assign(new Element('button'), {hidden:true});
+  const ending = Object.assign(new Element(), {hidden:true});
+  const label = Object.assign(new Element(), {offset:100});
+  const title = Object.assign(new Element(), {offset:130});
   const opening = new Element('p'), reply = new Element('p'), buttons = new Element();
   opening.textContent = 'The water stirs. The wind drops. The boat returns.';
   const thread = new Element('strong');
@@ -142,7 +145,8 @@ function fakeControls(t) {
   for (const [name, value] of Object.entries({
     document:{
       body, addEventListener(){}, createElement:name => new Element(name),
-      querySelector:name => ({'#story-stream':stream, '#follow-narration':follow})[name],
+      querySelector:name => ({'#story-stream':stream, '#follow-narration':follow,
+        '#ending':ending, '#ending-label':label, '#ending-title':title})[name],
       querySelectorAll:name => name === '.voice-play' ? buttons.children.filter(node => node.className === 'voice-play') : [opening, reply],
     },
     window:Object.assign(new EventTarget(), {visualViewport:new EventTarget()}),
@@ -159,7 +163,7 @@ function fakeControls(t) {
   }
   const layout = new Element();
   const controls = voiceControls(null, layout);
-  return {controls, layout, body, stream, follow, opening, reply, buttons, values,
+  return {controls, layout, body, stream, follow, opening, reply, buttons, values, ending, label, title,
     reopen:() => voiceControls(null, new Element())};
 }
 
@@ -369,6 +373,69 @@ async function listening(t, target, mobile = true) {
 }
 
 const highlighted = line => line.children.find(node => node.classList?.contains('narrating'));
+
+test('silent ending scrolls just far enough for the rule and title, once', t => {
+  const {stream, ending} = fakeControls(t);
+  revealEnding();
+  assert.equal(stream.scrollTop, 0);
+  ending.hidden = false;
+  revealEnding();
+  assert.equal(stream.scrollTop, 78);
+  revealEnding();
+  assert.equal(stream.scrollTop, 78);
+});
+
+test('a short page keeps the ending rule below the header and above the keyboard', t => {
+  const {stream, ending, label, title} = fakeControls(t);
+  ending.hidden = false;
+  stream.overflowY = 'visible';
+  const page = document.scrollingElement = {clientHeight:300, scrollTop:0};
+  Object.assign(window.visualViewport, {offsetTop:20, height:35, scale:1});
+  for (const node of [label, title]) node.getBoundingClientRect = () =>
+    ({top:node.offset - page.scrollTop, bottom:node.offset + 20 - page.scrollTop});
+  revealEnding();
+  assert.equal(stream.scrollTop, 0);
+  assert.ok(label.getBoundingClientRect().top >= 20);
+  assert.ok(label.getBoundingClientRect().bottom <= 55);
+});
+
+test('automatic narration respects scrolling while the final audio loads', async t => {
+  const {controls, ending, stream, follow} = fakeControls(t);
+  const {input, clips} = fakePlayer(t);
+  ending.hidden = false;
+  controls.view(move);
+  assert.equal(controls.autoplay('move', start, move), true);
+  stream.scrollTop = 15;
+  input.close();
+  await tick();
+  assert.equal(follow.hidden, false);
+  clips[0].dispatchEvent(new Event('ended'));
+  await tick();
+  assert.equal(stream.scrollTop, 15);
+});
+
+test('only a naturally completed final reading reveals the ending', async t => {
+  const {audio, stream, ending} = await listening(t, {reply:1});
+  ending.hidden = false;
+  audio.advance(4, 4);
+  assert.equal(stream.scrollTop, 0);
+  audio.dispatchEvent(new Event('ended'));
+  await tick();
+  assert.equal(stream.scrollTop, 78);
+});
+
+for (const reason of ['earlier reply', 'manual scroll', 'stopped', 'replaced']) {
+  test('leave the ending alone after ' + reason, async t => {
+    const {audio, stream, ending, button, reply} = await listening(t, {reply:reason === 'earlier reply' ? 0 : 1});
+    ending.hidden = false;
+    if (reason === 'manual scroll') stream.scrollTop = 10;
+    if (reason === 'stopped') button.click();
+    if (reason === 'replaced') reply.isConnected = false;
+    audio.dispatchEvent(new Event('ended'));
+    await tick();
+    assert.equal(stream.scrollTop, reason === 'manual scroll' ? 10 : 0);
+  });
+}
 
 test('mobile narration follows the clock, yields to scrolling and resumes at the current phrase', async t => {
   const {audio, button, reply, opening, stream, follow, requests} = await listening(t, {reply:1});

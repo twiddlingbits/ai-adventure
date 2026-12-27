@@ -83,6 +83,8 @@ On phones, keep the illustration, Here, Carrying and the move box in view while 
 
 At the end of a journey, center Victory or Defeat in bold serif capitals between two fine rules. Set the journey title below it in 26-pixel italics on desktop and 24-pixel italics on phones.
 
+Scroll just enough to reveal the outcome and title when the final narration finishes, or when the reply appears if narration is off. Prioritize the outcome if space is tight. Respect readers who have scrolled away from the narration.
+
 Highlight the approximate spoken phrase in the opening and GM replies at every width. Keep the whole text readable and keep highlighting through a resize. On desktop and mobile, scroll only when the highlighted words would leave the visible area. If the reader scrolls away, pause automatic scrolling and offer **Follow narration** to catch up. Clear the highlight when playback ends or the journey changes. Reading an item or handout leaves the transcript alone.
 
 Keep fixed features in a location illustration when they stay true. Where a prominent feature changes, supply a second version. For example, show the pear branch with a swarm until the player collects the bees, then show the empty branch.

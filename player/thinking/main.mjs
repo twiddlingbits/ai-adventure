@@ -1,5 +1,5 @@
 import { el, storyCard, publicCards, journeyAction, classicReplayToken, storyAddress, thinkingLink } from "../shared/story-card.js";
-import { voiceControls } from "./voice.mjs";
+import { revealEnding, voiceControls } from "./voice.mjs";
 import { postAction, openingProblem } from "./requests.mjs";
 import { mobilePlayer, routeButtons, useCaptionPosition } from "./mobile.mjs";
 import { illustrationPlayer, itemSlots, videoThumbnail, replayPosition } from "./video.mjs";
@@ -1004,7 +1004,15 @@ async function load({message = ''} = {}) {
       catch { /* Leave the retry button available. */ }
     }
   }
-  finally { busy = false; render(); if (pending) $('#retry').focus(); else if (inStory && state?.game?.history.length) showNewReply('resume'); }
+  finally {
+    busy = false;
+    render();
+    if (pending) $('#retry').focus();
+    else if (inStory && state?.game?.history.length) {
+      showNewReply('resume');
+      revealEnding();
+    }
+  }
 }
 async function sendNew(action, extra = {}, options = {}) {
   if (busy || pending || !state) return;
@@ -1079,15 +1087,16 @@ async function sendPending(autoplay = false) {
       $('#retry').focus({preventScroll:true});
       retryArea.scrollIntoView({block:'nearest'});
     } else if (completed && state?.game) {
-      if (state.game.outcome !== 'playing') $('#ending-title').focus();
+      if (state.game.outcome !== 'playing') $('#ending-title').focus({preventScroll:true});
       else if (completedAction === 'start') focusStory();
       else if (!mobile.active()) command.focus();
     } else if (status.textContent) status.scrollIntoView({block:'nearest'});
     if (completed && state.game && inStory) {
       if (completedAction !== 'start' && !form.hidden && !mobile.active()) form.scrollIntoView({block:'nearest'});
       showNewReply(completedAction);
-      if (autoplay || (completedAction === 'start' && !state.game.history.length))
-        voice?.autoplay(completedAction, previous, state);
+      const reading = (autoplay || (completedAction === 'start' && !state.game.history.length))
+        && voice?.autoplay(completedAction, previous, state);
+      if (!reading) revealEnding();
     }
   }
 }
