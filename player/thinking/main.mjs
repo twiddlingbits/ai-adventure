@@ -277,8 +277,7 @@ function imageNode(file, name, className, source = null, slot = className) {
     inspect.addEventListener('click', enlarge);
   }
   if (file.endsWith('.webm')) {
-    const loop = className !== 'location-picture' || facingBack || state.game.locationLoop !== false;
-    media.mount(slot, url, wrapper, button, inspect, loop);
+    media.mount(slot, url, wrapper, button, inspect, state.game.loopStarts?.[file]);
     return wrapper;
   }
   const img = document.createElement('img'); img.alt = '';

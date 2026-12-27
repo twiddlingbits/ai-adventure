@@ -57,7 +57,7 @@ function fields(parent, numbers, binary = []) {
   return result;
 }
 
-function readDuration(data) {
+function readDuration(data, loopStart) {
   const info = fields(data, [0x2ad7b1], [0x4489, 0x4d80, 0x5741]);
   for (const app of [info[0x4d80], info[0x5741]]) app?.fill(0).write("WebM");
   const scale = info[0x2ad7b1] ?? 1_000_000;
@@ -65,6 +65,9 @@ function readDuration(data) {
   const ticks = value?.length === 8 ? value.readDoubleBE() : value?.length === 4 ? value.readFloatBE() : NaN;
   check(scale > 0 && ticks > 0 && Number.isSafeInteger(Math.ceil(ticks * scale / 1000)),
     "provide a finite positive duration");
+  if (loopStart !== undefined)
+    check(Number.isFinite(loopStart) && loopStart >= 0 && loopStart < ticks * scale / 1_000_000_000,
+      "loopStart must be a nonnegative number of seconds below the video duration");
   return ticks;
 }
 
@@ -163,7 +166,7 @@ function cleanCues(data) {
   }
 }
 
-export function reviewWebM(bytes) {
+export function reviewWebM(bytes, loopStart) {
   check(Buffer.isBuffer(bytes) && bytes.length >= 4 && bytes.length <= 4 * 1024 * 1024 &&
     bytes.readUInt32BE() === 0x1a45dfa3);
   const copy = Buffer.from(bytes);
@@ -178,7 +181,7 @@ export function reviewWebM(bytes) {
     if (id === 0x1c53bb6b) cleanCues(data);
     if (id === 0x1549a966) {
       check(!duration, "duplicate timing information");
-      duration = readDuration(data);
+      duration = readDuration(data, loopStart);
     }
     if (id === 0x1654ae6b) {
       check(!video, oneVideo);

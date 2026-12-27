@@ -4,7 +4,7 @@ import {illustrationPlayer,itemSlots,replayPosition} from '../../player/thinking
 
 // Exercise the real controller with independent visibility, decoding and play
 // events. No media, clock, saved journey or network is needed for these tests.
-function setup(t, {supported = true, reduce = false} = {}) {
+function setup(t, {supported = true} = {}) {
   const requests = [], observed = new Set(), buttons = [];
   let intersect, modalChanged, dialogOpen = false;
   class Node extends EventTarget {
@@ -25,9 +25,17 @@ function setup(t, {supported = true, reduce = false} = {}) {
   }
   class Movie extends Node {
     paused = true;
+    duration = 8;
+    seeks = [];
+    plays = 0;
+    get currentTime() { return this.time ?? 0; }
+    set currentTime(seconds) { this.time = seconds; this.seeks.push(seconds); }
+    get ended() { return this.currentTime === this.duration; }
+    end() { this.time = this.duration; this.pause(); this.fire('ended'); }
     canPlayType(type) { assert.match(type, /webm.*vp9/); return supported ? 'probably' : ''; }
     set src(value) { requests.push(value); }
     async play() {
+      this.plays++;
       if (this.blocked) throw new DOMException('Gesture required', 'NotAllowedError');
       this.paused = false;
     }
@@ -45,9 +53,8 @@ function setup(t, {supported = true, reduce = false} = {}) {
     querySelectorAll:() => [],
     querySelector:() => dialogOpen,
   });
-  const motion = Object.assign(new Node(), {matches:reduce});
   for (const [name, value] of Object.entries({
-    document:doc, matchMedia:() => motion,
+    document:doc,
     IntersectionObserver:class {
       constructor(callback) { intersect = callback; }
       observe(node) { observed.add(node); }
@@ -63,16 +70,17 @@ function setup(t, {supported = true, reduce = false} = {}) {
     });
   }
   const media = illustrationPlayer();
-  function place(url = '/room.webm', slot = 'room', loop = true) {
+  function place(url = '/room.webm', slot = 'room', loopStart, kind = 'location-picture') {
     const picture = new Node(), button = new Node();
+    picture.classList.toggle(kind, true);
     picture.append(button);
-    media.mount(slot, url, picture, button, undefined, loop);
+    media.mount(slot, url, picture, button, undefined, loopStart);
     const [label, retry] = picture.children[1].children;
     return {picture, button, video:button.children[0], label, retry, replay:picture.children[2]};
   }
   const visible = (target, isIntersecting = true) => intersect([{target, isIntersecting}]);
   const modal = open => { dialogOpen = open; modalChanged(); };
-  return {media, place, visible, requests, observed, doc, motion, modal, buttons};
+  return {media, place, visible, requests, observed, doc, modal, buttons};
 }
 
 test('Replay avoids doors and objects on the current illustration', () => {
@@ -89,7 +97,7 @@ test('Replay avoids doors and objects on the current illustration', () => {
 
 test('Replay is available only on a settled one-shot and reuses the same video in both views', t => {
   const {media, place, visible, requests, modal, doc} = setup(t);
-  const {picture, video, replay} = place('/once.webm', 'room', false);
+  const {picture, video, replay} = place('/once.webm', 'room');
   assert.equal(replay.type, 'button');
   assert.equal(replay['aria-label'], 'Replay video');
   assert.ok(replay.hidden);
@@ -97,9 +105,7 @@ test('Replay is available only on a settled one-shot and reuses the same video i
   video.fire('loadeddata');
   assert.ok(replay.hidden);
   const end = () => {
-    video.currentTime = 8;
-    video.pause();
-    video.fire('ended');
+    video.end();
     assert.equal(replay.hidden, false);
   };
   end();
@@ -123,15 +129,16 @@ test('Replay is available only on a settled one-shot and reuses the same video i
   assert.deepEqual(requests, ['/once.webm']);
 });
 
-test('reduced motion or blocked autoplay still allows one explicit replay, never a loop', async t => {
-  const {place, visible, requests} = setup(t, {reduce:true});
-  const {video, replay} = place('/once.webm', 'room', false);
+test('blocked autoplay still allows one explicit replay, never a loop', async t => {
+  const {place, visible, requests} = setup(t);
+  const {video, replay} = place('/once.webm', 'room');
+  video.blocked = true;
   visible(video);
+  await Promise.resolve();
   video.duration = 6;
   video.fire('loadedmetadata');
   video.fire('loadeddata');
   assert.ok(!replay.hidden && video.paused && video.currentTime > 5.9);
-  video.blocked = true;
   replay.fire('click');
   await Promise.resolve();
   assert.ok(!replay.hidden && video.paused && video.currentTime > 5.9);
@@ -145,21 +152,17 @@ test('reduced motion or blocked autoplay still allows one explicit replay, never
 });
 
 test('a completed location stays on its final frame through redraw, modal and visibility changes until departure', t=>{
-  const {place,visible,modal,doc,motion,requests,media} = setup(t);
-  const mount = () => place('/once.webm','room',false);
+  const {place,visible,modal,doc,requests,media} = setup(t);
+  const mount = () => place('/once.webm','room');
   const {video} = mount();
   visible(video);
   assert.equal(video.loop,false);
   assert.equal(video.paused,false);
   video.duration = 5;
-  video.currentTime = 5;
-  video.pause();
-  video.fire('ended');
+  video.end();
   modal(true); modal(false);
   doc.hidden = true; doc.fire('visibilitychange');
   doc.hidden = false; doc.fire('visibilitychange');
-  motion.matches=true; motion.fire('change');
-  motion.matches=false; motion.fire('change');
   assert.equal(mount().video,video);
   visible(video,false); visible(video);
   assert.equal(video.paused,true);
@@ -175,11 +178,11 @@ test('a completed location stays on its final frame through redraw, modal and vi
 
 test('turning around preserves a single-play front until the player leaves', t => {
   const {media, place, visible, requests} = setup(t);
-  const front = () => place('/front.webm', 'room', false);
+  const front = () => place('/front.webm', 'room');
   const {video} = front();
   visible(video);
-  video.currentTime = 4;
-  video.fire('ended');
+  video.duration = 4;
+  video.end();
   media.retainFront('/front.webm');
   video.isConnected = false;
   media.discard();
@@ -198,25 +201,164 @@ test('turning around preserves a single-play front until the player leaves', t =
   assert.notEqual(front().video, video);
 });
 
-test('reduced motion and a refused autoplay show the settled pose of a single-play view', async t=>{
-  const {place,visible,motion} = setup(t,{reduce:true});
-  const {video} = place('/door.webm','room',false);
+test('Replay appears as soon as the intro finishes, without seeking or restarting', t => {
+  const {place,visible} = setup(t);
+  const {video,replay} = place('/fall.webm', 'room', 2.75);
   visible(video);
-  video.duration = 3;
-  video.fire('loadedmetadata');
-  assert.equal(video.paused,true);
-  assert.ok(video.currentTime > 2.99);
-  motion.matches=false; motion.fire('change');
-  assert.equal(video.paused,true);
-  assert.ok(video.currentTime > 2.99);
-  const next=place('/arrive.webm','room',false);
-  next.video.blocked=true;
-  visible(next.video);
+  video.fire('loadeddata');
+  const tick = time => { video.time = time; video.fire('timeupdate'); };
+  tick(2.74);
+  assert.ok(replay.hidden);
+  tick(2.75);
+  tick(3);
+  assert.ok(!replay.hidden && !video.paused);
+  assert.deepEqual(video.seeks, []);
+  replay.fire('click');
+  assert.equal(video.currentTime, 0);
+  video.seeking = true;
+  tick(3); // delayed update while returning to the beginning
+  assert.ok(replay.hidden);
+  video.seeking = false;
+  tick(0);
+  tick(1);
+  assert.ok(replay.hidden);
+  tick(2.9);
+  assert.ok(!replay.hidden && !video.paused);
+  assert.deepEqual(video.seeks, [0]);
+  assert.equal(video.plays, 1);
+});
+
+test('positive loopStart plays the intro once, repeats the tail, and can replay from zero', t => {
+  const {place,visible,media,doc,modal,requests} = setup(t);
+  const front = () => place('/dragon.webm', 'room', 3.25);
+  const {video,picture,replay} = front();
+  visible(video);
+  video.fire('loadeddata');
+  assert.ok(!video.loop && !video.paused && replay.hidden);
+  assert.deepEqual(video.seeks, []);
+  for (let i = 0; i < 3; i++) {
+    video.end();
+    assert.equal(video.currentTime, 3.25);
+    assert.ok(!video.paused && !replay.hidden);
+  }
+  const restore = media.enlarge(picture, doc.createElement('div'));
+  modal(true);
+  replay.fire('click');
+  video.fire('ended'); // stale event from the previous run
+  assert.ok(replay.hidden && !video.paused);
+  assert.equal(video.currentTime, 0);
+  video.end();
+  restore(); modal(false);
+  assert.ok(!replay.hidden && !video.paused);
+  media.retainFront('/dragon.webm');
+  video.isConnected = false;
+  media.discard();
+  assert.ok(video.paused);
+  assert.equal(front().video, video);
+  video.isConnected = true;
+  visible(video);
+  assert.ok(!video.paused && !replay.hidden);
+  assert.deepEqual(video.seeks, [3.25, 3.25, 3.25, 0, 3.25]);
+  assert.deepEqual(requests, ['/dragon.webm']);
+});
+
+test('a delayed seek can clear ended after the event, with only one restart', t => {
+  const {place,visible} = setup(t);
+  const {video} = place('/door.webm', 'room', 2);
+  visible(video);
+  Object.defineProperty(video, 'ended', {value:true, writable:true});
+  video.end();
+  video.seeking = true;
+  video.fire('ended');
+  assert.ok(video.paused);
+  assert.deepEqual(video.seeks, [2]);
+  video.ended = video.seeking = false;
+  video.fire('seeked');
+  assert.ok(!video.paused);
+  assert.equal(video.plays, 2);
+});
+
+test('a queued tail waits for visibility, uncovered view and a live clip', t => {
+  const {place,visible,modal,doc,media} = setup(t);
+  const {video} = place('/door.webm', 'room', 1.5);
+  visible(video);
+  modal(true);
+  video.end();
+  doc.hidden = true; doc.fire('visibilitychange');
+  modal(false);
+  visible(video,false);
+  doc.hidden = false; doc.fire('visibilitychange');
+  assert.ok(video.paused);
+  assert.deepEqual(video.seeks, []);
+  visible(video);
+  assert.ok(!video.paused);
+  assert.deepEqual(video.seeks, [1.5]);
+  video.isConnected = false;
+  media.discard();
+  video.end();
+  visible(video);
+  assert.ok(video.released && video.paused);
+  assert.deepEqual(video.seeks, [1.5]);
+  assert.equal(video.plays, 2);
+});
+
+test('a blocked tail settles once until Replay, and a stale failure cannot stop Replay', async t => {
+  const {place,visible,modal} = setup(t);
+  const {video,replay} = place('/door.webm', 'room', 1);
+  visible(video);
+  video.fire('loadeddata');
+  video.blocked = true;
+  video.end();
   await Promise.resolve();
-  next.video.duration=4;
-  next.video.fire('loadedmetadata');
-  assert.ok(next.video.currentTime > 3.99);
-  assert.equal(next.video.paused,true);
+  modal(true); modal(false);
+  video.fire('ended');
+  assert.ok(!replay.hidden && video.paused && video.currentTime > 7.99);
+  assert.equal(video.plays, 2);
+  assert.equal(video.seeks.length, 2);
+  video.blocked = false;
+  replay.fire('click');
+  video.blocked = true;
+  video.end();
+  video.blocked = false;
+  replay.fire('click');
+  await Promise.resolve();
+  assert.ok(replay.hidden && !video.paused);
+  assert.equal(video.currentTime, 0);
+});
+
+test('an out-of-range tail holds the last frame without seeking or restarting', t => {
+  const {place,visible} = setup(t);
+  for (const offset of [8, 9, -1, '2', true, Infinity, NaN]) {
+    const {video,replay} = place('/stale.webm', String(offset), offset);
+    visible(video);
+    video.fire('loadeddata');
+    video.time = video.duration;
+    video.fire('timeupdate');
+    assert.ok(replay.hidden);
+    video.end();
+    visible(video,false); visible(video);
+    assert.ok(video.paused && !replay.hidden);
+    assert.deepEqual(video.seeks, []);
+    assert.equal(video.plays, 1);
+  }
+});
+
+test('object and handout controls stay clear, with Replay available when enlarged', t => {
+  const {place,visible,media,doc} = setup(t);
+  for (const kind of ['item-picture','handout-picture']) {
+    const {picture,video,replay} = place('/clip.webm',kind,2,kind);
+    visible(video);
+    video.fire('loadeddata');
+    video.end();
+    assert.ok(!video.paused && replay.hidden);
+    const restore = media.enlarge(picture, doc.createElement('div'));
+    assert.ok(!replay.hidden);
+    replay.fire('click');
+    assert.equal(video.currentTime, 0);
+    video.end();
+    restore();
+    assert.ok(replay.hidden && !video.paused);
+  }
 });
 
 test('taking another item preserves the animated tile while duplicate files keep separate players',t=>{
@@ -256,7 +398,7 @@ test('hidden tabs and modal backdrops wait to load stills, but a visible dialog 
 
 test('no hidden requests, including stills and handouts, and no new source on redraw', t => {
   const {media, place, visible, requests, observed, modal, doc} = setup(t);
-  const {video, picture} = place();
+  const {video, picture} = place('/room.webm', 'room', 0);
   const handout = place('/page.webm', 'turn1').video;
   const still = {isConnected:true};
   media.defer(still, () => requests.push('/key.webp'));
@@ -275,7 +417,7 @@ test('no hidden requests, including stills and handouts, and no new source on re
   video.fire('loadeddata');
   assert.equal(picture.loaded, true);
   video.currentTime = 4;
-  const next = place();
+  const next = place('/room.webm', 'room', 0);
   assert.equal(next.video, video);
   assert.equal(next.video.currentTime, 4);
   assert.equal(next.picture.loaded, true);
@@ -301,34 +443,27 @@ test('no hidden requests, including stills and handouts, and no new source on re
   assert.ok(video.released && video.paused && !observed.size);
 });
 
-test('loops follow the system motion preference across moves without manual playback controls', t => {
-  const {place, visible, motion, requests, buttons} = setup(t, {reduce:true});
-  const {video, retry} = place();
+test('zero uses native looping without manual playback controls or seeks', t => {
+  const {place, visible, requests, buttons} = setup(t);
+  const {video, retry} = place('/native.webm', 'room', 0);
   visible(video);
-  assert.equal(video.paused, true);
-  assert.ok(!video.controls);
-  visible(place().video);
-  assert.equal(video.paused, true);
-  motion.matches = false;
-  motion.fire('change');
-  assert.equal(video.paused, false);
-  motion.matches = true;
-  motion.fire('change');
-  assert.equal(video.paused, true);
-  assert.deepEqual(buttons, [retry], 'The only video button is for load errors');
+  video.end();
+  assert.ok(!video.controls && video.loop);
+  assert.deepEqual(video.seeks, []);
+  assert.deepEqual(buttons, [retry]);
   assert.equal(requests.length, 1);
 });
 
 test('a blocked loop remains a still through redraw without retrying or obscuring the picture', async t => {
   const {place, visible, requests} = setup(t);
-  const {video, picture, button, retry} = place();
+  const {video, picture, button, retry} = place('/room.webm', 'room', 0);
   video.blocked = true;
   visible(video);
   await Promise.resolve();
   video.fire('loadeddata');
   assert.ok(picture.loaded && !button.hidden && retry.hidden);
   video.blocked = false;
-  visible(place().video);
+  visible(place('/room.webm', 'room', 0).video);
   assert.equal(video.paused, true);
   assert.equal(requests.length, 1);
 });

@@ -63,13 +63,13 @@ export function illustrate(story, directory, candidate, reviewImages = false) {
     if (reverse && Object.hasOwn(image,"whenVisible")) keys.push("whenVisible");
     if (image && Object.hasOwn(image,"exitMarkers")) keys.push("exitMarkers");
     if (image && Object.hasOwn(image,"objectTargets")) keys.push("objectTargets");
-    if (image && Object.hasOwn(image,"loop")) {
-      if (image.kind !== "location" || !mediaFile(image.file,".webm") || typeof image.loop !== "boolean")
-        throw Error(here+".loop must be a boolean on a location WebM");
-      keys.push("loop");
+    if (image && Object.hasOwn(image,"loop")) throw Error(here+".loop is obsolete. Use loopStart to repeat a WebM or omit it to play once.");
+    if (image && Object.hasOwn(image,"loopStart")) {
+      if (!mediaFile(image.file,".webm")) throw Error(here+".loopStart is only for WebM illustrations");
+      keys.push("loopStart");
     }
     if (!fields(image, keys)) throw Error(here+" needs "+keys.join(", "));
-    const {file,kind,description,caption,exitMarkers=[]} = image;
+    const {file,kind,description,caption,exitMarkers=[],loopStart} = image;
     const video = mediaFile(file,".webm");
     if ((!video && !mediaFile(file,".webp")) || assets.has(file))
       throw Error(here+".file must be a unique lowercase WebP or WebM filename");
@@ -104,7 +104,7 @@ export function illustrate(story, directory, candidate, reviewImages = false) {
     const sourceBytes = localFile(directory,file,4*1024*1024);
     // Use the same anonymous stream in builds, play and review. Never expose
     // export notes or container attachments to a player.
-    const bytes = video ? reviewWebM(sourceBytes) : sourceBytes;
+    const bytes = video ? reviewWebM(sourceBytes,loopStart) : sourceBytes;
     total += bytes.length;
     if (total > 24*1024*1024) throw Error("The picture set exceeds 24 MiB");
     if (!video && (bytes.length < 20 || bytes.toString("latin1",0,4) !== "RIFF" ||
@@ -112,7 +112,7 @@ export function illustrate(story, directory, candidate, reviewImages = false) {
       throw Error(here+".file is not a WebP file: "+file);
     // Review expires even on metadata edits. Saves depend only on playable data.
     hash.update(createHash("sha256").update(reviewImages ? sourceBytes : bytes).digest());
-    assets.set(file,{caption,bytes,exitMarkers,objectTargets:image.objectTargets ?? [],loop:image.loop});
+    assets.set(file,{caption,bytes,exitMarkers,objectTargets:image.objectTargets ?? [],loopStart});
   });
   // Give the model the names it can attach to exits at each location. The
   // coordinates and which views carry those markers are presentation details.
