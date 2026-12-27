@@ -51,7 +51,7 @@ Ask authors to choose a classic text adventure or a natural RPG simulation at th
 
 ## Looping illustrations
 
-A Thinking author can choose a still WebP or a single silent VP9 WebM for each illustration. Keep covers still. Motion never changes the story, triggers sound or consumes a turn. Keep text and named actions usable during loading or failure. Animate visible illustrations automatically. Only a single-play location offers Replay, once its final pose is visible. Replay works in the scene and the enlarged view and has no effect on game state, narration or sounds. Respect reduced motion and explain unsupported video. Preserve the same scene across replies and request only visible media. Review target placement throughout each clip. Check the join for a loop or the settled pose for a location that plays once. A location WebM with `loop: false` holds the final frame. Reduced motion presents that pose immediately.
+A Thinking author can choose a still WebP or a single silent VP9 WebM for each illustration. Keep covers still. Motion never changes the story, triggers sound or consumes a turn. Keep text and named actions usable during loading or failure. Play visible video automatically when the browser permits, independently of device motion preferences. A WebM plays once and holds its last frame unless the author supplies `loopStart` in seconds. Zero loops the entire file. A positive value repeats from that point to the end. Offer Replay for single passes and completed introductions, including in the enlarged view, without changing the game or replaying sound. Pause hidden video, preserve the scene across replies and explain unsupported video. Check targets, settled poses and loop joins on desktop and phone.
 
 ## Step 04G.1 · Illustrated Thinking
 

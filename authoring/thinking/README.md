@@ -122,7 +122,7 @@ Give the Game Master choices that express the intent of `module.md`. Use any com
 
 | Collection and file | Required list | What goes in each entry | What the GM chooses |
 | --- | --- | --- | --- |
-| [Images](ILLUSTRATIONS.md) in `images/images.json` | `images` | `file`, `kind`, `description`, public `caption` | A location, objects and a newly revealed handout. The player controls the reverse view. |
+| [Images](ILLUSTRATIONS.md) in `images/images.json` | `images` | `file`, `kind`, `description`, public `caption`, optional [`loopStart` in seconds for video](ILLUSTRATIONS.md#direct-a-looping-video) | A location, objects and a newly revealed handout. The player controls the reverse view. |
 | [Voices](VOICES.md) in `voices/voices.json` | `voices` | `name`, `description`, preset `fallback` | Performers and acting directions for live narration. The narrator stays consistent between lines of dialogue. |
 | [Narration](NARRATION.md) in `narration/narration.json` | `narration` | `file` and `kind` with `description` and exact `text` for replies or `image` for captions | Recorded passages to mix with live speech. Object and handout clips follow their images. |
 | [Music and sounds](EFFECTS.md) in `effects/effects.json` | `effects` | `file`, `kind`, `description` | One music or environmental loop, a one-time event, both or silence. |

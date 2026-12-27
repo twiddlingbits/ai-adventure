@@ -142,45 +142,55 @@ Sketch a floor plan before you generate pictures. Mark where the player stands, 
 
 ## Direct a looping video
 
-Use **one file per choice**. For example, replace `landing.webp` with `landing.webm` to let ripples move across the river. Update that filename wherever it appears, including `from`, object targets, recordings and tests. This works for locations, objects, handouts and reverse views. Keep the public cover a still `cover.webp`. A clip needs no poster, alternate file or new field.
-
-Export an opaque VP9 WebM with one video track and **no audio track**. Use a finished file with a duration, track information before the frames and a keyframe at the start. For wide support use 8-bit 4:2:0. Keep the first frame and first cluster small for a quick start. Use the [sound effects guide](EFFECTS.md) for audio that follows the story. A loop never advances a turn or triggers a sound.
-
-Visible illustrations animate automatically. Loops have no playback controls. The player pauses hidden clips and keeps the same scene playing across replies. With reduced motion or blocked autoplay, a loop shows a still frame. Describe any essential motion in the story so the text and named actions still make sense if playback fails. Test the first frame, a slow load and the named exits with reduced motion on.
-
-**Aim for an illustration that feels alive when you look at it, yet leaves you free to read the adventure.** A still illustration may already do the job. If motion adds something, start with the approved composition and choose a detail that tells you about the place or its inhabitants. Test the loop in the game at both phone and desktop sizes.
-
-> Keep the camera fixed on the sleeping dragon. With each breath its folded wing rises and falls. Once in a while a forepaw reaches for something in a dream. The claws curl, a few coins shift and the paw settles. Leave its eye closed.
-
-Give the picture quiet stretches between gestures. A twitch can suggest a dream. Opening the eye could tell the player the dragon has woken up. Save a change like that for the moment the story calls for it. Keep exits and objects easy to point at throughout the loop.
-
-Preview the loop beside a sample reply at the size players will see. Watch it twice, including the join. Then read the full reply and type a move while it plays. If you keep losing your place, space the gestures farther apart or make them smaller. If a gesture disappears at phone size, try one clearer movement.
+Use one silent VP9 WebM per illustration in `images/`. Keep the public cover a still `cover.webp`. If you replace a WebP, change the filename everywhere it occurs, including `from`, object targets, recordings and tests.
 
 ### Let a location change once
 
-Some movements happen once. A door opens, a bridge falls or a creature wakes. Give that new state its own location illustration. Set `"loop": false` on its entry in `images/images.json`.
+A dragon wakes when a pebble lands on its snout. The pebble falls once. While the player reads, the dragon keeps breathing with one eye open. Export both movements as **one video**. In `images/images.json`, set `loopStart` to the time in seconds when the breathing begins.
 
 ```json
 {
   "kind": "location",
-  "file": "bridge-down.webm",
-  "loop": false,
-  "description": "Once the gatekeeper pulls the chain. The bridge lowers over the moat and comes to rest on the bank.",
-  "caption": "The drawbridge spans the moat."
+  "file": "bend.webm",
+  "loopStart": 8,
+  "description": "On the first climb, a pebble wakes the dragon. One eye stays open as its wing rises and falls.",
+  "caption": "A pebble skips off the dragon’s snout. One yellow eye opens."
 }
 ```
 
-Only a location WebM accepts `loop`. Use a boolean. Omitting it or setting it to `true` repeats the clip. A single pass holds the final frame. Players can select **Replay video** on the illustration or in its enlarged view to watch it again. Replay costs no turn and leaves the narration and sound effects alone. With reduced motion or blocked autoplay, the player sees the final pose immediately. Opening the menu, enlarging the picture or getting another reply in the same view keeps the pose. Returning to the scene after leaving it can play the clip again.
+| What should the player see? | Entry in the image list |
+| --- | --- |
+| Play once and hold the final frame, like a leap frozen in midair | Leave out `loopStart` |
+| Repeat the entire clip, like ripples on a pond | `"loopStart": 0` |
+| Play the introduction once, then repeat from 8 seconds to the end | `"loopStart": 8` |
 
-End on a clear, stable image of the new situation. Keep the exits and clickable areas usable from the first frame. The GM decides when the bridge is down. The player can cross immediately, even while the clip is playing. If there is one move left, write that constraint into the module. The video never spends it.
+This works for locations, objects, handouts and reverse views. Use a number in seconds, including fractions such as `3.5`, from zero up to **but excluding** the file duration. Leave the field out of still images. When updating an older adventure, replace `"loop": true` with `"loopStart": 0` and remove `"loop": false`. Check every old WebM with no playback setting. Add `"loopStart": 0` if you want it to keep repeating. The old `loop` field is no longer accepted.
+
+### Prepare the join
+
+1. End the introduction on a pose that can last. Match the first and last poses of the repeating section, including camera, lighting and background. With a generator that supports start and end frames, use the introduction’s last frame for both. Watch for extra blinks, duplicated falls or a second attack.
+2. Join the clips at the same resolution and frame rate. Count from the beginning of the finished video. At 24 frames per second an introduction of 192 frames lasts eight seconds. Avoid a duplicated pause at the join. Keep the exits and object targets usable throughout.
+3. Encode an opaque 8-bit 4:2:0 VP9 WebM with one video track, no audio, a duration and track information before the frames. **Put a keyframe at the beginning and at the loop boundary.** A keyframe at the first repeated frame helps the browser seek directly to it. Keep the initial cluster small for a quick start. Check the [sound effects guide](EFFECTS.md) for one-time sounds.
+4. Verify the exported timestamps. If the cut changes, update the keyframe and the JSON together. Passing validation alone does not establish that the join is smooth.
+
+For an eight-second introduction in a finished 24 fps edit, these FFmpeg commands encode the file and list its keyframe times in seconds. Look for `0.000000` and `8.000000` in the output. Additional keyframes are fine.
+
+```sh
+ffmpeg -i edit.mp4 -map 0:v:0 -an -c:v libvpx-vp9 -pix_fmt yuv420p -crf 32 -b:v 0 -force_key_frames 0,8 images/bend.webm
+ffprobe -v error -select_streams v:0 -skip_frame nokey -show_entries frame=best_effort_timestamp_time -of csv=p=0 images/bend.webm
+```
 
 ### Review the whole loop
 
-Try the view at phone size with reduced motion on. Can a player still spot the way out and learn what matters? In a climb, two showers of tiny stones can be easy to miss. Describe the rattle in the reply and place the loose stones in the adventure. A player who pauses to read should get the same chance to notice the danger.
+Test in the game on **desktop and phone**. Watch the introduction, the transition and at least two returns to the loop point. Check for a hitch, a flash, a held duplicate frame or drifting motion. For a single pass, check the held pose. Enlarge the picture, open the menu, return to the scene and type a move that leaves the view unchanged. The introduction should play only once during that visit. Hidden clips pause. Leaving and returning to the location can start the video again.
+
+**Replay video** restarts a completed introduction or single pass from the beginning. Try it in the enlarged view as well. Looping and replaying spend no turns and never repeat a sound cue or narration. A whole-file loop simply repeats. A player can act immediately, even during the introduction. Write the number of turns available into the module if timing matters.
+
+Visible video plays automatically when the browser allows it. Test a slow load and blocked autoplay. Keep the text and named actions sufficient to play even if the picture never moves. The GM chooses the scene from your description and the story, independently of the video clock.
 
 Use the [independent illustration review](#describe-the-finished-illustrations) for video too. Run `ai-adventure describe-images` and pass only its `review` object to a fresh reviewer who can inspect video. The command copies the complete clip under a random name and removes identifying metadata. Keep the module, prompts, original filenames and expected details out of the brief.
 
-> Describe the scene and where things are. Watch the entire clip at normal speed. Check the join for a loop. For an anonymous file listed under `playOnce`, describe the change and the final held pose instead. What moves, appears or disappears? Does anything seem to have changed by the end? Give approximate times for brief or uncertain details. If you could only sample frames, say what you checked and mark the gaps unchecked.
+> Describe the scene and where things are. Watch the entire clip at normal speed. For each ID under `loopStarts`, check the jump from the last frame to that time in seconds. For other videos, describe the final held pose. What moves, appears or disappears? Does anything seem to have changed by the end? Give approximate times for brief or uncertain details. If you could only sample frames, say what you checked and mark the gaps unchecked.
 
 Compare those observations with the module and the [expected and absent details](#check-the-story-against-each-view) for this view. Inspect brief gestures up close. A single frame can establish the color of a plume. It can’t tell you whether the plume twitches or the skeleton moves. Mark any unverified motion **unchecked**. Repeat the review after an edit.
 
