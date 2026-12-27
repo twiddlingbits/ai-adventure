@@ -2,7 +2,7 @@
 
 **AI Adventure** is an open-source toolkit for writing, testing and running text adventures with an AI Game Master. It powers [Take a Lantern](https://www.takealantern.com/) and can also run locally or in your own app.
 
-This repository contains the two game engines, the browser players, the game server and the authoring tools. We distribute them with the author guides on [npm](https://www.npmjs.com/package/ai-adventure). The [ai-adventure package README](toolkit/README.md) explains how to install and use the toolkit. The [adventure catalog](https://github.com/twiddlingbits/ai-adventure-catalog) holds the games published on Take a Lantern.
+This repository contains the two game engines, the browser players, the game server and the authoring tools. The [ai-adventure npm package](toolkit/README.md) includes all of them and the author guides. The [adventure catalog](https://github.com/twiddlingbits/ai-adventure-catalog) holds the games published on Take a Lantern.
 
 | Engine | What you write | Who decides what happens |
 | --- | --- | --- |
@@ -46,6 +46,6 @@ Use a compatible [catalog](https://github.com/twiddlingbits/ai-adventure-catalog
 
 ## Contributing and releases
 
-Open a pull request for changes to the engines, players, toolkit, guides or examples. The [development workflow](docs/development.md) covers review and testing. Each [npm release](https://www.npmjs.com/package/ai-adventure) has a matching [GitHub Release](https://github.com/twiddlingbits/ai-adventure/releases). Take a Lantern builds its author pages from the guides in the released package.
+Open a pull request for changes to the engines, players, toolkit, guides or examples. The [development workflow](docs/development.md) covers review and testing. Each [version on npm](https://www.npmjs.com/package/ai-adventure?activeTab=versions) has a matching [GitHub Release](https://github.com/twiddlingbits/ai-adventure/releases). Take a Lantern builds its author pages from the guides in the released package.
 
 [MIT license](LICENSE)
