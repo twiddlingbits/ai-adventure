@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { lstatSync, mkdirSync, openAsBlob, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const model = "eleven_v4_turbo";
@@ -210,6 +210,8 @@ export function createSpeech({ apiKey, directory, fetch = globalThis.fetch, char
       const path = cached(hash);
       if (path) {
         observe("cached");
+        // Only a local voice cache needs this API. Some serverless hosts lack it.
+        const { openAsBlob } = await import("node:fs");
         return new Response(await openAsBlob(path), { headers });
       }
       mkdirSync(root, { recursive: true, mode: 0o700 });

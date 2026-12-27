@@ -163,6 +163,21 @@ try {
   execFileSync(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict";
     import { existsSync, readFileSync } from "node:fs";
+    // Serverless Node-compatible runtimes can lack the local speech cache API.
+    import { registerHooks } from "node:module";
+    import * as fs from "node:fs";
+    const bindings = Object.keys(fs).filter(k => k !== "openAsBlob").join(",");
+    const shim = "data:text/javascript," + encodeURIComponent("export {" + bindings + "} from 'node:fs'");
+    const hook = registerHooks({
+      resolve(name, context, next) {
+        if (name === "node:fs" && context.parentURL !== shim) return {url: shim, shortCircuit: true};
+        return next(name, context);
+      }
+    });
+    const server = await import("ai-adventure/game-server");
+    assert.equal(typeof server.createThinkingHandler, "function");
+    assert.equal(typeof server.createClassicHandler, "function");
+    hook.deregister();
     const pkg = ${JSON.stringify(manifest.name)};
     for (const [suffix, api] of Object.entries({
       "": ["prepare", "buildAdventure", "startPreviewServer", "playtestHistory", "openSpeech"],
