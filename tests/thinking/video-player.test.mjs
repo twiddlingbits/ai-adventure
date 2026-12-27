@@ -201,6 +201,33 @@ test('turning around preserves a single-play front until the player leaves', t =
   assert.notEqual(front().video, video);
 });
 
+test('Replay appears as soon as the intro finishes, without seeking or restarting', t => {
+  const {place,visible} = setup(t);
+  const {video,replay} = place('/fall.webm', 'room', 2.75);
+  visible(video);
+  video.fire('loadeddata');
+  const tick = time => { video.time = time; video.fire('timeupdate'); };
+  tick(2.74);
+  assert.ok(replay.hidden);
+  tick(2.75);
+  tick(3);
+  assert.ok(!replay.hidden && !video.paused);
+  assert.deepEqual(video.seeks, []);
+  replay.fire('click');
+  assert.equal(video.currentTime, 0);
+  video.seeking = true;
+  tick(3); // delayed update while returning to the beginning
+  assert.ok(replay.hidden);
+  video.seeking = false;
+  tick(0);
+  tick(1);
+  assert.ok(replay.hidden);
+  tick(2.9);
+  assert.ok(!replay.hidden && !video.paused);
+  assert.deepEqual(video.seeks, [0]);
+  assert.equal(video.plays, 1);
+});
+
 test('positive loopStart plays the intro once, repeats the tail, and can replay from zero', t => {
   const {place,visible,media,doc,modal,requests} = setup(t);
   const front = () => place('/dragon.webm', 'room', 3.25);
@@ -301,14 +328,19 @@ test('a blocked tail settles once until Replay, and a stale failure cannot stop 
 
 test('an out-of-range tail holds the last frame without seeking or restarting', t => {
   const {place,visible} = setup(t);
-  const {video,replay} = place('/stale.webm', 'room', 8);
-  visible(video);
-  video.fire('loadeddata');
-  video.end();
-  visible(video,false); visible(video);
-  assert.ok(video.paused && !replay.hidden);
-  assert.deepEqual(video.seeks, []);
-  assert.equal(video.plays, 1);
+  for (const offset of [8, 9, -1, '2', true, Infinity, NaN]) {
+    const {video,replay} = place('/stale.webm', String(offset), offset);
+    visible(video);
+    video.fire('loadeddata');
+    video.time = video.duration;
+    video.fire('timeupdate');
+    assert.ok(replay.hidden);
+    video.end();
+    visible(video,false); visible(video);
+    assert.ok(video.paused && !replay.hidden);
+    assert.deepEqual(video.seeks, []);
+    assert.equal(video.plays, 1);
+  }
 });
 
 test('object and handout controls stay clear, with Replay available when enlarged', t => {

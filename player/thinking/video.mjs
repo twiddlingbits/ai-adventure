@@ -247,13 +247,22 @@ function illustrationClip(slot, url, loopStart) {
     showLastFrame();
     reflect();
   });
+  const repeatsTail = Number.isFinite(loopStart) && loopStart > 0;
+  const hasTail = () => repeatsTail && Number.isFinite(video.duration) && loopStart < video.duration;
+  if (repeatsTail) video.addEventListener('timeupdate', () => {
+    // Show Replay on the first pass without disturbing playback. A queued
+    // update from before Replay must not skip the new introduction.
+    if (phase === 'intro' && loaded && !video.seeking && hasTail() && video.currentTime >= loopStart) {
+      phase = 'tail';
+      reflect();
+    }
+  });
   // Some browsers don't clear ended until the seek completes.
   video.addEventListener('seeked', sync);
   video.addEventListener('ended', () => {
     // A previous run can still have an ended event queued during Replay.
     if (video.loop || video.seeking || !video.ended || failure || phase === 'held') return;
-    const tail = Number.isFinite(video.duration) && loopStart > 0 && loopStart < video.duration;
-    phase = tail ? 'rewind' : 'held';
+    phase = hasTail() ? 'rewind' : 'held';
     reflect();
     sync();
   });
