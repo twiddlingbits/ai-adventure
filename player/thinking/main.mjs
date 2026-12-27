@@ -2,7 +2,7 @@ import { el, storyCard, publicCards, journeyAction, classicReplayToken } from ".
 import { voiceControls } from "./voice.mjs";
 import { postAction, openingProblem } from "./requests.mjs";
 import { mobilePlayer, routeButtons, useCaptionPosition } from "./mobile.mjs";
-import { illustrationPlayer, itemSlots, videoThumbnail } from "./video.mjs";
+import { illustrationPlayer, itemSlots, videoThumbnail, replayPosition } from "./video.mjs";
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
 const preview = import.meta.env?.MODE === 'toolkit';
@@ -335,7 +335,11 @@ function openImage(file, title, source = null, picture = null) {
 for (const close of imageDialog.querySelectorAll('.close-image')) close.addEventListener('click', () => imageDialog.close());
 $('#image-zoom').addEventListener('click', () => { const zoomed = $('#image-view').classList.toggle('zoomed'); $('#image-zoom').setAttribute('aria-pressed', String(zoomed)); $('#image-zoom').textContent = zoomed ? 'Fit to window' : 'Zoom in'; });
 function clearViewer() {
-  restoreVideo?.();
+  if (restoreVideo) {
+    restoreVideo();
+    // A clip can finish in the enlarged view without resizing on return.
+    requestAnimationFrame(placeReplay);
+  }
   restoreVideo = null;
   $('#image-view').replaceChildren();
   $('#image-description').textContent = '';
@@ -608,6 +612,14 @@ function illustratedItems(target, entries, section, nextSlot) {
 // Turning around is a local reading preference. Repaint only the illustration
 // so the transcript, pending draft and keyboard focus stay in place.
 let facingBack = false;
+const replayLayout = new ResizeObserver(() => requestAnimationFrame(placeReplay));
+function placeReplay() {
+  const picture = $('#location-picture .location-picture');
+  if (!picture?.querySelector('.video-replay:not([hidden])')) return;
+  const targets = [...picture.querySelectorAll('.exit-marker, .painted-object')];
+  const position = replayPosition(picture.getBoundingClientRect(), targets.map(t => t.getBoundingClientRect()));
+  if (picture.dataset.replay !== position) picture.dataset.replay = position;
+}
 function renderPainting(scene) {
   const container = $('#location-picture');
   const {reverse} = state.game;
@@ -617,6 +629,7 @@ function renderPainting(scene) {
   container.querySelector('.view-divider')?.remove();
   const turn = reverse && el('button','turn-around','Turn around');
   function paint() {
+    replayLayout.disconnect();
     const view = facingBack ? reverse : state.game;
     media.retainFront(facingBack ? imageURL(scene.image) : null);
     const image = facingBack ? reverse.image : scene.image;
@@ -639,6 +652,11 @@ function renderPainting(scene) {
     }
     for (const target of view.objectTargets ?? []) {
       picture.append(paintedObject(scene.visibleObjects[target.index],target));
+    }
+    const replay = picture.querySelector('.video-replay');
+    if (replay) {
+      replayLayout.observe(picture);
+      replayLayout.observe(replay);
     }
     media.discard();
   }
@@ -757,6 +775,7 @@ function showPendingMove(text) {
 }
 function renderStory() {
   media.retainFront(null);
+  replayLayout.disconnect();
   if (!state.game || !inStory) {
     for (const id of ['#location-picture', '#illustrated-room', '#illustrated-inventory', '#transcript']) $(id).replaceChildren();
     facingBack = false;

@@ -146,7 +146,7 @@ Use **one file per choice**. For example, replace `landing.webp` with `landing.w
 
 Export an opaque VP9 WebM with one video track and **no audio track**. Use a finished file with a duration, track information before the frames and a keyframe at the start. For wide support use 8-bit 4:2:0. Keep the first frame and first cluster small for a quick start. Use the [sound effects guide](EFFECTS.md) for audio that follows the story. A loop never advances a turn or triggers a sound.
 
-Visible illustrations animate automatically without playback controls. The player pauses hidden clips and keeps the same scene playing across replies. With reduced motion or blocked autoplay, a loop shows a still frame. Describe any essential motion in the story so the text and named actions still make sense if playback fails. Test the first frame, a slow load and the named exits with reduced motion on.
+Visible illustrations animate automatically. Loops have no playback controls. The player pauses hidden clips and keeps the same scene playing across replies. With reduced motion or blocked autoplay, a loop shows a still frame. Describe any essential motion in the story so the text and named actions still make sense if playback fails. Test the first frame, a slow load and the named exits with reduced motion on.
 
 **Aim for an illustration that feels alive when you look at it, yet leaves you free to read the adventure.** A still illustration may already do the job. If motion adds something, start with the approved composition and choose a detail that tells you about the place or its inhabitants. Test the loop in the game at both phone and desktop sizes.
 
@@ -170,7 +170,7 @@ Some movements happen once. A door opens, a bridge falls or a creature wakes. Gi
 }
 ```
 
-Only a location WebM accepts `loop`. Use a boolean. Omitting it or setting it to `true` repeats the clip. A single pass holds the final frame for the rest of the visit. With reduced motion or blocked autoplay, the player sees the final pose immediately. Opening the menu, enlarging the picture or getting another reply in the same view keeps the pose. Returning to the scene after leaving it can play the clip again.
+Only a location WebM accepts `loop`. Use a boolean. Omitting it or setting it to `true` repeats the clip. A single pass holds the final frame. Players can select **Replay video** on the illustration or in its enlarged view to watch it again. Replay costs no turn and leaves the narration and sound effects alone. With reduced motion or blocked autoplay, the player sees the final pose immediately. Opening the menu, enlarging the picture or getting another reply in the same view keeps the pose. Returning to the scene after leaving it can play the clip again.
 
 End on a clear, stable image of the new situation. Keep the exits and clickable areas usable from the first frame. The GM decides when the bridge is down. The player can cross immediately, even while the clip is playing. If there is one move left, write that constraint into the module. The video never spends it.
 

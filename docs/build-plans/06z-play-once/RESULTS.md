@@ -18,3 +18,15 @@ The scripted Dragon preview showed the animated location and handout without pla
 ## Adventure handoff
 
 Keep the original two actions on the ledge. The warning after the first action is the place for the raised head and flaring nostrils. A leap on either action still allows a separate strike in midair. The original module, illustrations and tests are unchanged. After the artist shows the two new clips to the owner, review them independently and verify the warning and caught ending against the real game before any catalog promotion.
+
+## Replay after a single pass
+
+Players can now watch a completed scene again with **Replay video**. The circular arrow appears on the final frame in both the scene and the enlarged view. It hides during playback. Loops still play without controls. Replay seeks the existing video to the start and leaves the turn, narration and sound effects alone.
+
+Independent review caught two edge cases. Replay now measures the clickable areas for exits and objects, using space beside the illustration if no position is clear. Closing the enlarged view recalculates the position even if the clip finished there without a resize.
+
+In a scripted Dragon playtest, the opening loop had no control. The path clip finished in the enlarged view, returned to the scene and replayed from the start. A test object covering the entire ledge illustration left Replay accessible beside it at 390 and 1280 pixels. Keyboard activation also restarted the clip. Replaying the capture left Defeat and Undo in place without adding a move.
+
+The scripted replies generated no GM feedback on issues, entertainment or difficulty. Automated tests cover reduced motion, blocked playback, errors, repeated replay and reuse of the same video.
+
+All 13 video tests passed. Both full runs passed 1,104 tests with the matching catalog. Type checks, authoring documentation checks and the installed toolkit checks passed.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {illustrationPlayer,itemSlots} from '../../player/thinking/video.mjs';
+import {illustrationPlayer,itemSlots,replayPosition} from '../../player/thinking/video.mjs';
 
 // Exercise the real controller with independent visibility, decoding and play
 // events. No media, clock, saved journey or network is needed for these tests.
@@ -18,6 +18,8 @@ function setup(t, {supported = true, reduce = false} = {}) {
     setAttribute(name, value) { this[name] = value; }
     append(...nodes) { this.children.push(...nodes); }
     prepend(node) { this.children.unshift(node); }
+    before(node) { this.placeholder = node; }
+    replaceWith(node) { assert.equal(node.placeholder, this); }
     querySelector() { return this.children[0].children[0]; }
     fire(name) { this.dispatchEvent(new Event(name)); }
   }
@@ -39,6 +41,7 @@ function setup(t, {supported = true, reduce = false} = {}) {
       if (tag === 'button') buttons.push(node);
       return node;
     },
+    createElementNS:() => new Node(),
     querySelectorAll:() => [],
     querySelector:() => dialogOpen,
   });
@@ -65,12 +68,81 @@ function setup(t, {supported = true, reduce = false} = {}) {
     picture.append(button);
     media.mount(slot, url, picture, button, undefined, loop);
     const [label, retry] = picture.children[1].children;
-    return {picture, button, video:button.children[0], label, retry};
+    return {picture, button, video:button.children[0], label, retry, replay:picture.children[2]};
   }
   const visible = (target, isIntersecting = true) => intersect([{target, isIntersecting}]);
   const modal = open => { dialogOpen = open; modalChanged(); };
   return {media, place, visible, requests, observed, doc, motion, modal, buttons};
 }
+
+test('Replay avoids doors and objects on the current illustration', () => {
+  const frame = {left:10, top:60, width:300, height:169, right:310, bottom:229};
+  const door = (x,y) => ({left:x-22, top:y-22, right:x+22, bottom:y+22});
+  const doors = [door(280,202), door(280,87), door(40,202), door(40,87)];
+  assert.equal(replayPosition(frame, []), 'bottom-right');
+  assert.equal(replayPosition(frame, doors.slice(0,1)), 'top-right');
+  assert.equal(replayPosition(frame, doors.slice(0,2)), 'bottom-left');
+  assert.equal(replayPosition(frame, doors), 'bottom-center');
+  assert.equal(replayPosition(frame, [...doors, door(160,202), door(160,87)]), 'aside');
+  assert.equal(replayPosition(frame, [frame]), 'aside');
+});
+
+test('Replay is available only on a settled one-shot and reuses the same video in both views', t => {
+  const {media, place, visible, requests, modal, doc} = setup(t);
+  const {picture, video, replay} = place('/once.webm', 'room', false);
+  assert.equal(replay.type, 'button');
+  assert.equal(replay['aria-label'], 'Replay video');
+  assert.ok(replay.hidden);
+  visible(video);
+  video.fire('loadeddata');
+  assert.ok(replay.hidden);
+  const end = () => {
+    video.currentTime = 8;
+    video.pause();
+    video.fire('ended');
+    assert.equal(replay.hidden, false);
+  };
+  end();
+  const view = doc.createElement('div');
+  const restore = media.enlarge(picture, view);
+  modal(true);
+  assert.equal(view.children.at(-1), replay);
+  assert.ok(video.paused);
+  replay.fire('click');
+  assert.ok(replay.hidden && !video.paused);
+  assert.equal(video.currentTime, 0);
+  video.currentTime = 2;
+  restore(); modal(false);
+  assert.equal(picture.children.at(-1), replay);
+  assert.equal(video.currentTime, 2);
+  end();
+  replay.fire('click');
+  assert.equal(video.currentTime, 0);
+  assert.equal(video.paused, false);
+  end();
+  assert.deepEqual(requests, ['/once.webm']);
+});
+
+test('reduced motion or blocked autoplay still allows one explicit replay, never a loop', async t => {
+  const {place, visible, requests} = setup(t, {reduce:true});
+  const {video, replay} = place('/once.webm', 'room', false);
+  visible(video);
+  video.duration = 6;
+  video.fire('loadedmetadata');
+  video.fire('loadeddata');
+  assert.ok(!replay.hidden && video.paused && video.currentTime > 5.9);
+  video.blocked = true;
+  replay.fire('click');
+  await Promise.resolve();
+  assert.ok(!replay.hidden && video.paused && video.currentTime > 5.9);
+  video.blocked = false;
+  replay.fire('click');
+  assert.ok(replay.hidden && !video.paused && !video.loop);
+  assert.equal(video.currentTime, 0);
+  video.fire('error');
+  assert.ok(replay.hidden);
+  assert.equal(requests.length, 1);
+});
 
 test('a completed location stays on its final frame through redraw, modal and visibility changes until departure', t=>{
   const {place,visible,modal,doc,motion,requests,media} = setup(t);

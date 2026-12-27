@@ -11,6 +11,21 @@ export function itemSlots() {
   };
 }
 
+// Keep the whole touch target clear of doors and objects, including doors
+// clamped to the edge of a narrow picture. A crowded scene gets its own slot.
+export function replayPosition(frame, targets) {
+  const size = 44, inset = 6;
+  if (frame.width < size + 2*inset || frame.height < size + 2*inset) return 'aside';
+  for (const [side,x] of [['right',frame.right-inset-size], ['left',frame.left+inset],
+                          ['center',frame.left+(frame.width-size)/2]]) {
+    for (const [edge,y] of [['bottom',frame.bottom-inset-size], ['top',frame.top+inset]]) {
+      if (!targets.some(t => x < t.right && x+size > t.left && y < t.bottom && y+size > t.top))
+        return edge+'-'+side;
+    }
+  }
+  return 'aside';
+}
+
 // Keep the browser's own buffer and playhead. No blob fetch, extra poster or
 // second video for the close-up. A slot describes a place on the page, not a
 // permanent entitlement to a picture.
@@ -90,6 +105,21 @@ export function illustrationPlayer() {
   return {defer, mount, enlarge, retainFront, discard};
 }
 
+function replayButton() {
+  const button = el('button', 'video-replay');
+  button.type = 'button';
+  button.title = 'Replay video';
+  button.setAttribute('aria-label', button.title);
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(icon.namespaceURI, 'path');
+  path.setAttribute('d', 'M3 4v6h6 M3.3 9.5A9 9 0 1 1 3.6 15');
+  icon.append(path);
+  button.append(icon);
+  return button;
+}
+
 function illustrationClip(slot, url, motion, loop) {
   const video = el('video');
   video.muted = video.defaultMuted = video.playsInline = true;
@@ -104,13 +134,14 @@ function illustrationClip(slot, url, motion, loop) {
   const retry = el('button', 'picture-retry', 'Try again');
   retry.type = 'button';
   message.append(label, retry);
+  const replay = loop ? null : replayButton();
 
   const supported = !!video.canPlayType('video/webm; codecs="vp9"');
   const unsupported = 'This browser can’t play this illustration.';
   let failure = supported ? '' : unsupported;
   let loaded = false, started = false, enlarged = false;
   // A one-time scene change belongs to this view, never to the game clock.
-  // Hold the resulting pose for the rest of this visit.
+  // Only an explicit replay can leave the settled pose during this visit.
   let finished = !loop && !motion;
   let picture, button, inspect;
   const clip = {slot, url, video, visible:false, preference, bind, sync, enlarge};
@@ -123,6 +154,7 @@ function illustrationClip(slot, url, motion, loop) {
     if (reduce && !loop) {
       finished = true;
       showLastFrame();
+      reflect();
     }
     motion = !reduce;
     sync();
@@ -139,6 +171,7 @@ function illustrationClip(slot, url, motion, loop) {
     message.classList.toggle('picture-error', !!failure);
     label.textContent = failure || 'Loading illustration…';
     retry.hidden = !failure || !supported;
+    if (replay) replay.hidden = !loaded || !finished || !!failure;
     if (inspect) inspect.hidden = !failure || enlarged;
   }
   function fail(reason) {
@@ -173,6 +206,7 @@ function illustrationClip(slot, url, motion, loop) {
     inspect = details;
     button.prepend(video);
     picture.append(message);
+    if (replay) picture.append(replay);
     if (inspect) message.append(inspect);
     reflect();
   }
@@ -183,14 +217,26 @@ function illustrationClip(slot, url, motion, loop) {
     video.before(placeholder);
     enlarged = true;
     view.append(video, message);
+    if (replay) view.append(replay);
     reflect();
     return () => {
       enlarged = false;
       placeholder.replaceWith(video);
       picture.append(message);
+      if (replay) picture.append(replay);
       reflect();
     };
   }
+  replay?.addEventListener('click', () => {
+    if (!finished || !loaded || failure) return;
+    // A user gesture may play this clip even when autoplay was suppressed.
+    // Reuse the buffered video. No turn, speech or sound event is involved.
+    finished = false;
+    motion = true;
+    video.currentTime = 0;
+    reflect();
+    sync();
+  });
   retry.addEventListener('click', () => {
     failure = '';
     started = false;
@@ -202,7 +248,10 @@ function illustrationClip(slot, url, motion, loop) {
     reflect();
   });
   video.addEventListener('ended', () => {
-    if (!loop) finished = true;
+    if (!loop) {
+      finished = true;
+      reflect();
+    }
   });
   video.addEventListener('loadeddata', () => {
     loaded = true;
