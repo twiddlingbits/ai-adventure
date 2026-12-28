@@ -8,7 +8,7 @@ The [npm package](toolkit/README.md) includes both engines, browser players, a g
 
 | Engine | What you write | Who decides what happens |
 | --- | --- | --- |
-| [Classic](authoring/classic/README.md) | Rooms, objects and rules in `adventure.json` | The AI parses the player’s words into one or more calls to the Classic engine. Your rules determine which actions are allowed and whether each succeeds. |
+| [Classic](authoring/classic/README.md) | Rooms, objects and rules in `adventure.json` | The AI acts as a sophisticated natural-language parser, translating the player’s words into one or more calls to the Classic engine. Your rules determine which actions are allowed and whether each succeeds. |
 | [Thinking](authoring/thinking/README.md) | A plain-English adventure, much like a tabletop RPG module | The AI plays the Game Master, using your module to run the world, play the characters and judge each move. The harness gives it a private notebook, a note editor and a calculator. |
 
 Both work as text adventures. Thinking also supports [illustrations and video](authoring/thinking/ILLUSTRATIONS.md), [narration](authoring/thinking/NARRATION.md), [music and sound effects](authoring/thinking/EFFECTS.md).

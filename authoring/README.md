@@ -17,7 +17,7 @@ With Node.js 24 or newer installed, open an empty folder in an assistant that ca
 
 ## Classic
 
-[**Write a Classic text adventure**](classic/README.md). You decide how each puzzle works. The AI translates a player’s sentence into one or more calls to the Classic engine. Your JSON rules determine which actions are allowed and whether each succeeds.
+[**Write a Classic text adventure**](classic/README.md). The AI acts as a sophisticated natural-language parser, turning a player’s sentence into one or more calls to the Classic engine. Your JSON rules determine which actions are allowed and whether each succeeds.
 
 Want the last tram to arrive only after two signals? Write the rules in `adventure.json`. The AI narrates the result.
 

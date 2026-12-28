@@ -14,7 +14,7 @@ AI Adventure is an open-source toolkit for writing, testing and running text adv
 
 AI Adventure is an open-source toolkit for writing, testing and running text adventures and illustrated RPGs. It includes two engines.
 
-- **Classic** uses an AI model as a natural-language parser. It translates the player's words into one or more calls to the engine. The engine applies the rules you write in JSON to determine which actions are allowed and whether each action succeeds.
+- **Classic** uses an AI model as a sophisticated natural-language parser. It translates the player's words into one or more calls to the engine. The engine applies the rules you write in JSON to determine which actions are allowed and whether each action succeeds.
 - **Thinking** lets you write an adventure in plain English, much like a traditional tabletop RPG module. The AI plays the role of Game Master, using your module as its guide to describe the world, play the characters and decide what happens on each turn. The AI Adventure harness gives the Game Master a private notebook, a note editor and a calculator. It also handles saved games, undo, illustrations, video, narration, sound effects and background music.
 
 The toolkit includes a browser player, a game server, starter adventures, command-line tools and authoring guides. It's designed to work with a desktop AI assistant. You decide how much creative assistance you want. Your assistant can handle the mechanics of implementing your designs, work with you on the world and puzzles, or help you playtest. With the appropriate tools, it can also generate illustrations, video, voices and sound effects under your direction.
@@ -75,7 +75,7 @@ After a long break from adventure games of about 40 years, he returned to the ho
 - Lead with what authors and players can do. Use engaging marketing language where appropriate. Keep claims accurate and credible. Show an interesting feature in action and avoid hype.
 - Use **AI Adventure** for the toolkit, **Take a Lantern** for the website and `ai-adventure` for the npm package and command. Use **Game Master** for the role.
 - Describe Thinking as writing in plain English or plain text, like a tabletop RPG module. Save Markdown, YAML and file formats for readers who need technical details. Explain that the AI runs the game using the module as a guide.
-- For Classic, distinguish parsing a player's request from deciding its outcome. Use the key and door example when a reader wants to know how a sentence becomes several engine calls.
+- For Classic, describe the AI as a **sophisticated natural-language parser**. Explain that the engine applies the author's rules to decide what happens. Use the key and door example when a reader wants to know how a sentence becomes several engine calls.
 - For communities concerned about AI-generated work, explain the author's control over creative decisions. Use the compiler analogy if the assistant handled implementation alone. Check how the particular game was made before calling its creative content entirely human-authored. Disclose runtime AI and respect each community's rules.
 - Make clear that media are optional and that players can type even when an illustration supports point-and-click or drag-and-drop actions.
 - Link developers and prospective authors to the [repository](https://github.com/twiddlingbits/ai-adventure) and players to [Take a Lantern](https://www.takealantern.com/). Include both when useful.
