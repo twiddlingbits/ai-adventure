@@ -3,7 +3,7 @@
   "version": "0.5.4",
   "publishConfig": {"access": "public", "registry": "https://registry.npmjs.org/"},
   "description": "AI Adventure is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.",
-  "keywords": ["text-adventure", "interactive-fiction", "rpg", "ai-game-master", "game-master", "game-engine", "adventure-game", "interactive-storytelling", "game-development", "authoring-tools", "llm", "cli", "markdown"],
+  "keywords": ["text-adventure", "interactive-fiction", "text-adventure-engine", "interactive-fiction-engine", "text-based-game", "rpg", "rpg-engine", "ai-rpg", "ai-game-master", "game-master", "game-engine", "adventure-game", "interactive-storytelling", "game-development", "authoring-tools", "llm", "cli", "markdown", "nodejs", "point-and-click"],
   "license": "MIT",
   "repository": {"type": "git", "url": "git+https://github.com/twiddlingbits/ai-adventure.git"},
   "homepage": "https://github.com/twiddlingbits/ai-adventure#readme",
