@@ -25,6 +25,8 @@ Use the [package boundary](architecture/README.md#where-code-belongs) to decide 
 
 ## npm releases
 
+When capabilities change, review [Describing AI Adventure](project-description.md) alongside the GitHub and npm introductions, package description and authoring overview. Check that the installed package includes the current reference and its agent instructions link to it.
+
 A request to release authorizes the release operator to handle the following steps. The owner can review writing and playtests during development. Ordinary pushes, pull requests and tests never publish. Keep release credentials out of normal checks.
 
 First compare the package files with the last verified release. Include shipped Markdown, prompts, browser templates and assets. A new regression test, internal plan or example alone needs no release. Compare the unpacked content when the archive differs. Ignore tar metadata. Stop if the installed contents are unchanged.

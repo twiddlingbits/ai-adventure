@@ -1,5 +1,7 @@
 # AI Adventure project instructions
 
+Before writing a public description, README introduction, listing, article or announcement, read [Describing AI Adventure](docs/project-description.md). Adapt the examples to the audience and distinguish creative help during authoring from the AI’s role during play.
+
 AI Adventure lets authors work with an AI assistant to create text adventures that players can explore in their own words. This repository contains two game engines. The key difference is who decides what happens when a player tries something.
 
 - **Classic** runs adventures written as JSON rules. The AI Game Master interprets the player's request, calls engine tools and narrates the result. The engine enforces the rules and updates the world.

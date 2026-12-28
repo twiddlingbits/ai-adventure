@@ -1,13 +1,15 @@
 # AI Adventure
 
-**AI Adventure** is an open-source toolkit for writing, testing and running text adventures with an AI Game Master. It powers [Take a Lantern](https://www.takealantern.com/) and can also run locally or in your own app.
+**AI Adventure** is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.
 
-This repository contains the two game engines, the browser players, the game server and the authoring tools. The [ai-adventure npm package](toolkit/README.md) includes all of them and the author guides. The [adventure catalog](https://github.com/twiddlingbits/ai-adventure-catalog) holds the games published on Take a Lantern.
+Use a desktop AI assistant to put your designs into a working game. You can write every word and design every puzzle yourself, or ask your assistant to brainstorm with you and playtest the result. With the right tools, it can also create illustrations, video, voices and sound effects under your direction.
+
+The [npm package](toolkit/README.md) includes both engines, browser players, a game server, command-line tools and author guides. Run games locally, integrate them into your own app or website, or submit them for free publication on [Take a Lantern](https://www.takealantern.com/). Explore the [Adventure Catalog of Games](https://github.com/twiddlingbits/ai-adventure-catalog).
 
 | Engine | What you write | Who decides what happens |
 | --- | --- | --- |
-| [Classic](authoring/classic/README.md) | Rooms, objects and rules in `adventure.json` | The AI interprets the player’s words. The engine runs a rule interpreter that applies your JSON rules and updates the game state. |
-| [Thinking](authoring/thinking/README.md) | A plain-English adventure module in `module.md` | The AI Game Master reads your module and decides what happens on each turn. AI Adventure provides a harness that gives the Game Master a private notebook, a note editor and a calculator. |
+| [Classic](authoring/classic/README.md) | Rooms, objects and rules in `adventure.json` | The AI parses the player’s words into one or more calls to the Classic engine. Your rules determine which actions are allowed and whether each succeeds. |
+| [Thinking](authoring/thinking/README.md) | A plain-English adventure, much like a tabletop RPG module | The AI plays the Game Master, using your module to run the world, play the characters and judge each move. The harness gives it a private notebook, a note editor and a calculator. |
 
 Both work as text adventures. Thinking also supports [illustrations and video](authoring/thinking/ILLUSTRATIONS.md), [narration](authoring/thinking/NARRATION.md), [music and sound effects](authoring/thinking/EFFECTS.md).
 

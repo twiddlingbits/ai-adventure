@@ -1,5 +1,7 @@
 # Using the installed AI Adventure toolkit
 
+Before writing a public description, README introduction, listing, article or announcement, read [Describing AI Adventure](../docs/project-description.md). Adapt the examples to the audience and distinguish creative help during authoring from the AI’s role during play.
+
 Resolve the file paths in this guide from the installed package root. Run commands in the caller’s project. Keep changes in that project and follow its instructions. Files in this directory belong to the installed version and can be replaced on upgrade.
 
 ## Choose the task
@@ -9,7 +11,7 @@ Resolve the file paths in this guide from the installed package root. Run comman
 - **Prepare sound effects.** Follow `authoring/thinking/EFFECTS.md`. Preview each request and respect the author’s budget. Use one private ElevenLabs key per environment. Approve clips before building. Let the GM choose from them while keeping clues in the text.
 
 - **Try the sample.** Follow “Setup instructions for the desktop AI assistant” in the package README (`README.md`). If this package is already installed locally, use the local CLI described below and skip the global install.
-- **Start a story.** Read `authoring/README.md` to compare the engines. Create a new folder with `ai-adventure create <folder> --classic` for JSON rules or `ai-adventure create <folder> --thinking` for a Markdown module. Change into the folder and read its generated `AGENTS.md` before continuing.
+- **Start a story.** Read `authoring/README.md` to compare the engines. Create a new folder with `ai-adventure create <folder> --classic` for JSON rules or `ai-adventure create <folder> --thinking` for a plain-English adventure module. Change into the folder and read its generated `AGENTS.md` before continuing.
 - **Edit a story.** Use its own `AGENTS.md` if present. For `adventure.json`, start with the Classic guide (`authoring/classic/README.md`) and principles (`authoring/classic/PRINCIPLES.md`). For `module.md`, start with Thinking (`authoring/thinking/README.md`) and consult `authoring/thinking/MODULE.md` for the file format and timing. Choose authored puzzles (`authoring/thinking/CLASSIC.md`) or open-ended role-play (`authoring/thinking/RPG.md`). For the exact Classic hook order, read `authoring/classic/LIFECYCLE.md`. For artwork and turning around, use `authoring/thinking/ILLUSTRATIONS.md`. See `authoring/PLAY.md` for testing and `authoring/PUBLISH.md` for local, catalog, hosted and app distribution.
 - **Play or test.** Follow the adventure’s `AGENTS.md`. If absent or from an older release, read the draft instructions (`toolkit/AUTHOR.md`) too. Keep expected answers out of the Game Master’s context. Use assistant mode unless the user chooses paid API calls. Start the assistant loop before a new Thinking game so it can answer the opening request.
 - **Build an app.** Read `toolkit/APPS.md`. For an upgrade, see `toolkit/UPGRADING.md`. Check the public exports in `package.json` before importing. Keep private story data and provider keys on the server.

@@ -24,7 +24,7 @@ const guides = ["README.md", "PLAY.md", "PLAYTEST.md", "PUBLISH.md", "thinking/I
   "classic/templates/tests/visit.case.json", "classic/templates/tests/win.case.json",
   "classic/tool-loop.svg", "classic/turn-detail.svg", "classic/turn.svg", "thinking/CLASSIC.md",
   "thinking/README.md", "thinking/MODULE.md", "thinking/RPG.md", "thinking/VOICES.md", "thinking/NARRATION.md", "thinking/EFFECTS.md"];
-for (const path of ["LICENSE", ...guides.map(file => "authoring/" + file), "toolkit/AUTHOR.md", "toolkit/APPS.md", "toolkit/UPGRADING.md",
+for (const path of ["LICENSE", "docs/project-description.md", ...guides.map(file => "authoring/" + file), "toolkit/AUTHOR.md", "toolkit/APPS.md", "toolkit/UPGRADING.md",
   ...["module.md","tests/rehearsal.md"].map(file => "toolkit/templates/thinking/" + file),
   "game-server/thinking/game-master.md", "game-server/thinking/illustrated-scene.md"]) {
   const source = join(root, path);
@@ -52,7 +52,9 @@ const readme = readFileSync(join(root, "toolkit/README.md"), "utf8")
   .replace(/\]\((APPS|UPGRADING)\.md\)/g, "](" + tag + "toolkit/$1.md)");
 writeFileSync(join(out, "README.md"), readme);
 // Keep repository release instructions out of consuming projects.
-cpSync(join(root, "toolkit/PACKAGE-AGENTS.md"), join(out, "AGENTS.md"));
+const instructions = readFileSync(join(root, "toolkit/PACKAGE-AGENTS.md"), "utf8")
+  .replace("](../docs/project-description.md)", "](docs/project-description.md)");
+writeFileSync(join(out, "AGENTS.md"), instructions);
 // Only executable modules, declarations and runtime assets. Hosts import the
 // package directly. No raw TypeScript tree or website build is needed.
 for (const path of ["shared/style.css", "shared/lantern.svg", "shared/railway.svg",

@@ -134,6 +134,10 @@ try {
   for (const chapter of ["ENGINE.md", "FORMAT.md"])
     assert.ok(readFileSync(join(pkg, "authoring/classic", chapter), "utf8").includes("](LIFECYCLE.md)"));
   const entry = readFileSync(join(pkg, "AGENTS.md"), "utf8");
+  const description = "docs/project-description.md";
+  assert.ok(entry.includes("](" + description + ")"));
+  assert.equal(readFileSync(join(pkg, description), "utf8"),
+    readFileSync(new URL("../" + description, import.meta.url), "utf8"));
   assert.match(entry, /authoring\/README\.md/);
   assert.match(entry, /toolkit\/AUTHOR\.md/);
   assert.match(entry, /toolkit\/UPGRADING\.md/);

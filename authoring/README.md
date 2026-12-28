@@ -2,14 +2,14 @@
 title: Write your own adventure
 slug: /
 order: 1
-description: Choose between two game engines, create a first scene and play it with an AI Game Master.
+description: Create a text adventure or RPG with an AI Game Master. Write rules or a tabletop-style module, then playtest your first scene.
 ---
 
 # Write your own adventure
 
-AI Adventure is a free, open-source toolkit with **two game engines**. Players tell an AI Game Master what they want to do in their own words.
+AI Adventure is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master. Players tell the Game Master what they want to try in their own words.
 
-The usual way to write an adventure is with a **desktop AI assistant**. Describe your world and its puzzles. Your assistant reads the detailed instructions in these guides, writes the files and helps you playtest.
+Use a **desktop AI assistant** to put your designs into a working game. You can write every word and design every puzzle yourself, or ask your assistant to brainstorm with you and playtest the result. With the right tools, it can also create illustrations, video, voices and sound effects under your direction.
 
 The popular tools are all excellent, each with its own strengths and trade-offs. We built AI Adventure, the adventures and *Take a Lantern* with Codex (mostly Astra, with some Terra). We chose Codex in part for the quality of its writing and illustrations. We used Google Veo for the videos and ElevenLabs for narration and sound effects.
 
@@ -17,7 +17,7 @@ Open an empty folder in an assistant that can edit files and run commands. With 
 
 ## Classic
 
-[**Write a Classic text adventure**](classic/README.md). Want the last tram to arrive only after two signals? You write the rules in `adventure.json`. The AI interprets the player’s request, calls the engine and narrates the result. The engine enforces your rules.
+[**Write a Classic text adventure**](classic/README.md). Want the last tram to arrive only after two signals? You write the rules in `adventure.json`. The AI parses a short command or longer sentence into one or more calls to the engine. Your rules determine which actions are allowed and whether each succeeds. The AI narrates the result.
 
 **Getting started**
 
@@ -29,7 +29,7 @@ Run npx -y ai-adventure create lost-kite --classic
 
 ## Thinking
 
-[**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write a tabletop-style adventure in `module.md`. Its [short header](thinking/MODULE.md#write-for-the-game-master) gives the public ID and title. The AI Game Master uses the prose below it to introduce the world, judge each move and keep notes. Players can type, click and drag. [Start with text](thinking/README.md#start-simple), then illustrate the bell or show the ferry arriving. Video, spoken narration, music and sound effects are optional.
+[**Write an illustrated Thinking adventure**](thinking/README.md). What if a player tries to ring a bell with a boot? Write in plain English, much like a traditional tabletop RPG module. Save it in `module.md`. Its [short header](thinking/MODULE.md#write-for-the-game-master) gives the public ID and title. The AI plays the Game Master, using your module to run the world, judge each move and keep notes. Players can type, drag objects or click a marked exit in a room illustration. [Start with text](thinking/README.md#start-simple), then illustrate the bell or show the ferry arriving. Video, spoken narration, music and sound effects are optional.
 
 **Getting started**
 
