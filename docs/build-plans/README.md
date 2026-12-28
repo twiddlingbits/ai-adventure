@@ -100,6 +100,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06AK | Earlier scene narration and package README | Complete | [Plan](06ak-narration-and-readme/PLAN.md) · [Results](06ak-narration-and-readme/RESULTS.md) |
 | 06AL | Open the catalog at home and introduce both engines on npm | Complete | [Plan](06al-home/PLAN.md) · [Results](06al-home/RESULTS.md) |
 | 06AM | Describe AI Adventure consistently | Ready for the next release | [Plan](06am-project-description/PLAN.md) · [Results](06am-project-description/RESULTS.md) |
+| 06AN | Use the toolkit introduction on the website | In review | [Plan](06an-authoring-introduction/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |
