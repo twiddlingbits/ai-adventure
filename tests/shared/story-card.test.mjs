@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classicReplayToken, journeyAction, publicCards, storyCard, storyAddress, thinkingLink } from "../../player/shared/story-card.js";
+import { classicReplayToken, journeyAction, publicCards, storyCard, storyAddress, thinkingLink, resumeFromPicker } from "../../player/shared/story-card.js";
 import { browserActions } from "../../game-server/thinking/session-actions.mjs";
 
 test("public addresses distinguish engines and contain only the encoded adventure ID", () => {
@@ -8,6 +8,23 @@ test("public addresses distinguish engines and contain only the encoded adventur
     assert.equal(storyAddress(engine, "the-hollow"), "/" + engine + ".html?story=the-hollow");
     assert.equal(storyAddress(engine, "a&reset=1"), "/" + engine + ".html?story=a%26reset%3D1");
   }
+});
+
+test("the home address always shows the catalog, even in a fresh tab with a saved game", () => {
+  for (const outcome of ["playing", "won", "lost", "quit"]) {
+    const game = {story:"harbor", outcome};
+    for (const homeSelected of [null, "1"])
+      assert.equal(resumeFromPicker({game, storyLinks:true, inStory:false, homeSelected}), false);
+    assert.equal(journeyAction({id:game.story}, game), outcome === "won" ? "replay" : "resume");
+  }
+});
+
+test("refreshing during play keeps the story and standalone pickers remember the tab's choice", () => {
+  const game = {story:"harbor", outcome:"playing"};
+  assert.equal(resumeFromPicker({storyLinks:true, inStory:true, game}), true);
+  assert.equal(resumeFromPicker({storyLinks:true, inStory:true, game:null}), false);
+  assert.equal(resumeFromPicker({storyLinks:false, inStory:false, game, homeSelected:null}), true);
+  assert.equal(resumeFromPicker({storyLinks:false, inStory:false, game, homeSelected:"1"}), false);
 });
 
 test("shared Thinking links can resume only the recipient's matching journey", () => {

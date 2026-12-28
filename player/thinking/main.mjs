@@ -1,4 +1,4 @@
-import { el, storyCard, publicCards, journeyAction, classicReplayToken, storyAddress, thinkingLink } from "../shared/story-card.js";
+import { el, storyCard, publicCards, journeyAction, classicReplayToken, storyAddress, thinkingLink, resumeFromPicker } from "../shared/story-card.js";
 import { revealEnding, voiceControls } from "./voice.mjs";
 import { postAction, openingProblem } from "./requests.mjs";
 import { mobilePlayer, routeButtons, useCaptionPosition } from "./mobile.mjs";
@@ -993,7 +993,12 @@ async function load({message = ''} = {}) {
       sessionStorage.setItem('thinking-home','1');
       history.replaceState(null,'','/');
       inStory = false;
-    } else inStory = !!state.game && !sessionStorage.getItem('thinking-home');
+    } else {
+      inStory = resumeFromPicker({
+        game:state.game, storyLinks, inStory,
+        homeSelected:!storyLinks && sessionStorage.getItem('thinking-home'),
+      });
+    }
     status.textContent = state.incompatible ? 'The adventure has changed. Start a new journey to continue.' : message;
   } catch {
     if (inStory && state?.game) {

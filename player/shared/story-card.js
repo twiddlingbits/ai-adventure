@@ -17,6 +17,12 @@ export function storyAddress(engine, id) {
   return '/' + engine + '.html?story=' + encodeURIComponent(id);
 }
 
+// A fresh visit to a linked site's picker always starts in the catalog.
+// A refresh of game data during play can keep the journey already on screen.
+export function resumeFromPicker({game, storyLinks, inStory, homeSelected}) {
+  return !!game && (storyLinks ? inStory : !homeSelected);
+}
+
 export function thinkingLink(search, state, pending) {
   const ids = new URLSearchParams(search).getAll('story');
   // The tab may already be awaiting a result. Only the original request can

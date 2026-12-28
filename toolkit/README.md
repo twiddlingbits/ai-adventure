@@ -1,9 +1,9 @@
 # AI Adventure
 
-**AI Adventure** is an open-source toolkit for writing, testing and running text adventures with an AI Game Master. It includes two engines.
+**AI Adventure** is an open-source toolkit for writing, testing and running text adventures (with optional illustrations, video, SFX and narration). It includes two engines.
 
-- **Classic** uses AI to interpret the player’s commands. The engine runs the rules you write in JSON to decide what happens.
-- **Thinking** lets the AI Game Master decide what happens based on an adventure module you write in plain English. You can keep the game text-only or add illustrations, video and audio, including narration, sound effects and music.
+- **Classic** The engine runs the rules you write in JSON to decide what happens. An AI model acts as a fancy parser.
+- **Thinking** The AI Game Master reads the adventure module you write in plain English and decides what happens on each turn. The AI Adventure harness gives the Game Master a private notebook, a note editor and a calculator. It also handles saved games, undo, illustrations, video, narration, sound effects and background music.
 
 The npm package includes a browser player, a game server, starter adventures, command-line tools and author guides. Use it to play locally, build your own app or write a game for [Take a Lantern](https://www.takealantern.com/).
 
@@ -36,14 +36,10 @@ Read the generated `AGENTS.md`. Leave the preview running and open its local URL
 
 ## Write your own adventure
 
-| Engine | How it runs your adventure |
-| --- | --- |
-| [Thinking](../authoring/thinking/README.md) | The AI Game Master reads your plain-English `module.md` and decides what happens on each turn. AI Adventure provides a harness that gives the Game Master a private notebook, a note editor and a calculator. |
-| [Classic](../authoring/classic/README.md) | The AI interprets the player’s words. The engine runs a rule interpreter that applies the JSON rules in `adventure.json` and updates the game state. |
+- [Thinking](../authoring/thinking/README.md) — Edit the starter’s `module.md` and restart to try your changes. To add artwork, start by [illustrating the opening](../authoring/thinking/ILLUSTRATIONS.md).
+- [Classic](../authoring/classic/README.md) — From the parent folder, run `ai-adventure create lost-kite --classic`, then edit `lost-kite/adventure.json`.
 
-Edit the starter’s `module.md` and restart to try your changes. For a Classic starter, run `ai-adventure create lost-kite --classic` from the parent folder.
-
-Start with text. For Thinking, [illustrate the opening](../authoring/thinking/ILLUSTRATIONS.md) or add [video](../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit), [recorded narration](../authoring/thinking/NARRATION.md), [live voices](../authoring/thinking/VOICES.md) or [sound effects and music](../authoring/thinking/EFFECTS.md). Each is optional.
+More Thinking guides · [Video](../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) · [Recorded narration](../authoring/thinking/NARRATION.md) · [Live voices](../authoring/thinking/VOICES.md) · [Sound effects and music](../authoring/thinking/EFFECTS.md)
 
 After edits, run `ai-adventure check` and `ai-adventure test`, then play through the story. Keep scenarios in `tests/`. Add `--playtest` to a Thinking play command for [private GM feedback](../authoring/PLAYTEST.md). Keep `.ai-adventure/` private.
 

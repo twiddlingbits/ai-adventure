@@ -75,7 +75,7 @@ On desktop, group audio settings beside the Game Master selector when the host s
 
 While the Game Master prepares the opening, show a visible wait message even when the player chose the last card in a long catalog. Respect reduced motion. Clear the message on success, failure or retry.
 
-On a host with story links, show the public adventure URL during play. A visit resumes only a matching journey or shows that story’s start button. Keep any outstanding retry with its original journey and name the adventure on the button.
+On a host with story links, the home address always opens the catalog, even with a saved or completed journey. Show the public adventure URL during play. A visit to that URL resumes only a matching journey or shows that story’s start button. Keep any outstanding retry with its original journey and name the adventure on the button.
 
 If the Game Master does not answer, show the connection message and **Try again** on the selected card. Use the original request when the outcome is uncertain. An acknowledged failure leaves the previous journey available. Give the remote service a minute to reply and allow the local desktop assistant up to 16 minutes.
 
