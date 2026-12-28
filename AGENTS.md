@@ -1,5 +1,7 @@
 # AI Adventure project instructions
 
+**Shared information across repositories.** Keep one authoritative source in the repository that owns the subject. Link to it, derive content from it or copy it at build time. When it changes, check dependent documentation and generated files, then coordinate any required releases. Maintainers can find the full rule under “Shared information across repositories” in Take a Lantern’s coordination guide (`docs/repositories.md`).
+
 Before writing a public description, README introduction, listing, article or announcement, read [Describing AI Adventure](docs/project-description.md). Adapt the examples to the audience and distinguish creative help during authoring from the AI’s role during play.
 
 AI Adventure lets authors work with an AI assistant to create text adventures that players can explore in their own words. This repository contains two game engines. The key difference is who decides what happens when a player tries something.
