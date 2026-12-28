@@ -101,6 +101,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06AL | Open the catalog at home and introduce both engines on npm | Complete | [Plan](06al-home/PLAN.md) · [Results](06al-home/RESULTS.md) |
 | 06AM | Describe AI Adventure consistently | Released in 0.5.5 | [Plan](06am-project-description/PLAN.md) · [Results](06am-project-description/RESULTS.md) |
 | 06AN | Use the toolkit introduction on the website | Released in 0.5.5 | [Plan](06an-authoring-introduction/PLAN.md) · [Results](06an-authoring-introduction/RESULTS.md) |
+| 06AP | Classic inventory, action results and exact wording | In progress | [Plan](06ap-classic-actions/PLAN.md) |
 | 07 | Public text release | Proposed | |
 | 08 | Guided creation | Proposed | |
 | 09 | Illustrated play | Proposed | |

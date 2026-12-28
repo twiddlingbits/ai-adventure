@@ -1,7 +1,7 @@
 import { alternatives, conditionList, interactionKey, interactionRef, type Adventure } from '../format/adventure.ts';
 import { isParameterTest } from '../format/parameters.ts';
 import type { GameMaster, Advice } from '../gm/contract.ts';
-import { canQuit, discoveries, finished, holds, scene, scoreView, visibleGoals, type GameState, type Resolution } from './game.ts';
+import { canQuit, discoveries, finished, holds, inventoryText, scene, scoreView, visibleGoals, type GameState, type Resolution } from './game.ts';
 
 function eligible(a: Adventure, s: GameState) {
   return visibleGoals(a, s).filter(goal => goal.gmSolution && (!goal.optional || !holds(a, s, goal.completedIf)));
@@ -70,6 +70,7 @@ export function control(a: Adventure, state: GameState, command: string) {
       return {
         state,
         reply: `${a.title} · Want a puzzle nudge? Type HINT. For controls, try LOOK or give several actions in order. Longer requests may stop partway. INVENTORY (INV or I) shows what you carry. EXITS shows routes and GOALS lists your main and optional objectives. HINT offers help in stages. JOURNAL recalls discoveries, hints and optional objectives. ` +
+          (a.inventoryTakesStep ? 'Checking inventory by command takes one step. The inventory panel is free. ' : '') +
           (a.scoring ? 'SCORE shows your current score. ' : '') +
           'SAVE names a checkpoint. RESTORE lists saved turns. UNDO steps back one command at a time. RESTART offers a new run. ' +
           (canQuit(a) ? 'QUIT is an action in this adventure. Use All adventures to return home.' : 'QUIT returns home.'),
@@ -87,13 +88,9 @@ export function control(a: Adventure, state: GameState, command: string) {
       return { state, reply: scene(a, state).exits.join(' · ') || 'No exits are visible. Try looking around.' };
     case 'i':
     case 'inv':
-    case 'inventory': {
-      const inventory = scene(a, state).inventory;
-      return {
-        state,
-        reply: inventory.length ? `You are carrying ${inventory.join(', ')}.` : 'You are carrying nothing.',
-      };
-    }
+    case 'inventory':
+      if (a.inventoryTakesStep && !raw.includes('?')) return { action: 'inventory' as const };
+      return { state, reply: inventoryText(a, state) };
     case 'restart':
       return { state, reply: 'Choose Play again to start a new run.' };
   }

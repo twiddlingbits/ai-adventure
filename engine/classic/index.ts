@@ -384,7 +384,7 @@ export async function play(
   if (/^hint[.!?]*$/i.test(command) || command.toLowerCase() === 'hint solution')
     return hint(adventure, state, command, gm.writeHint, command.toLowerCase() === 'hint solution');
   const info = control(adventure, state, command);
-  if (info) return info;
+  if (info && !('action' in info)) return info;
   const start = state;
   state = dismiss(state);
 
@@ -393,13 +393,13 @@ export async function play(
   const selected = /^\d$/.test(selection) ? state.pending[Number(selection) - 1] : state.pending[ordinal];
   const choices = state.pending.filter((option) => matchesChoice(adventure, state, option, selection));
   const before = briefing(adventure, state);
-  const choice = selected ?? (choices.length === 1 ? choices[0] : undefined);
+  const choice = info ? undefined : selected ?? (choices.length === 1 ? choices[0] : undefined);
   if (choice && (!offered(before, choice) || !compatibleTarget(adventure, choice)))
     return { state: { ...state, pending: [] }, reply: 'Those choices have changed. What do you want to do now?' };
   const back =
     ['retreat', 'back'].includes(selection) && !command.includes('?') && before.routes.find((r) => r.wayBack);
   const bearing = direction(command, before);
-  const local =
+  const local = info ? { kind: 'action' as const, verb: info.action } :
     state.pending.length && selection === 'cancel'
       ? { kind: 'cancel' as const }
       : (choice ?? (back ? { kind: 'action', verb: 'move', target: back.id } : bearing));
@@ -465,6 +465,7 @@ export async function play(
   };
   const baseline = (gm.presentation ?? 'baseline') === 'baseline';
   if (
+    info || (adventure.verbatim && (turn.tookStep || steps)) ||
     !gm.narrate ||
     // A bare compass shortcut already has the complete authored scene and notices.
     (gm.converse && bearing && local === bearing && !turn.state.won) ||

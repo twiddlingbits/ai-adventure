@@ -8,6 +8,8 @@ Classic is playable locally with **format 27**. See the [product overview](../..
 
 ## Commands and time
 
+Let an adventure start with equipment in hand and refuse an ordinary drop under authored conditions. A world rule may distinguish the object and result of a resolved action, including a blocked attempt. A game can preserve the engine's wording for resolved actions. A game that counts a deliberate inventory command as an observation must keep checking the inventory panel and internal model reads free. Preserve existing behavior when these settings are absent.
+
 Accept short commands, ordinary sentences, synonyms, minor typos, pronouns and quoted speech. Follow the player’s meaning, including the method, target, destination and order. Use recent conversation to resolve a reference. After a mention of the quay, “Which way?” asks for directions. “Then go there” authorizes travel.
 
 In live play, give the Game Master the whole instruction. It can answer directly, read public facts with `inspect`, try one step with `attempt_action` or use `game_control` for hints, clarification or cancellation. Handle exact controls, unambiguous bare directions and numbered choices locally. Use the same rulings for shortcuts, live calls and offline rehearsals. Only the live Game Master interprets free-form English. See [how a move works](../../authoring/classic/ENGINE.md).

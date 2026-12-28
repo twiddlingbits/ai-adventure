@@ -184,6 +184,7 @@ export function initialState(a: Adventure, opening?: string[], seed = 0): GameSt
     visits: { [a.startingLocation]: 1 },
     positions: Object.fromEntries(a.objects.map((o) => [
       o.id,
+      a.startingInventory?.includes(o.id) ? { kind: 'held' as const } :
       o.inside ? { kind: 'inside' as const, container: o.inside } :
         o.portable && !o.startingLocation ? { kind: 'offstage' as const } : { kind: 'initial' as const },
     ])),
@@ -646,11 +647,17 @@ export function scene(a: Adventure, s: GameState): Scene {
   return project(a, s).scene;
 }
 
+export function inventoryText(a: Adventure, state: GameState) {
+  const inventory = scene(a, state).inventory;
+  return inventory.length ? `You are carrying ${inventory.join(', ')}.` : 'You are carrying nothing.';
+}
+
 // Give the narrator separate observations, including faint clues. The player's
 // plain-text scene and the fallback use the very same list in the same order.
 function project(a: Adventure, s: GameState, includeSignals = true) {
   const layers = surroundings(a, s.location);
   const inventory: string[] = [];
+  const starting = new Map<string, string>();
   const locationItems: string[] = [];
   const scenery: string[] = [];
   const visible = canSee(a, s);
@@ -663,7 +670,9 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
         details(a, s, o.inventoryDescription)[0], gauge(o, s),
         contents?.length && 'contains ' + contents.join(', '),
       ].filter(Boolean).join(', ');
-      inventory.push(label ? `${o.name} (${label})` : o.name);
+      const line = label ? `${o.name} (${label})` : o.name;
+      if (a.startingInventory?.includes(o.id)) starting.set(o.id, line);
+      else inventory.push(line);
       continue;
     }
     // A drop belongs to its exact position, including when felt in darkness.
@@ -724,7 +733,8 @@ function project(a: Adventure, s: GameState, includeSignals = true) {
               : route.label,
         ),
     locationItems: s.lossText || s.quitText || afterWin ? [] : locationItems,
-    inventory,
+    inventory: a.startingInventory ? [...a.startingInventory.flatMap(id => starting.get(id) ?? []), ...inventory] : inventory,
+    ...(a.inventoryTakesStep && { inventoryTakesStep: true }),
     ...objectives(a, s),
     won: s.won,
     ...(s.lost && { lost: true }),
@@ -758,7 +768,7 @@ function needsSeparateTake(a: Adventure, s: GameState, item: string) {
   // A pickup moves the item to the player's position before step costs apply.
   const held: GameState = { ...s, positions: { ...s.positions, [item]: { kind: 'held' } } };
   return (
-    inDanger(a, s) || pickupTriggersRule(a, held) || a.world?.onTurnStepEnd?.some(rule => !rule.if || holds(a, held, rule.if)) ||
+    inDanger(a, s) || pickupTriggersRule(a, held, item) || a.world?.onTurnStepEnd?.some(rule => !rule.if || holds(a, held, rule.if)) ||
     a.locations.some(l => locationRule(a, held, l, 'onTurnStepEnd')) ||
     !!firstBlocker(a, s, take?.blockers)?.effect ||
     propertyOwners(a).some(o => o.onTurnStepEnd?.some(rule => activeTick(a, held, o.id, rule)))
@@ -973,7 +983,7 @@ function observedCount(a: Adventure, s: GameState, action: Interaction) {
   if (!key.startsWith(action.targetId + '.') || initial(declaration(a, key)) !== 0) return;
   const writesCount = (rule: { effect?: RuleEffect }) => rule.effect?.property === key;
   if (a.locations.some(l => l.onEnter?.some(writesCount) || l.routes.some(r => r.blockers?.some(writesCount))) ||
-      a.objects.some(o => o.take?.blockers?.some(writesCount)) ||
+      a.objects.some(o => o.take?.blockers?.some(writesCount) || o.drop?.blockers.some(writesCount)) ||
       a.interactions.some(other => (other !== action && writes(other, key)) || other.blockers?.some(writesCount)) ||
       a.world?.onStepResolved?.some(stage => stageRules(stage).some(rule =>
         (rule.effects ?? [rule.effect]).some(e => e && 'property' in e && (stage.forEach ?? [undefined]).some(id =>
@@ -1197,7 +1207,10 @@ export function resolve(
     if (takenRoute) state.paths = rememberTravel(a, previous.location, takenRoute, state);
     const arrived = previous.location !== state.location;
     if (arrived) collect(enter(a, previous, state), false);
-    if (step) collect(resolveSteps(a, state, verb!, comparison, !!takenRoute || arrived), false);
+    if (step) collect(resolveSteps(a, state, {
+      verb: proposal.verb, result: outcome, traveled: !!takenRoute || arrived,
+      targetId: seen?.id ?? (!target && action && inScope(a, previous, action) ? action.targetId : undefined),
+    }, comparison), false);
     const reactions = reactToProperties(a, comparison, state);
     collect(reactions, false);
     collect(encounter, true);
@@ -1400,6 +1413,10 @@ export function resolve(
       return noAction('You can look around or examine something nearby.');
     }
   }
+  // A scripted proposal can guess an ID the public action picker never offered.
+  // Reject it before targeting a step rule or advancing a deadline.
+  if (target && hiddenContents(a, s, target.id))
+    return { ...answer('blocked', 'You cannot reach that from here.', undefined, { invalidInput: true }), state: previous };
   if (options.some(rule =>
       objectArguments(rule.parameters, proposal.parameters).some(id => !addressable(a, s, id))))
     return { ...answer('blocked', 'That is not available here.', undefined, { invalidInput: true }), state: previous };
@@ -1427,6 +1444,8 @@ export function resolve(
       reason: 'Unsupported method',
       fallback: 'You cannot do that here.',
     });
+  if (a.inventoryTakesStep && proposal.verb === 'inventory')
+    return answer('observed', inventoryText(a, s), undefined, { direct: true });
   switch (proposal.verb) {
     case 'wait':
       if (s.encounter && inDanger(a, s)) {
@@ -1512,6 +1531,11 @@ export function resolve(
       );
     }
     case 'drop': {
+      if (!target && !proposal.description) return answer('clarify', 'What do you want to drop?');
+      if (!proposal.method || !proposal.destination) {
+        const question = 'How and where do you want to put it?';
+        return answer('clarify', target ? retained(question, target.id) : question);
+      }
       if (!target || s.positions[target.id].kind !== 'held') return answer('blocked', 'You are not holding that.');
       if (proposal.method === 'drop' && proposal.destination === 'unknown' && !proposal.description)
         return answer('clarify', 'Where do you want to put it?');
@@ -1523,6 +1547,8 @@ export function resolve(
             target.id,
           ),
         );
+      const obstacle = firstBlocker(a, s, target.drop?.blockers);
+      if (obstacle) return answer('blocked', obstacle.text, undefined, { consequence: obstacle.effect });
       const floor = location.dropsTo ?? s.location;
       const landing = location.dropsTo && `The ${target.name.toLowerCase()} falls to the floor in ${place(a, floor).name}.`;
       return answer(

@@ -48,6 +48,9 @@ Use `formatVersion` **27**. The engine rejects earlier formats. [Update older dr
 | [`world`](#shared-rules-and-chance) | Optional record | Track facts and events that belong to the whole adventure. | `"world":{"properties":{"bells":0}}` |
 | [`scoring`](#a-running-score) | Optional record | Show a score and optional ranks during play and at any ending. | `"scoring":{"property":"player.score"}` |
 | `startingLocation` | Required location ID | Rules put the player here at the beginning. | `"startingLocation":"dunes"` |
+| `startingInventory` | Optional nonempty list of distinct portable object IDs | The player holds these items before opening rules run. They appear in list order ahead of other equipment. | `"startingInventory":["lamp","map"]` |
+| `inventoryTakesStep` | Optional Boolean, false by default | Treat a standalone `I`, `INV` or `INVENTORY` command as one deliberate observation. The panel, questions and internal reads stay free. | `"inventoryTakesStep":true` |
+| `verbatim` | Optional Boolean, false by default | Deliver the engine's resolved action replies directly, including authored events, refusals and endings. The Game Master still interprets commands and answers questions. | `"verbatim":true` |
 | [`locations`](#locations-and-routes), [`objects`](#objects-and-evidence), [`interactions`](#what-changes-the-world) | Required lists of records | Define the map, objects and actions. Include the starting location. Both other lists may be empty. | `"interactions":[]` |
 | [`encounter`](#a-guarded-passage) | Optional record | Give one fixture the power to guard a passage. Requires a matching capture ending. | `"objectId":"guard"` inside `encounter` |
 | [`endings`](#endings) | Optional ordered list of records | The first matching ending wins at a check. Capture takes priority. State conditions can also end play during setup or at a turn boundary. | `"endings":[{"after":"board","outcome":"win","text":"The tram departs."}]` |
@@ -445,6 +448,8 @@ Use `world.onMoveAttempt` to decide whether the requested trip can start. Use `w
 | `system.destinationDark`, `system.canSeeDestination` | Would the destination be unlit? Could the player see there? | Unavailable |
 | `system.traveled` | Unavailable | True for a completed route, even a loop, or an actual relocation |
 | `system.action` | Unavailable | `in` or `notIn` with a nonempty array of distinct playable verbs, for example `{"system.action":{"in":["move","wait"]}}` |
+| `system.targetId` | Unavailable | Test the current object with `in` or `notIn` and a nonempty list of distinct object IDs. Both tests fail for a route or an action without an object. Use `self` inside a subject loop. |
+| `system.result` | Unavailable | Test the action ruling with `in` or `notIn` and a nonempty list of distinct results drawn from `succeeded`, `observed` and `blocked`. |
 | `system.here` | Test the origin’s top-level room against a named list | Test the current top-level room against a named list, for example `{"system.here":{"notIn":"courtyard"}}` |
 | `guard.location`, `guard.previousLocation` | Compare a fixture’s position with `{"system":"here"}`, `{"system":"offstage"}` or `{"system":"destination"}` | Compare with `here` or `offstage` |
 | `count` | Test how many fixtures match before travel | Count them in the current stage |
@@ -533,6 +538,23 @@ The guard example tests two facts before a crossing. Is the guard here? Is the p
 
 The check cannot roll dice or change state. In the later `onStepResolved` stages, test `system.action` for the verb or `{"system.traveled":true}` for a completed crossing. A loop counts, as does automatic relocation. A blocked attempt alone leaves a travel counter unchanged. Put any counter updates in these later stages. An `interrupt` ends the remaining actions in a command once this step finishes. It leaves the other subjects and stages in this step free to run.
 
+### Respond to a specific action
+
+To sound a bell when the player examines the gate, give a stage all three tests. They describe this step even if an earlier stage moved the gate.
+
+```json
+{
+  "if": [
+    {"system.action":{"in":["examine"]}},
+    {"system.targetId":{"in":["gate"]}},
+    {"system.result":{"in":["observed"]}}
+  ],
+  "text": "A bell rings above the gate."
+}
+```
+
+Examine a different object, then look around. Neither action should ring the bell. For a successful drop, check `drop` and `succeeded` instead. A refusal has result `blocked` even when its consequences end the adventure.
+
 ### A place that changes while you are away
 
 A cabin loses air while the player is on the bridge. Here are the relevant fields on the cabin location. The leak has no location guard. Gasping requires the player to be in the cabin.
@@ -614,11 +636,12 @@ Try drinking, dropping the bottle and lifting. The strength should remain while 
 | Field | Type and default | Who uses it and why | Example |
 | --- | --- | --- | --- |
 | `id`, `name`, `aliases` | Required ID, text and list of text | Rules identify the object by ID. The player sees the name. The Game Master can use aliases for objects it knows about. | `"id":"kite", "name":"Red kite", "aliases":["kite","red sail"]` |
-| `startingLocation` or `inside` | Usually one ID | Omit both for a portable object issued from offstage or a fixture first placed by a step rule. | `"startingLocation":"dunes"` or `"inside":"chest"` |
+| `startingLocation` or `inside` | Usually one ID | Omit both for an item in `startingInventory`, a portable object issued from offstage or a fixture first placed by a step rule. | `"startingLocation":"dunes"` or `"inside":"chest"` |
 | `initiallyHidden` | Optional. Use `true` or omit. | A fixture moved by `world.onStepResolved` can use a private starting location for its first neighbor move. | `"initiallyHidden":true` |
 | `portable` | Optional Boolean, false by default | Rules allow pickup for portable objects. | `"portable":true` |
 | `properties` | Optional map of property names to Boolean or integer declarations, empty by default | Rules track declared facts independently for each run. A name alone does not add a rule. | `"properties":{"open":false,"locked":true}` |
 | `take` | Optional record with `into` and/or a `blockers` list | Rules check extra pickup restrictions. `into` names a particular carried container needed for pickup. Put each refusal in `text`. | `"take":{"into":"basket","blockers":[{"if":{"swarm.calm":false},"text":"The bees are too lively to gather."}]}` |
+| `drop` | Optional record with a nonempty `blockers` list | Check an ordinary drop of a directly held item. The first match keeps it in hand, reports its text and applies any blocker effect. Throws and automatic transfers follow their own rules. | `"drop":{"blockers":[{"if":{"at":"tunnel"},"text":"You need the lamp here."}]}` |
 | `descriptions`, `examination` | Optional nonempty list of details and required text | In light, the first matching description shows an object at its location. The examination appears on closer inspection. | `"descriptions":[{"if":{"at":"dunes"},"text":"A red kite flutters in the grass."},{"text":"A red kite lies here, its ribbon trailing loose."}], "examination":"The kite is patched with blue silk."` |
 | `status`, `inventoryDescription` | Optional lists of details, no added text by default | The first matching status accompanies examination. It can also appear in lit scenery for containers, loose portable objects and fixtures with a matching description. The first matching inventory detail goes beside the carried item's name. | `"status":[{"if":{"gate.open":true},"text":"The bolt is drawn."}], "inventoryDescription":[{"text":"blue silk patch"}]` |
 | `cue` | Optional single detail | The player gets this observation on the first examination that meets its conditions. | `"cue":{"if":{"gate.open":false},"text":"The bolt can slide sideways."}` |
@@ -642,6 +665,8 @@ Declare each property before a rule reads or writes it. Property names also allo
 Openable containers use the Boolean property `open`. Lidless containers use `access:"always"` without an `open` property. Other names, including `on` and `spent`, have only the meaning your rules give them. For a lamp, author the fuel blocker, step rule and empty reaction explicitly. Test independent facts by unlocking a chest, opening it, closing it and checking it stays unlocked. Undo and restore the changes.
 
 A discovery entry needs `text`. Optional `verbatim` defaults to false, so the Game Master can rephrase it while keeping its meaning. Set it to true when the player needs exact wording. The engine can supply the original quotation if the reply omits or changes it. Several discoveries on one object share its `known` check. Allow at most one exact quotation per object. A repeat examination can show the evidence again without adding another journal entry.
+
+For a full pack at the start, list each directly held item once in `startingInventory`. Put the bag in that list and give its contents `"inside":"bag"`. An item that requires a carrier through `take.into` cannot start directly in hand.
 
 ## Conditions, details and refusals
 
@@ -1396,6 +1421,8 @@ The report follows a limited number of links through actions and targets. In *Te
 Search the rest of the story and the separate case files for unlinked wording and expectations. For the tram, look for “twice” and “once more” as well as “two”, including the private objective outline. Check the recorded calls, the expected count and the turn that should first allow boarding. Replay the old solution and a corrected one.
 
 ## How to write a test case
+
+For a game with `inventoryTakesStep`, test the command as `{"text":"i","expect":{"outcome":"observed"}}`. Omit `steps` so the engine handles the shortcut locally. Try it one step before a deadline and undo the result. A separate `inventory?` question should leave the clock alone.
 
 Save each case as `tests/<name>.case.json` beside `adventure.json`. Run `ai-adventure test` from the adventure folder to check them all. See [local testing](README.md#test-the-draft-locally) for a worked example.
 

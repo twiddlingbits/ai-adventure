@@ -59,6 +59,7 @@ export interface GameView {
     lost?: boolean;
     quit?: boolean;
     canQuit?: boolean;
+    inventoryTakesStep?: boolean;
     score?: number;
     maxScore?: number;
     rank?: string;

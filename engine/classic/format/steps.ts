@@ -29,6 +29,7 @@ export interface FixtureMove {
 
 export type StepEffect = AutoEffect | FixtureMove;
 type Membership<T> = { in: T } | { notIn: T };
+export type StepResult = 'succeeded' | 'observed' | 'blocked';
 type Position = { system: 'here' | 'offstage' | 'destination' };
 const stepFlags = ['system.hasLight', 'system.canSee', 'system.destinationDark', 'system.canSeeDestination', 'system.traveled'] as const;
 type StepFlag = typeof stepFlags[number];
@@ -40,6 +41,8 @@ export function isStepFlag(field: string): field is StepFlag {
 export type StepCondition = Condition
   | { [K in StepFlag]: Record<K, boolean> }[StepFlag]
   | { 'system.action': Membership<string[]> }
+  | { 'system.targetId': Membership<string[]> }
+  | { 'system.result': Membership<StepResult[]> }
   | { 'system.here': Membership<string> }
   | Record<`${string}.location`, Position>
   | Record<`${string}.previousLocation`, Position>
@@ -152,6 +155,7 @@ export function worldTransfers() {
 
 interface StepChecks {
   verbs: Set<string>;
+  object: (id: string, path: string) => void;
   checkLocation: (room: string, path: string) => void;
   fixture: (id: string, path: string, moving?: boolean) => void;
   condition: (test: Condition, path: string) => void;
@@ -221,7 +225,9 @@ export function checkSteps(world: World, locations: Location[], checks: StepChec
         check(typeof expected === 'boolean', key, 'expected boolean');
         return;
       }
-      if (entries.length === 1 && (field === 'system.action' || field === 'system.here')) {
+      const resolved = (field === 'system.targetId' || field === 'system.result') &&
+        expected && typeof expected === 'object' && ('in' in expected || 'notIn' in expected);
+      if (entries.length === 1 && (field === 'system.action' || field === 'system.here' || resolved)) {
         fields(expected, key, 'in notIn');
         const tests = Object.entries(expected);
         check(tests.length === 1, key, 'expected either in or notIn');
@@ -233,9 +239,15 @@ export function checkSteps(world: World, locations: Location[], checks: StepChec
         }
         else {
           check(!travel, key, 'the current action requires onStepResolved');
-          check(Array.isArray(arg), operand, 'expected a list of playable verbs');
+          check(Array.isArray(arg), operand, field === 'system.action' ? 'expected a list of playable verbs' : 'expected a list');
           distinct(arg, operand);
-          arg.forEach((verb, i) => check(checks.verbs.has(verb), operand + '[' + i + ']', 'expected a playable verb'));
+          arg.forEach((value, i) => {
+            const item = operand + '[' + i + ']';
+            if (field === 'system.targetId') checks.object(resolve(value, item, self), item);
+            else if (field === 'system.result')
+              check(['succeeded', 'observed', 'blocked'].includes(value), item, 'expected succeeded, observed or blocked');
+            else check(checks.verbs.has(value), item, 'expected a playable verb');
+          });
         }
         return;
       }

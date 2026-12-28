@@ -473,11 +473,12 @@ form.addEventListener("submit", (event) => {
   if (/^help$/i.test(text)) {
     input.value = "";
     notice.textContent = "Try LOOK, INVENTORY or a direction. Type HINT for a clue or SAVE to bookmark your place. UNDO takes you back one move at a time, up to 40 moves." +
+      (game.scene.inventoryTakesStep ? " The INVENTORY command takes one step. The inventory panel is free." : "") +
       (game.scene.score === undefined ? "" : " SCORE shows your current score.") +
       (game.scene.canQuit ? " QUIT is an action in this adventure. Use All adventures to return home." : "");
     return;
   }
-  if (/^(i|inv|inventory)$/i.test(text)) {
+  if (!game.scene.inventoryTakesStep && /^(i|inv|inventory)$/i.test(text)) {
     input.value = "";
     notice.textContent = `Inventory: ${game.scene.inventory.join(", ") || "Empty"}.`;
     return;

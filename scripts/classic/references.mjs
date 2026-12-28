@@ -5,7 +5,7 @@ import { caught, discoveryKey, interactionRef, readCondition, validateAdventure 
 
 const fields = {
   parentLocation: "location", dropsTo: "location", startingLocation: "location", to: "location", location: "location",
-  objectId: "object", objectIds: "object", after: "interaction",
+  objectId: "object", objectIds: "object", startingInventory: "object", after: "interaction",
   forEach: "object", sequence: "list", neighbor: "list", index: "property",
   targetId: "object", inside: "object", into: "object", accepts: "object", about: "object",
 };
@@ -40,11 +40,13 @@ function scan(value, path, link, condition = false, parameters = value.parameter
     const { kind, field, item, id } = readCondition(value);
     const expected = value[field];
     if (isStepFlag(field)) return;
-    if (field === "system.action" || field === "system.here") {
+    if (field === "system.result" && (expected?.in || expected?.notIn)) return;
+    if (field === "system.action" || field === "system.here" || field === "system.targetId") {
       const op = expected?.in ? "in" : expected?.notIn ? "notIn" : undefined;
       if (op) {
         const part = path + "[" + JSON.stringify(field) + "]." + op;
         if (field === "system.here") link("list", expected[op], part);
+        else if (field === "system.targetId") expected[op].forEach((id, i) => bound("object", id, part + "[" + i + "]"));
         else expected[op].forEach((verb, i) => link("verb", verb, part + "[" + i + "]"));
         return;
       }
@@ -108,7 +110,7 @@ function index(story) {
   function add(kind, path, value, scope) {
     records.push({ kind, path, value, scope, key: kind === "interaction" ? interactionRef(story, value) : value.id, incoming: [], neighbors: new Set() });
   }
-  add("adventure", "", { id: story.id, startingLocation: story.startingLocation });
+  add("adventure", "", { id: story.id, startingLocation: story.startingLocation, startingInventory: story.startingInventory });
   for (const id of ["world", "player"]) {
     if (!story[id]) continue;
     const { lists, onStepResolved, onMoveAttempt, ...owner } = story[id];

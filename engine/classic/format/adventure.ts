@@ -174,6 +174,7 @@ export interface AdventureObject extends Named, PropertyOwner {
   givesLightIf?: Conditions;
   inventoryDescription?: Detail[];
   take?: { into?: string; blockers?: Blocker[] };
+  drop?: { blockers: Blocker[] };
   gmNarrationGuidance?: string;
   descriptions?: Detail[];
   examination: string;
@@ -268,6 +269,9 @@ export interface Adventure {
   gameMasterName?: string;
   mode: 'Classic';
   startingLocation: string;
+  startingInventory?: string[];
+  inventoryTakesStep?: boolean;
+  verbatim?: boolean;
   player?: Player;
   world?: World;
   locations: Location[];
@@ -485,7 +489,7 @@ export function validateAdventure(a: Adventure) {
   fields(
     a,
     'story',
-    'formatVersion id contentVersion title theme premise gmVoice gameMasterName mode startingLocation player world locations objects interactions scoring endings objectives encounter',
+    'formatVersion id contentVersion title theme premise gmVoice gameMasterName mode startingLocation startingInventory inventoryTakesStep verbatim player world locations objects interactions scoring endings objectives encounter',
   );
   check(
     Number.isSafeInteger(a.contentVersion) && a.contentVersion > 0,
@@ -494,6 +498,8 @@ export function validateAdventure(a: Adventure) {
   );
   id(a.id, 'id');
   check(a.mode === 'Classic', 'mode', 'expected Classic');
+  for (const key of ['inventoryTakesStep', 'verbatim'] as const)
+    if (a[key] !== undefined) check(typeof a[key] === 'boolean', key, 'expected boolean');
   for (const key of ['title', 'gmVoice', 'premise'] as const) text(a[key], key);
   if (a.theme !== undefined)
     check(a.theme === 'lantern' || a.theme === 'railway', 'theme', 'expected lantern or railway');
@@ -642,7 +648,7 @@ export function validateAdventure(a: Adventure) {
     fields(
       obj,
       path,
-      'id name aliases startingLocation initiallyHidden inside container portable properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange givesLightIf touch inventoryDescription take descriptions examination status cue discovery gmNarrationGuidance',
+      'id name aliases startingLocation initiallyHidden inside container portable properties onTurnStart onTurnStepEnd onTurnEnd onPropertyChange givesLightIf touch inventoryDescription take drop descriptions examination status cue discovery gmNarrationGuidance',
     );
     if (obj.discovery !== undefined) {
       const here = path + '.discovery';
@@ -679,6 +685,8 @@ export function validateAdventure(a: Adventure) {
     ...a.interactions.filter((i) => i.effect?.type === 'discover').map((i) => discoveryKey(interactionRef(a, i))),
   ]);
   check(locations.has(a.startingLocation), 'startingLocation', 'unknown location' + reference(a.startingLocation));
+  if (a.startingInventory !== undefined) portableIds(a.startingInventory, 'startingInventory');
+  const held = new Set(a.startingInventory);
   function canContain(item: string, container: string) {
     const target = objects.get(container);
     if (!target?.container || (target.container.accepts && !target.container.accepts.includes(item))) return false;
@@ -1153,15 +1161,24 @@ export function validateAdventure(a: Adventure) {
         if (Array.isArray(accepts)) check(accepts.includes(obj.id), key, 'item not accepted by ' + holder.id);
       }
     }
+    if (obj.drop !== undefined) {
+      fields(obj.drop, path + '.drop', 'blockers');
+      check(obj.portable && !obj.take?.into, path + '.drop', 'expected a directly portable object');
+      blockers(obj.drop.blockers, path + '.drop.blockers');
+      check(obj.drop.blockers.length, path + '.drop.blockers', 'expected at least one blocker');
+    }
+    if (held.has(obj.id))
+      check(obj.startingLocation === undefined && obj.inside === undefined && !obj.take?.into,
+        path, 'startingInventory requires a directly held object without another placement or required carrier');
     if (obj.startingLocation !== undefined)
       check(locations.has(obj.startingLocation), path + '.startingLocation',
         'unknown initial placement' + reference(obj.startingLocation));
     if (obj.inside !== undefined) {
       const parent = objects.get(obj.inside);
       check(
-        parent?.container && parent.startingLocation !== undefined && parent.inside === undefined,
+        parent?.container && (parent.startingLocation !== undefined || held.has(parent.id)) && parent.inside === undefined,
         path + '.inside',
-        'expected a container at a location' + reference(obj.inside),
+        'expected a container at a location or in startingInventory' + reference(obj.inside),
       );
       portableItem(obj.id, path + '.inside');
     }
@@ -1452,6 +1469,7 @@ export function validateAdventure(a: Adventure) {
     const target = action.targetId === undefined ? undefined : objectAt(action.targetId, path + '.targetId');
     validateNarrationGuidance(action, path);
     check(!standard.some((verb) => verb === action.verb) && (target !== undefined || !controls.has(action.verb)), path, 'reserved verb');
+    check(!a.inventoryTakesStep || action.verb !== 'inventory', path, 'inventory is reserved for the timed observation');
     text(action.gmActionMeaning, path + '.gmActionMeaning');
     checkParameters(action, path + '.parameters', parameterTypes, portableIds);
     if (action.blockers !== undefined) blockers(action.blockers, path + '.blockers', action);
@@ -1495,7 +1513,8 @@ export function validateAdventure(a: Adventure) {
   const playable = playInteractions(a);
   if (a.world) {
     const checked = checkSteps(a.world, a.locations, {
-      verbs: new Set([...standard, ...playable.map(i => i.verb)]),
+      verbs: new Set([...standard, ...playable.map(i => i.verb), ...(a.inventoryTakesStep ? ['inventory'] : [])]),
+      object: objectAt,
       checkLocation,
       fixture(id, path, moving) {
         const obj = objectAt(id, path);
@@ -1523,7 +1542,7 @@ export function validateAdventure(a: Adventure) {
     const placed = obj.startingLocation !== undefined;
     const stored = obj.inside !== undefined;
     check(
-      placed || stored ? placed !== stored : (obj.portable ? offstageItems : resolvedFixtures).has(obj.id),
+      placed || stored ? placed !== stored : held.has(obj.id) || (obj.portable ? offstageItems : resolvedFixtures).has(obj.id),
       'objects.' + obj.id,
       'expected one initial placement using startingLocation or inside' +
         (obj.portable ? ', or a moveObject from {"system":"offstage"}' : ', or a fixture move in world.onStepResolved'),

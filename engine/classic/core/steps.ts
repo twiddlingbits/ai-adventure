@@ -1,23 +1,24 @@
 import type { Adventure, Condition, Warning } from '../format/adventure.ts';
 import {
   bindSelf, eligibleNeighbors, stageRules, stepPosition, type AutoEffect, type FixtureMove, type StepCondition,
-  type StepConditions, type StepEffect, type StepRule,
+  type StepConditions, type StepEffect, type StepRule, type StepResult,
 } from '../format/steps.ts';
 import { assignEffect, canSee, hasLight, holds, objectLocation, type GameState } from './game.ts';
 import { place, room } from './locations.ts';
 import { draw } from './random.ts';
 import { commitPlacements, planTransfers, type StepComparison } from './transfers.ts';
 
+type Step = { verb: string; targetId?: string; result: StepResult; traveled: boolean };
 type Context = { a: Adventure; state: GameState; here: string } & (
-  | { destination: string; verb?: never; traveled?: never }
-  | { destination?: never; verb: string; traveled: boolean }
+  | { destination: string; step?: never }
+  | { destination?: never; step: Step }
 );
 
 function test(ctx: Context, check: StepCondition, self?: string): boolean {
   const { a, state, here } = ctx;
   if ('system.hasLight' in check) return hasLight(a, state) === check['system.hasLight'];
   if ('system.canSee' in check) return canSee(a, state) === check['system.canSee'];
-  if ('system.traveled' in check) return ctx.traveled === check['system.traveled'];
+  if ('system.traveled' in check) return ctx.step?.traveled === check['system.traveled'];
   if ('system.destinationDark' in check || 'system.canSeeDestination' in check) {
     // Only the viewpoint changes. No entry, timer, movement history or draws.
     const there = { ...state, location: ctx.destination! };
@@ -33,8 +34,24 @@ function test(ctx: Context, check: StepCondition, self?: string): boolean {
   }
   if ('system.action' in check) {
     const verbs = check['system.action'];
-    return typeof verbs === 'object' && ('in' in verbs ? verbs.in.includes(ctx.verb!) :
-      'notIn' in verbs && !verbs.notIn.includes(ctx.verb!));
+    return typeof verbs === 'object' && ('in' in verbs ? verbs.in.includes(ctx.step!.verb) :
+      'notIn' in verbs && !verbs.notIn.includes(ctx.step!.verb));
+  }
+  if ('system.targetId' in check) {
+    const ids = check['system.targetId'];
+    const target = ctx.step?.targetId;
+    if (typeof ids === 'object' && ('in' in ids || 'notIn' in ids)) {
+      if (!target) return false;
+      const match = (id: string) => bindSelf(id, self) === target;
+      return 'in' in ids ? ids.in.some(match) : !ids.notIn.some(match);
+    }
+  }
+  if ('system.result' in check) {
+    const results = check['system.result'];
+    if (typeof results === 'object' && ('in' in results || 'notIn' in results)) {
+      const result = ctx.step!.result;
+      return 'in' in results ? results.in.includes(result) : !results.notIn.includes(result);
+    }
   }
   if ('system.here' in check) {
     const area = check['system.here'];
@@ -62,9 +79,10 @@ function matches(ctx: Context, guard: StepConditions | undefined, self?: string)
 
 // A direct transfer may fold in a pickup only if that pickup cannot fire
 // a step rule. Check eligibility without drawing or advancing anything.
-export function pickupTriggersRule(a: Adventure, state: GameState) {
+export function pickupTriggersRule(a: Adventure, state: GameState, targetId: string) {
   if (!a.world?.onStepResolved) return false;
-  const ctx = { a, state, here: room(a, state.location), verb: 'take', traveled: false };
+  const ctx: Context = { a, state, here: room(a, state.location),
+    step: { verb: 'take', result: 'succeeded', targetId, traveled: false } };
   return a.world.onStepResolved.some(stage => (stage.forEach ?? [undefined]).some(self =>
     matches(ctx, stage.if, self) && stageRules(stage).some(rule => matches(ctx, rule.if, self))));
 }
@@ -106,10 +124,10 @@ type Match = { self?: string; rule: StepRule; effects: StepEffect[] };
 
 // Each stage sees one snapshot. In particular, a later subject cannot see
 // or react to a move made by an earlier subject until the next stage.
-export function resolveSteps(a: Adventure, state: GameState, verb: string, comparison: StepComparison, traveled: boolean) {
+export function resolveSteps(a: Adventure, state: GameState, step: Step, comparison: StepComparison) {
   const events: Warning[] = [];
   if (!a.world?.onStepResolved && !a.world?.onMoveAttempt) return events;
-  const ctx = { a, state, here: room(a, state.location), verb, traveled };
+  const ctx = { a, state, here: room(a, state.location), step };
   const moved = new Set<string>();
   let previous: GameState['previousLocations'];
   function remember(id: string, start?: string) {

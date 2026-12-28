@@ -1,5 +1,7 @@
 # Classic engine
 
+For adventures with starting equipment or precise command timing, see the [file options](../../authoring/classic/FORMAT.md#the-adventure-file). `startingInventory` sets initial held positions. `inventoryTakesStep` makes the standalone inventory command an observation. A story can use `drop.blockers` for a refusal, test `system.targetId` and `system.result` in resolved stages and set `verbatim` to keep the engine's exact action replies.
+
 The TypeScript engine takes an adventure definition, current state, player input and a Game Master adapter. It checks actions and produces the next state and reply. The caller owns sessions, persistence and retry handling.
 
 Import `initialState`, `scene` and `play` from `index.ts`. Use explicit operations through `GameMaster.converse` for deterministic play tests. Run `node --test tests/classic/engine/*.test.ts` from the repository root with Node 24 to exercise routes and adventure fixtures.
