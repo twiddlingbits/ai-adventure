@@ -2,7 +2,7 @@
 
 **AI Adventure** is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.
 
-- **Classic** uses AI as a natural-language parser. A sentence like “Pick up the brass key and unlock the door” can become several calls to the engine. The engine uses your JSON rules to determine which actions are allowed and whether each succeeds.
+- **Classic** uses AI as a sophisticated natural-language parser. A sentence like “Pick up the brass key and unlock the door” can become several calls to the engine. The engine uses your JSON rules to determine which actions are allowed and whether each succeeds.
 - **Thinking** lets you write in plain English, much like a traditional tabletop RPG module. The AI plays the Game Master, using your module as its guide to describe the world, play the characters and decide what happens. The AI Adventure harness gives it a private notebook, a note editor and a calculator. It also handles saved games, undo, illustrations, video, narration, sound effects and background music.
 
 Use a desktop AI assistant to put your designs into a working game. You can write every word and design every puzzle yourself, or ask your assistant to brainstorm with you and playtest the result. With the right tools, it can also create illustrations, video, voices and sound effects under your direction.

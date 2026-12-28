@@ -10,7 +10,7 @@ A red kite flutters in the grass. A rusty bolt holds the garden gate shut. A pla
 
 They can reach the garden. But if they left the kite on the dunes, they still owe a child a kite.
 
-In **Classic**, you decide exactly what counts as a win. The AI Game Master interprets the player’s words and asks the engine to try each action. The engine applies the rules in `adventure.json` and remembers what changed. The Game Master describes the result.
+In **Classic**, you decide exactly what counts as a win. The AI Game Master acts as a sophisticated natural-language parser. It interprets the player’s words and asks the engine to try each action. The engine applies the rules in `adventure.json` and remembers what changed. The Game Master describes the result.
 
 ## How to use this guide
 
