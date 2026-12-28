@@ -11,7 +11,7 @@ AI Adventure is an open-source toolkit for creating text adventures and RPGs wit
 
 Players tell the Game Master what they want to try in their own words. Use a **desktop AI assistant** to put your designs into a working game. You can write every word and design every puzzle yourself, or ask your assistant to brainstorm with you and playtest the result. With the right tools, it can also create illustrations, video, voices and sound effects under your direction.
 
-The popular tools are all excellent, each with its own strengths and trade-offs. We built AI Adventure, the adventures and *Take a Lantern* with Codex (mostly Astra, with some Terra). We chose Codex in part for the quality of its writing and illustrations. We used Google Veo for the videos and ElevenLabs for narration and sound effects.
+The popular AI tools are all excellent, each with its own strengths and trade-offs. We built AI Adventure, the adventures and *Take a Lantern* with Codex (mostly Astra, with some Terra). We chose Codex in part for the quality of its writing and illustrations. We used Google Veo for the videos and ElevenLabs for narration and sound effects.
 
 With Node.js 24 or newer installed, open an empty folder in an assistant that can run commands and paste either prompt.
 
