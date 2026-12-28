@@ -1,8 +1,11 @@
 # AI Adventure
 
-**AI Adventure** is an open-source toolkit for writing, testing and running text adventures with an AI Game Master. This npm package includes both game engines, a browser player, a game server, starter adventures and the command-line tools and guides for authors.
+**AI Adventure** is an open-source toolkit for writing, testing and running text adventures with an AI Game Master. It includes two engines.
 
-Use it to play locally, build your own app or write a game for [Take a Lantern](https://www.takealantern.com/).
+- **Classic** uses AI to interpret the player’s commands. The engine runs the rules you write in JSON to decide what happens.
+- **Thinking** lets the AI Game Master decide what happens based on an adventure module you write in plain English. You can keep the game text-only or add illustrations, video and audio, including narration, sound effects and music.
+
+The npm package includes a browser player, a game server, starter adventures, command-line tools and author guides. Use it to play locally, build your own app or write a game for [Take a Lantern](https://www.takealantern.com/).
 
 [Author guides](https://www.takealantern.com/authoring/index.html) · [Source and issues](https://github.com/twiddlingbits/ai-adventure) · [Adventure catalog](https://github.com/twiddlingbits/ai-adventure-catalog)
 
