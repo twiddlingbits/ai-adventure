@@ -31,9 +31,9 @@ Run npx -y ai-adventure create lost-kite --classic
 
 ## Thinking
 
-[**Write a Thinking adventure**](thinking/README.md). Write in plain English, much like a tabletop RPG module. The AI plays the Game Master, using your module to decide how a sleeping dragon reacts when the player takes a coin.
+[**Write a Thinking adventure**](thinking/README.md). Write in plain English, much like a tabletop RPG module. The AI plays the Game Master, using your module to decide how a sleeping dragon reacts when the player takes a coin. You can add illustrations, video, narration, music and sound effects.
 
-Save your adventure in `module.md`. Its [short header](thinking/MODULE.md#write-for-the-game-master) gives the public ID and title. Players can type, drag objects or click a marked exit in a room illustration. [Start with text](thinking/README.md#start-simple), then illustrate your world. Video, spoken narration, music and sound effects are optional.
+Save your adventure in `module.md`. Its [short header](thinking/MODULE.md#write-for-the-game-master) gives the public ID and title. Players can type, drag objects or click a marked exit in a room illustration. [Start with text](thinking/README.md#start-simple), then illustrate your world.
 
 **Getting started**
 
