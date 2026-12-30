@@ -35,7 +35,7 @@ You can share a copy of a built folder with another author. It runs with the sam
 
 ## What each game tests
 
-The npm package includes [*Closing Time*](../toolkit/templates/thinking/module.md). Its [rehearsal](../toolkit/templates/thinking/tests/rehearsal.md) checks what the captain can see and hear, whether the Game Master lets the player choose a signal and how rescuing the mail changes the ending.
+The npm package includes [*The Last Ferry*](../toolkit/templates/thinking/module.md). Its [rehearsal](../toolkit/templates/thinking/tests/rehearsal.md) checks what the captain can see and hear, whether the Game Master lets the player choose a signal and how rescuing the mail changes the ending.
 
 These two games stay in the repository for [Thinking rehearsals](../scripts/thinking/). You can follow the author guides without playing them.
 

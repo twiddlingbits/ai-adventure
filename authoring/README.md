@@ -24,7 +24,7 @@ Save your adventure in `module.md`. Its [short header](thinking/MODULE.md#write-
 **Getting started**
 
 ```text
-Run npx -y ai-adventure-kit create closing-time --thinking
+Run npx -y ai-adventure-kit create the-last-ferry --thinking
 ```
 
 [Module reference](thinking/MODULE.md) · [Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Write an RPG with an AI Game Master](thinking/RPG.md) · [Design a puzzle](thinking/CLASSIC.md)
@@ -35,21 +35,21 @@ When you create or revise art, [keep a prompt history](thinking/ILLUSTRATIONS.md
 
 Ask your assistant to open the new folder, read `AGENTS.md` and help you change the sample. If you used the prompt above, your assistant can run each `aak` command below with `npx -y ai-adventure-kit` in place of `aak`. Here’s a brief for the Thinking starter.
 
-> Help me adapt Closing Time. What would change if fog hid the pier from the captain? Let me try one playable scene before we expand it. Ask how hard the puzzle should be. Plan the opening picture and what changes when the ferry arrives. Follow the generated AGENTS.md and be my Game Master without an API key.
+> Help me adapt The Last Ferry. What would change if fog hid the pier from the captain? Let me try one playable scene before we expand it. Ask how hard the puzzle should be. Plan the opening picture and what changes when the ferry arrives. Follow the generated AGENTS.md and be my Game Master without an API key.
 
-To install the toolkit globally and create a starter yourself, run these commands in a terminal. Choose a new folder name. Use AI Adventure Kit 0.6.3 or newer for *Closing Time*. Existing drafts are unchanged.
+To install the toolkit globally and create the starter yourself, run these commands in a terminal. Choose a new folder name if `the-last-ferry` already exists.
 
 ```sh
 npm install --global ai-adventure-kit
-aak create closing-time --thinking
-cd closing-time
+aak create the-last-ferry --thinking
+cd the-last-ferry
 aak check
 aak test
 ```
 
 You can also install a [GitHub release](https://github.com/twiddlingbits/ai-adventure-kit/releases) by passing its `.tgz` URL to `npm install --global`.
 
-The starter is [*Closing Time*](thinking/RPG.md#a-complete-module). Catch the last ferry and decide whether to help a postman save his mail. [Choose a Game Master and play](PLAY.md) before replacing the sample with your own story.
+The starter is [*The Last Ferry*](thinking/RPG.md#a-complete-module). Catch the last ferry and decide whether to help a postman save his mail. [Choose a Game Master and play](PLAY.md) before replacing the sample with your own story.
 
 **One file is enough to play.** Write your story in `module.md`. The toolkit uses your folder name to set the story ID once. Keep that ID even if you rename the folder or change the title. When you’re ready to [submit to Take a Lantern](PUBLISH.md#submit-to-take-a-lantern), add a `listing.json` for the catalog.
 

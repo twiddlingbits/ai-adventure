@@ -26,8 +26,8 @@ Start `module.md` with a YAML header like this one. Keep your own ID and title.
 
 ```markdown
 ---
-id: closing-time
-title: "Closing Time"
+id: the-last-ferry
+title: "The Last Ferry"
 ---
 ```
 

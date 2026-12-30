@@ -1,4 +1,4 @@
-# Playtest Closing Time
+# Playtest The Last Ferry
 
 Keep these notes out of the Game Master’s prompt. Start a fresh game for each trial. Compare what happens, even when the dialogue changes.
 

@@ -8,7 +8,7 @@ description: Give players enough evidence to solve a problem and the Game Master
 
 The last ferry is pulling away. The sign says “RING FOR SERVICE”. The bell has no clapper. You’ve put a wooden spoon in the picnic hamper, but your first player takes off a boot and strikes the rim with the heel. Should the captain turn back?
 
-In [*Closing Time*](RPG.md#a-complete-module), the captain listens for the bell. The rim is exposed and a hard heel can strike it. She hears the note and turns back. The player found a use for the boot you never had to spell out.
+In [*The Last Ferry*](RPG.md#a-complete-module), the captain listens for the bell. The rim is exposed and a hard heel can strike it. She hears the note and turns back. The player found a use for the boot you never had to spell out.
 
 ## Give the player a fair chance
 

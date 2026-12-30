@@ -252,7 +252,7 @@ test("desktop play uses the private protocol, keeps saves separate and survives 
   const db = join(directory, "desktop saves");
   const template = readFileSync(new URL("../../toolkit/templates/thinking/module.md", import.meta.url), "utf8");
   const games = [project({ "module.md": template }),
-    project({ "module.md": template.replace("id: closing-time", "id: second-boat") })];
+    project({ "module.md": template.replace("id: the-last-ferry", "id: second-boat") })];
   const origin = "adventure://game";
   const handles = store => games.map(folder => {
     const handle = createLocalGame(folder, { playerDir, send: testGM, assistant: false, store });
@@ -277,7 +277,7 @@ test("desktop play uses the private protocol, keeps saves separate and survives 
     const handle = createLocalGame(games[0], { playerDir, send: testGM });
     for (const req of [new Request("https://game/"), new Request(origin + "/", {headers: {origin: "https://elsewhere.test"}})])
       assert.equal((await handle(req)).status, 403);
-    const start = await thinking({ id: randomUUID(), action: "start", revision: (await thinking()).revision, story: "closing-time" });
+    const start = await thinking({ id: randomUUID(), action: "start", revision: (await thinking()).revision, story: "the-last-ferry" });
     assert.equal(start.game.opening, "The last ferry pulls away just as you reach the end of the pier.");
     assert.deepEqual(start.game.history, []);
     const turn = { id: randomUUID(), action: "move", text: "look", revision: start.revision };

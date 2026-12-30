@@ -18,7 +18,7 @@ All you need is one file, `module.md`. Give it a [short header](MODULE.md#write-
 
 The last ferry is pulling away. The sign says “RING FOR SERVICE” but the bell has no clapper. How would you get the captain’s attention?
 
-1. [Create the starter](../#playtest-your-own-adventure) and [play it](../PLAY.md). In *Closing Time*, try pulling the rope. What happens when you try something else?
+1. [Create the starter](../#playtest-your-own-adventure) and [play it](../PLAY.md). In *The Last Ferry*, try pulling the rope. What happens when you try something else?
 2. Read [the module](RPG.md#a-complete-module). Change one fact in `module.md`, such as how much the captain can see. Restart the preview and start a new game. Does she respond differently?
 3. [Illustrate the pier](ILLUSTRATIONS.md). [Record each prompt](ILLUSTRATIONS.md#keep-a-prompt-history) in `ART-PROMPTS.md` and [check the finished pictures](ILLUSTRATIONS.md#describe-the-finished-illustrations). What changes when the ferry returns?
 4. Compare a typed move with the same action using the pictures. What could a player tell from the art that the opening never said?
@@ -27,9 +27,9 @@ You can also play with text alone. Leave out the `images/` folder and make sure 
 
 ## Write a scene for the Game Master
 
-In *Closing Time*, the last ferry is pulling away. The player needs to get the captain’s attention. A young postman needs a hand keeping his letters out of the water. The player can catch the ferry without helping him. What changes if they stop to help?
+In *The Last Ferry*, the last ferry is pulling away. The player needs to get the captain’s attention. A young postman needs a hand keeping his letters out of the water. The player can catch the ferry without helping him. What changes if they stop to help?
 
-1. [Create characters and give them reasons to act](RPG.md). Follow along in the `module.md` that came with *Closing Time*.
+1. [Create characters and give them reasons to act](RPG.md). Follow along in the `module.md` that came with *The Last Ferry*.
 2. [Design a puzzle for an AI Game Master](CLASSIC.md). Give the player clues and describe what the captain can hear. Try a solution you never named in the module.
 3. [Playtest the scene](RPG.md#try-three-different-players). Compare how Kit and the captain respond to different choices.
 
@@ -45,7 +45,7 @@ Before you plan the opening or the pictures, agree with your AI writing assistan
 
 An illustrated game makes discovery much easier. The object list names things worth a closer look, and the illustration lets the player select them. Understanding their purpose and working out how to use them together still take thought.
 
-Decide where you want the challenge to be. A spoon lying beside the bell is easy to find. In *Closing Time*, the hamper is open, but the player has to look inside to find the spoon. Check that the illustration, object list and labels keep the contents hidden until then.
+Decide where you want the challenge to be. A spoon lying beside the bell is easy to find. In *The Last Ferry*, the hamper is open, but the player has to look inside to find the spoon. Check that the illustration, object list and labels keep the contents hidden until then.
 
 Watch a new player try the scene. Ask what gave them the idea. If trying every pair of objects worked without reading a clue, was that the experience you wanted?
 
@@ -74,7 +74,7 @@ See [the opening scene and notebook](MODULE.md#what-the-player-sees) for a worke
 
 In your notes for each location, name any puzzle there. Say what the player must work out, what they can notice and which details the Game Master can supply once they have the idea. Skip this for locations without a puzzle.
 
-For example, here’s a puzzle note for the pier in *Closing Time*.
+For example, here’s a puzzle note for the pier in *The Last Ferry*.
 
 > **Pier · Calling the ferry.** The rope swings the bell, but the hook inside is empty. The player chooses how to make a sound the captain can hear. A hard strike on the exposed rim works.
 

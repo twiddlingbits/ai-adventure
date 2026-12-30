@@ -37,7 +37,7 @@ Read [Playtesting your adventure](PLAYTEST.md) to plan a session, collect privat
 
 Run `aak check` to catch file problems. `aak test` performs the same checks and reminds you to rehearse. Neither command reads or runs the scenarios in `tests/`. After an edit, restart the preview and begin a fresh game.
 
-Rehearse each scenario yourself or with an independent player. In [*Closing Time*](thinking/RPG.md#a-complete-module), check that the introduction shows the empty hook inside the bell. Pull the rope, then strike the rim with something hard. Which attempt brings the captain back? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
+Rehearse each scenario yourself or with an independent player. In [*The Last Ferry*](thinking/RPG.md#a-complete-module), check that the introduction shows the empty hook inside the bell. Pull the rope, then strike the rim with something hard. Which attempt brings the captain back? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
 
 ## Share your adventure
 
@@ -51,4 +51,4 @@ Engine contributors use Node.js 24 and run `npm ci` at the repository root. You 
 npm run build:adventure -- toolkit/templates/thinking
 ```
 
-This builds *Closing Time* from the same files the kit gives a new author. Use the [Thinking guide](thinking/README.md) to rehearse your sample moves and compare what happens with your notes. Choose the assistant loop or paid OpenAI play described above. Keep the expected results out of the prompt.
+This builds *The Last Ferry* from the same files the kit gives a new author. Use the [Thinking guide](thinking/README.md) to rehearse your sample moves and compare what happens with your notes. Choose the assistant loop or paid OpenAI play described above. Keep the expected results out of the prompt.

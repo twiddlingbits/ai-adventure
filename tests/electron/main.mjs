@@ -15,7 +15,7 @@ const log = text => appendFileSync(process.env.ADVENTURE_RESULT, text + "\n");
 
 // Only the main process has access to the adventure files and GM.
 async function play() {
-  const folder = join(app.getAppPath(), "games", "thinking", "closing-time");
+  const folder = join(app.getAppPath(), "games", "thinking", "the-last-ferry");
   const directory = join(app.getPath("userData"), "thinking");
   const store = await pgliteStore(directory);
   const window = new BrowserWindow({

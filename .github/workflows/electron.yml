@@ -41,8 +41,8 @@ jobs:
           Set-Location -LiteralPath $env:RUNNER_TEMP
           npm install --prefix $app --ignore-scripts --no-save --no-fund --no-audit $package '@electric-sql/pglite@0.5.8'
           $cli = Join-Path $app 'node_modules/.bin/aak.cmd'
-          & $cli create closing-time
-          & $cli build closing-time --out (Join-Path $app games)
+          & $cli create the-last-ferry
+          & $cli build the-last-ferry --out (Join-Path $app games)
           Rename-Item -LiteralPath (Join-Path $runtime electron.exe) -NewName AdventureTest.exe
           $env:ADVENTURE_RESULT = Join-Path $env:RUNNER_TEMP 'desktop-result.txt'
           $run = Start-Process -FilePath (Join-Path $runtime AdventureTest.exe) -WindowStyle Hidden -Wait -PassThru

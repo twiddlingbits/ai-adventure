@@ -10,12 +10,12 @@ A Thinking adventure needs one file, `module.md`. The toolkit reads the ID and t
 
 ## Write for the Game Master
 
-Start the file with a short YAML header, called front matter. Here’s the header from [*Closing Time*](RPG.md#a-complete-module).
+Start the file with a short YAML header, called front matter. Here’s the header from [*The Last Ferry*](RPG.md#a-complete-module).
 
 ```markdown
 ---
-id: closing-time
-title: "Closing Time"
+id: the-last-ferry
+title: "The Last Ferry"
 ---
 ```
 

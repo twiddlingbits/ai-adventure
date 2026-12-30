@@ -6,7 +6,7 @@ description: Give the Game Master enough of the world to improvise fair conseque
 
 # Write an RPG with an AI Game Master
 
-In *Closing Time*, the player wants to catch the last ferry. A young postman needs both hands and one foot to keep his letters from blowing into the river. Getting aboard is one problem. Deciding whether to stop and help him is another.
+In *The Last Ferry*, the player wants to catch the last ferry. A young postman needs both hands and one foot to keep his letters from blowing into the river. Getting aboard is one problem. Deciding whether to stop and help him is another.
 
 Give the AI Game Master a situation, people with reasons to act and a few facts it must respect. It can invent dialogue, judge unfamiliar plans and let the player’s choices change what happens next.
 
@@ -36,12 +36,12 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 ## A complete module
 
-Run `aak create closing-time --thinking` to get this adventure in `closing-time/module.md`. If you choose a different folder name, the kit uses it as the [ID](MODULE.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
+Run `aak create the-last-ferry --thinking` to get this adventure in `the-last-ferry/module.md`. If you choose a different folder name, the kit uses it as the [ID](MODULE.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
 
 ````markdown
 ---
-id: closing-time
-title: "Closing Time"
+id: the-last-ferry
+title: "The Last Ferry"
 ---
 
 ## Running the adventure
@@ -123,7 +123,7 @@ player. Give the final moment to the person most affected by
 the player’s choices. Let their words or behavior show why.
 ````
 
-From the `closing-time` folder, run `aak check`. Then [choose a Game Master](../PLAY.md) and start a new game. Try addressing Kit before you touch the bell.
+From the `the-last-ferry` folder, run `aak check`. Then [choose a Game Master](../PLAY.md) and start a new game. Try addressing Kit before you touch the bell.
 
 ## Illustrate an improvised solution
 

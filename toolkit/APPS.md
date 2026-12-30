@@ -60,7 +60,7 @@ The default in-memory store for a local game lasts for the life of the handler. 
 
 Serve the [browser player](#build-a-browser-player) and the game API on the same HTTPS origin. The example below handles the API and public cover art. Your web framework serves the player and passes Fetch `Request` objects for `/api/thinking` and `/covers/*` to this function.
 
-Save this as `host.mjs` alongside the `closing-time` folder. Set `GAME_ORIGIN` to your site’s HTTPS origin and `OPENAI_API_KEY` in the server environment. This example uses one process and a shared limit of 100 paid model requests. Starting a game can incur charges.
+Save this as `host.mjs` alongside the `the-last-ferry` folder. Set `GAME_ORIGIN` to your site’s HTTPS origin and `OPENAI_API_KEY` in the server environment. This example uses one process and a shared limit of 100 paid model requests. Starting a game can incur charges.
 
 ```js
 import { readThinkingFolder } from "ai-adventure-kit";
@@ -70,7 +70,7 @@ const origin = new URL(process.env.GAME_ORIGIN).origin;
 const apiKey = process.env.OPENAI_API_KEY;
 if (!apiKey) throw new Error("Set OPENAI_API_KEY on the server");
 
-const story = readThinkingFolder("closing-time");
+const story = readThinkingFolder("the-last-ferry");
 const store = memoryStore();
 const play = createThinkingHandler({
   stories: [story],
@@ -96,7 +96,7 @@ export default function handle(request) {
 }
 ```
 
-Start the host from the folder containing `closing-time`. Forward the response headers, including `Set-Cookie`, to the browser. A first GET to `/api/thinking` should return the story picker data without calling the model. If you supplied a cover, check that it loads. Keep the story folder, private media descriptions and playtest records outside the public directory.
+Start the host from the folder containing `the-last-ferry`. Forward the response headers, including `Set-Cookie`, to the browser. A first GET to `/api/thinking` should return the story picker data without calling the model. If you supplied a cover, check that it loads. Keep the story folder, private media descriptions and playtest records outside the public directory.
 
 Create the handler once per process. Every outbound model request, including tool follow-ups and corrections, uses one reservation. Replaying an already accepted request reuses its result. Restarting this example clears the saves and resets the budget. For production, use shared storage and an atomic spending limit across all workers. Apply `postgresMigrations` in order before opening a hosted PostgreSQL store.
 

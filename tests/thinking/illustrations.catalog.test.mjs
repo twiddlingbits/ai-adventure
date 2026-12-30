@@ -90,7 +90,7 @@ function example(path, heading) {
   return JSON.parse(section.split("```json\n")[1].split("\n```")[0]);
 }
 
-test("the Closing Time picture tutorial supports the opening and the discovered spoon", t => {
+test("the The Last Ferry picture tutorial supports the opening and the discovered spoon", t => {
   const scene = {location:"Pier", description:"The last ferry pulls away.", objective:"Catch the ferry.",
     exits:[], optionalObjectives:[], image:"pier.webp", inventory:[], visibleObjects:[]};
   const catalog = example(artGuide, "## Illustrate your first location");

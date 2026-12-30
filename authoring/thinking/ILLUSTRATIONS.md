@@ -12,7 +12,7 @@ Images follow the [same conventions as voices, narration and sound effects](MODU
 
 ## Illustrate your first location
 
-Use the included adventure, [Closing Time](README.md#make-your-first-scene). The published games mentioned later are optional examples of more complex scenes.
+Use the included adventure, [The Last Ferry](README.md#make-your-first-scene). The published games mentioned later are optional examples of more complex scenes.
 
 Make three WebP pictures and put them in `images/` beside `module.md`. These filenames are examples. You supply the art. The game chooses among finished pictures during play.
 

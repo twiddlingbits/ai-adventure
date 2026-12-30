@@ -274,12 +274,14 @@ try {
   assert.ok(!existsSync(join(mixed, ".ai-adventure")));
   assert.ok(!existsSync(join(root, "dist")));
 
-  const story = "closing-time";
+  const story = "the-last-ferry";
   const cwd = join(root, story);
   assert.match(run(root, "create", story), /\n  aak check\b/);
   checkDraft(cwd, story);
   const starter = readGuide(join(cwd, "module.md")).trimEnd();
-  assert.match(starter, /^id: closing-time$/m);
+  assert.match(starter, /^id: the-last-ferry$/m);
+  assert.match(starter, /^title: "The Last Ferry"$/m);
+  assert.match(readGuide(join(cwd, "tests/rehearsal.md")), /^# Playtest The Last Ferry\s/);
   const tutorial = readGuide(join(pkg, "authoring/thinking/RPG.md"));
   assert.ok(tutorial.includes("````markdown\n" + starter + "\n````"), "Ship the same adventure in the guide and CLI");
   const header = starter.split("\n\n", 1)[0];
@@ -299,7 +301,7 @@ try {
   assert.match(guide,/ART-PROMPTS\.md/);
   assert.match(guide,/describe-images/);
   assert.match(guide,/PLAYTEST\.md/);
-  assert.match(run(cwd, "check"), /Valid thinking adventure closing-time/);
+  assert.match(run(cwd, "check"), /Valid thinking adventure the-last-ferry/);
   assert.match(guide,/pre-recorded narration/i);
   assert.match(guide,/EFFECTS\.md/);
   assert.match(run(cwd,"prepare-effect","--file","coin.mp3","--kind","event","--text","One coin on stone","--duration","1"),/--generate/);

@@ -6,7 +6,7 @@ description: Prepare sound effects and instrumental music for the Game Master to
 
 # Sound effects in Thinking
 
-What can the player hear on the pier in [Closing Time](README.md#make-your-first-scene)? Water lapping against the pilings is **ambience**, a sound that repeats. A single strike of the bell is an **event**, a sound that plays once. The Game Master uses the module to decide whether the strike is loud enough. A clip in the collection never makes it ring by itself.
+What can the player hear on the pier in [The Last Ferry](README.md#make-your-first-scene)? Water lapping against the pilings is **ambience**, a sound that repeats. A single strike of the bell is an **event**, a sound that plays once. The Game Master uses the module to decide whether the strike is loud enough. A clip in the collection never makes it ring by itself.
 
 Use the same [media conventions](MODULE.md#images-voices-narration-and-sound-effects) as for images, voices and narration. Let the Game Master choose what fits the moment. You can suggest a mood in `module.md` or leave it to the GM. Silence is fine.
 

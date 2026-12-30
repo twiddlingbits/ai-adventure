@@ -9,3 +9,9 @@ The local candidate and the previous public package each contain 144 files. The 
 Take a Lantern passed 59 tests on its published dependencies. The combined local preview built 30 guide pages and passed 20 tests with both revised kits. Scripted checks used disposable data. No human playthrough of the new opening or live Game Master assessment of issues, entertainment or optional challenges is claimed here.
 
 These are local results. Public package, tag, catalog pin and website release checks belong to the release step.
+
+## Starter rename
+
+The starter shipped as *Closing Time* in 0.6.3. Its new name is *The Last Ferry*. The starter, worked module, rehearsal checklist, app examples and automated installation checks now use `the-last-ferry` as the example folder and ID. Existing drafts keep their original names and IDs.
+
+The local package passed 345 regression tests, the guide checks and the installed starter rehearsal. The local website preview passed 30 tests. A scan of the 144 package files and 30 generated guide pairs found no stale title or folder references.

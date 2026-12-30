@@ -1,6 +1,6 @@
 ---
-id: closing-time
-title: "Closing Time"
+id: the-last-ferry
+title: "The Last Ferry"
 ---
 
 ## Running the adventure
