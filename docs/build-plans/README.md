@@ -1,6 +1,6 @@
 # Build plans
 
-Each milestone preserves the plan we reviewed and, once completed, the results we observed. The [game requirements](../../GAME_REQUIREMENTS.md#playable-build-steps) define scope. Plans and results may contain solutions. The [earlier milestone index](https://github.com/twiddlingbits/ai-adventure/blob/7eaa52e5372e33613696ccd285e3e65050993d96/docs/build-plans/README.md) preserves the retired JSON engine plans and results.
+Each milestone preserves the plan we reviewed and, once completed, the results we observed. The [game requirements](../../GAME_REQUIREMENTS.md#playable-build-steps) define scope. Plans and results may contain solutions. The [earlier milestone index](https://github.com/twiddlingbits/ai-adventure-kit/blob/7eaa52e5372e33613696ccd285e3e65050993d96/docs/build-plans/README.md) preserves the retired JSON engine plans and results.
 
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |

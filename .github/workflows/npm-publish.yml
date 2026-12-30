@@ -83,6 +83,12 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm install --global npm@11.16.0 --ignore-scripts --no-audit --no-fund
+      - name: Confirm the package name is still unclaimed before staging
+        run: |
+          set -euo pipefail
+          status=$(curl -sS -o "$RUNNER_TEMP/package.json" -w '%{http_code}' https://registry.npmjs.org/ai-adventure-kit)
+          test "$status" = 404
+          jq -e '.error == "Not found"' "$RUNNER_TEMP/package.json"
       - name: Stage the first version for approval on npm
         env:
           STAGE_TOKEN: ${{ secrets.AI_ADVENTURE_KIT_NPM_STAGE_ONLY_TOKEN }}
