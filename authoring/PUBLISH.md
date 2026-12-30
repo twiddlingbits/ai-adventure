@@ -6,7 +6,7 @@ description: Choose local play, the Take a Lantern catalog, your own website, a 
 
 # Publishing your adventure
 
-Who do you want to play your game? If you’re handing a laptop to a friend, you can play it right now. If you want to send a link, decide whether you want someone else to run the game for you. Both Classic and Thinking work with each of the options below.
+Who do you want to play your game? If you’re handing a laptop to a friend, you can play it right now. If you want to send a link, decide whether you want someone else to run the game for you.
 
 | I want to… | Start here |
 | --- | --- |
@@ -16,7 +16,7 @@ Who do you want to play your game? If you’re handing a laptop to a friend, you
 | Give players a downloadable desktop game | [Package an Electron app](#package-an-electron-app) |
 | Make a game for phones and tablets | [Build a mobile app](#build-a-mobile-app) |
 
-Two questions help narrow it down. **Who pays for the Game Master’s model calls?** And **can players see the puzzle solutions?** A public source repository or a game installed on someone else’s computer exposes the files you distribute. If a mystery depends on keeping the ending secret, keep the module or rules on a server you control.
+Two questions help narrow it down. **Who pays for the Game Master’s model calls?** And **can players see the puzzle solutions?** A public source repository or a game installed on someone else’s computer exposes the files you distribute. If a mystery depends on keeping the ending secret, keep the module on a server you control.
 
 ## Who pays for speech?
 
@@ -45,7 +45,7 @@ This is the simplest way to share a link if you’re happy for your source to be
 
 1. [Test the story](PLAY.md#test-a-change). Include a solution, a failed attempt and a recovery in `tests/`. For illustrated scenes, say which picture should change.
 2. Write [a catalog listing](#write-a-catalog-listing) and decide whether to include a cover.
-3. Follow the [catalog submission guide](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure). Copy the source, listing, art and tests into one folder under `classic/` or `thinking/`. Add the folder name to the matching list in `catalog.json`.
+3. Follow the [catalog submission guide](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure). Copy the source, listing, art and tests into one folder under `thinking/`. Add the folder name to the matching list in `catalog.json`.
 4. Run the catalog checks and open a pull request. Include the intended audience, difficulty and what you playtested. For an update, explain what happens to existing saves.
 
 A reviewer checks the submission. After the catalog change is merged, a separate website release makes it playable. Share the link once you’ve opened it in a fresh browser and tried the first move.
@@ -54,7 +54,7 @@ For generated art, check the [prompt history](thinking/ILLUSTRATIONS.md#keep-a-p
 
 ### Write a catalog listing
 
-Take a Lantern requires the same `listing.json` for both engines. Save it beside `adventure.json` for Classic or `module.md` for Thinking. Standalone games can omit it. Without a listing, the menu has no public description.
+Take a Lantern requires `listing.json` beside `module.md`. Standalone games can omit it. Without a listing, the menu has no public description.
 
 Include exactly these three fields.
 
@@ -66,7 +66,7 @@ Include exactly these three fields.
 }
 ```
 
-Give the player a reason to start without revealing the solution. Use `\n` inside the JSON string for a line break. Pick [Easy, Moderate, Hard or Expert](thinking/README.md#how-hard-should-the-game-be) for the main route. Give a time estimate on one line, up to 40 characters. Leave the ID and title in the story file. In Classic, keep `premise` there too. It opens the story when play begins.
+Give the player a reason to start without revealing the solution. Use `\n` inside the JSON string for a line break. Pick [Easy, Moderate, Hard or Expert](thinking/README.md#how-hard-should-the-game-be) for the main route. Give a time estimate on one line, up to 40 characters. Leave the ID and title in the story file.
 
 An optional `cover.webp` goes beside the story file. Choose a wide 16∶9 image of up to 4 MiB that leaves surprises for the player.
 
@@ -80,8 +80,8 @@ Budget for hosting and model calls separately. Check [Turn Zero’s current allo
 
 For a private group, give each friend access to your site and set a spending limit before sending the invitation. A Thinking opening or move usually takes one Game Master request. Three optional tool calls and one correction can bring the total to five. Plan for three parts.
 
-1. **Build the game.** In your adventure folder run `ai-adventure build`. By default the playable files go into `dist/<engine>/<id>/` beside the source folder. They include private Game Master instructions or rules. Keep them out of the public web directory.
-2. **Connect the player.** Install the published toolkit as an application dependency. Bundle the matching browser player and page template. In the backend, connect `createClassicHandler` to `/api/classic` or `createThinkingHandler` to `/api/thinking`. The bundled player calls these paths on the same origin as the page. If the backend runs elsewhere, forward the API paths through your website. The browser sends moves and displays the result. Your backend loads the game and calls the model.
+1. **Build the game.** In your adventure folder run `ai-adventure build`. By default the playable files go into `dist/thinking/<id>/` beside the source folder. They include private Game Master instructions. Keep them out of the public web directory.
+2. **Connect the player.** Install the published toolkit as an application dependency. Bundle the matching browser player and page template. In the backend, connect `createThinkingHandler` to `/api/thinking`. The bundled player calls this path on the same origin as the page. If the backend runs elsewhere, forward the API path through your website. The browser sends moves and displays the result. Your backend loads the game and calls the model.
 3. **Keep saves and keys private.** Give each player a separate save. For persistent hosted games, apply `postgresMigrations` in order and connect the PostgreSQL store. Keep the model key in your host’s secret store. Check who can play, validate the requesting origin and limit requests and spending on the server.
 
 See the [toolkit interfaces and examples](https://github.com/twiddlingbits/ai-adventure/blob/main/toolkit/APPS.md). Ask your coding assistant to read `toolkit/APPS.md` and the types from the installed version when writing the integration.

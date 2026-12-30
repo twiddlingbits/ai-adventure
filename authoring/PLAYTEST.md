@@ -85,7 +85,7 @@ For example, imagine a lighthouse with two shutters and a boat waiting for a sig
 
 Test the same facts with different words. Compare a typed command with clicking an exit or dragging an object. Try to use something left in another room. Wait at a dangerous spot. Return after several unrelated moves. Check the story, pictures, available actions and inventory together. Try Undo from both a victory and a defeat.
 
-For [Classic](classic/README.md#test-the-draft-locally), record repeatable engine actions in `.case.json` files and replay them with `ai-adventure test`. Try the player’s actual wording with a GM as well. For [Thinking](thinking/README.md), that command checks the files. Play the scenarios separately.
+Use `ai-adventure test` to check the files. Play the scenarios separately with a Game Master. Try different ways of asking for the same action.
 
 ## Ask the Thinking Game Master for observations
 

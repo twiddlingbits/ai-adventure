@@ -14,7 +14,7 @@ In [The Bell in the Fog](../../examples/thinking/bell-in-the-fog/module.md), a c
 
 Start with a private text notebook. Record only meaningful changes to places, possessions, commitments, discoveries and relationships. Include the last two exchanges for conversational continuity. The model can replace the record or leave it alone. Commit it together with the reply and ending. Undo and a duplicate of a committed request need no model call. A failed turn may require a new request. The terminal session lives in memory only. Compare this with precise edits if rewriting fails. Keep the original module unchanged. If the full module stops working, measure which facts are missing before selecting sections.
 
-See [the local results](../build-plans/04a-thinking-experiment/RESULTS.md). Use the [reviewed plan](../build-plans/04a-thinking-experiment/PLAN.md) to compare two models with the same support. Count rule breaches, missed consequences, disclosure, recovery, quality, latency and cost separately. Only add a game mechanic when the same problem persists with good context. Keep [Classic](classic.md) available when an author needs guarantees.
+See [the original experiment](../decisions/039-thinking-experiment.md). Compare two models with the same support. Count rule breaches, missed consequences, disclosure, recovery, quality, latency and cost separately. Only add a game mechanic when the same problem persists with good context.
 
 **No RPG statistics in this trial.** Describe a risky choice through its fictional consequences. Later, a module might opt into dice. For example, announce the stakes and “You need five or more on a ten-sided die” before resolving the attempt. If the roll must be fair and repeatable, record one generated result for that attempt and let the Game Master describe it. Evaluate hit points and combat separately. Nothing in this rehearsal rolls dice.
 
@@ -24,21 +24,21 @@ See [the local results](../build-plans/04a-thinking-experiment/RESULTS.md). Use 
 
 Allow precise literal edits, bounded regular expressions with capture substitutions, appending and an explicit whole-record replacement. Apply the list in order, privately. If any edit fails, discard the entire proposal and explain the mistake to the model once. The player sees only an accepted turn. Failure, correction and replay never spend another fictional step.
 
-Compare the same longer story with rewriting the notebook. Check the continued truth of old facts, what each witness knows, earned endings, recovery, requests and cost. Use the [04B plan](../build-plans/04b-incremental-notebook/PLAN.md) and [decision 040](../decisions/040-incremental-notebook.md). Keep this a local experiment.
+Compare the same longer story with rewriting the notebook. Check the continued truth of old facts, what each witness knows, earned endings, recovery, requests and cost. Use [decision 040](../decisions/040-incremental-notebook.md). Keep this a local experiment.
 
-## Step 04C · Same adventures, different referee
+## Step 04C · Browser play
 
-Let a player try *The Hollow That Answers* and *Telling the Bees* in a local web interface clearly labeled Thinking. Preserve the Classic stories, solutions and consequences. The model has the whole adventure and its own notebook. Give it an opportunity to organize useful notes on locations, carried items and containers. Illustrate note keeping with an unrelated example at the end of the prompt. Compare play directly with Classic on both expected and improvised solutions. Use prose for the story and a separate panel for checking current facts. Test failures and recovery alongside victories.
+Let a player try *The Hollow That Answers* and *Telling the Bees* in a local web interface clearly labeled Thinking. Preserve the authored solutions and consequences. The model has the whole adventure and its own notebook. Give it an opportunity to organize useful notes on locations, carried items and containers. Illustrate note keeping with an unrelated example at the end of the prompt. Test both expected and improvised solutions. Use prose for the story and a separate panel for checking current facts. Test failures and recovery alongside victories.
 
 Let players choose Astra (low effort by default), Terra High or Terra Low before starting or between moves. Remember the selection in this browser. Changing it must preserve the story, notebook, undo history and any unsent command. Corrections and retries stay with the original selection.
 
 Group the Game Master label and model in one control. Open the game menu with a three-line button labeled “Game menu” for screen readers. Put Fast mode in that menu, on by default in the browser, with the additional cost visible. Remember the setting separately from the model. Keep both choices through corrections and retries. Reserve enough for the requested tier and charge the tier actually served.
 
-Record moves, replies, proposed edits, accepted state and usage privately for diagnosis. Keep refresh, retry and undo reliable. Do not share transcripts or let experimental stories leak into Classic builds. See [04C](../build-plans/04c-thinking-web/PLAN.md).
+Record moves, replies, proposed edits, accepted state and usage privately for diagnosis. Keep refresh, retry and undo reliable. Do not share transcripts or let experimental stories leak into public builds. See [decision 041](../decisions/041-paired-thinking.md).
 
 ## Step 04D · Reuse the stable part of each request
 
-Every request must still work with an empty cache. Make the Game Master instructions and the complete private module eligible for reuse. Keep all playthrough data beyond the cache boundary, including rejected edits. Measure actual reads, writes, cost, latency and play quality on both models with the [same commands](../build-plans/04d-thinking-cache/PLAN.md).
+Every request must still work with an empty cache. Make the Game Master instructions and the complete private module eligible for reuse. Keep all playthrough data beyond the cache boundary, including rejected edits. Measure actual reads, writes, cost, latency and play quality on both models with the same commands. See [decision 043](../decisions/043-thinking-cache.md).
 
 ## Step 04E · Check the scene without spending an action
 
@@ -93,7 +93,7 @@ Use the filename as the only picture reference. Choose pictures in the ordinary 
 
 When a player examines an object, show its illustration with the GM’s reply if available. A handout revealed on the same move takes precedence. Players can reopen either picture from that reply without acting on an old object. Supply equivalent evidence to a reader who cannot see the image. Require a public `caption` for reverse views, handouts and pre-recorded objects. Other objects and locations can omit it when the story supplies that information. Empty captions and the earlier `alt` field are invalid. Keep private descriptions hidden. Never offer an empty reading. Opening, enlarging or retrying a picture never spends a move. Examine is a move. Serve only the pictures available to that session. Undo, reload and retry must preserve the right discoveries and remove withdrawn ones. Evaluate whether the model shows a real clue too early as well as whether the server refuses unknown files.
 
-Prove it in [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/telling-the-bees/module.md) under both themes. See [decision 045](../decisions/045-illustrated-thinking.md) and the [build plan](../build-plans/04g1-illustrated-thinking/PLAN.md).
+Prove it in [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/thinking/telling-the-bees/module.md) under both themes. See [decision 045](../decisions/045-illustrated-thinking.md).
 
 ## Shared media conventions
 
@@ -160,10 +160,10 @@ The magic bag has no weight or slot limit. Reach, access, ownership and portabil
 **A rope.** “Thirty feet of flexible, flammable hemp rope, strong enough to hold two adults, frayed at one end.” The player might climb, tie up a guard, set a tripwire, make a sling or burn a distraction. In Thinking the author need not enumerate every use.
 
 - **“Cut it into three pieces.”** If lengths matter, ask before cutting. With the right tool and confirmation of equal lengths, replace the coil with three ten-foot pieces. Only one has the original frayed end.
-- **“I unravel the rope and weave a fishing net.”** In Classic, this needs an authored rule. In Thinking from Step 5, the Game Master can judge whether the available material, skill and time make sense. On success, remove the rope from play and add one net in a single checked change. A failed update leaves the rope intact. Retrying cannot create two nets. Undo restores the rope and removes the net. The engine needs no knowledge of weaving.
+- **“I unravel the rope and weave a fishing net.”** From Step 5, the Game Master can judge whether the available material, skill and time make sense. On success, remove the rope from play and add one net in a single checked change. A failed update leaves the rope intact. Retrying cannot create two nets. Undo restores the rope and removes the net. The engine needs no knowledge of weaving.
 - Substitution is only for an actual change of identity. A rope tied to the basket is still the same rope. Record where it is attached so it cannot simultaneously be used at the inn. A borrowed rope cannot shed the debt by becoming a net.
 
-**A door.** The author might require a particular key or allow anything strong and thin enough to wedge an unlocked door. In the latter case even Classic can accept the following plan.
+**A door.** The author might require a particular key or allow anything strong and thin enough to wedge an unlocked door. In the latter case the Game Master can accept the following plan.
 
 > **› Would my boot fit under the door?**
 >
@@ -202,8 +202,7 @@ Derive `batteryInserted` from the battery's location. Store `onOff` on the flash
 
 **What if the author supplied only open and closed?** Suppose the chest starts closed and the player says, “I smash the lid with the pommel.” There is no damage field in the adventure file.
 
-- **Classic.** If no authored rule allows smashing, the attempt fails and the chest remains closed. If the author allows any sufficient force to open it, that rule can succeed without creating permanent damage.
-- **Thinking, from Step 4.** If the wood, force and adventure boundaries make it credible, the Game Master may propose a **new fact for this chest in this run**. For example, “The lid has split down the middle.” It can propose opening the chest and preventing the lid from closing until repaired. The fact and its permitted effects must persist together. The author's file and other games stay unchanged.
+**From Step 4.** If the wood, force and adventure boundaries make it credible, the Game Master may propose a **new fact for this chest in this run**. For example, “The lid has split down the middle.” It can propose opening the chest and preventing the lid from closing until repaired. The fact and its permitted effects must persist together. The author's file and other games stay unchanged.
 
 > **› I smash the lid with the pommel.**
 >
@@ -247,7 +246,7 @@ An author describes the danger in plain English.
 
 Give the Game Master this reminder when the player approaches the slope. During authoring, also capture the trigger, the condition and the consequence in the adventure. Have the assistant ask whether the **goal** is keeping the lid secure or whether the **specific original latch** is essential to the puzzle. In this example any adequate fastening works. A reminder is enough for atmosphere. The engine must notice a hazard that can cost the player an item.
 
-**What if the author asks only “Is the chest locked?”** A rope can secure an unlocked chest. It cannot make the answer yes. During authoring ask, “Would a rope that keeps the contents from spilling count, or must the lock be engaged?” An explicit lock requirement stays binding in both modes. Do not invent a lock on a chest that has none. An authoring check should flag an unreachable condition.
+**What if the author asks only “Is the chest locked?”** A rope can secure an unlocked chest. It cannot make the answer yes. During authoring ask, “Would a rope that keeps the contents from spilling count, or must the lock be engaged?” An explicit lock requirement stays binding. Do not invent a lock on a chest that has none. An authoring check should flag an unreachable condition.
 
 > **› I close the chest and fasten the latch.**
 >
@@ -261,7 +260,7 @@ Give the Game Master this reminder when the player approaches the slope. During 
 >
 > Halfway up, the chest tips sideways. The rope draws tight. Nothing falls out.
 
-1. **Judge the method.** The Game Master sees the damage, the lid position, the available rope and the need to hold the lid shut under a jolt. In Thinking it can accept a sound binding without a recipe for rope. In Classic an authored rule allowing any adequate fastening is enough. A puzzle that explicitly requires the original working latch stays strict in either mode.
+1. **Judge the method.** The Game Master sees the damage, the lid position, the available rope and the need to hold the lid shut under a jolt. It can accept a sound binding unless the puzzle explicitly requires the original working latch.
 2. **Record what holds it shut.** Check that the chest is closed and the player really has suitable rope. On success attach that rope to the chest and record that the binding holds the lid shut. The rope is unavailable elsewhere. For example, the saved relationship says “Rope 7 binds the lid of chest 3 shut.” A rope tied to the carrying handle would have a different purpose. The latch remains broken and the chest remains unlocked. Derive whether the chest is secured from a currently effective fastening. Cutting or removing the rope ends its protection. A stale “secured” flag must never survive the loss of the only fastening.
 3. **Check every ascent.** When resolving travel up the hazardous path, check each chest taken along, including one in the magic bag. This works for “go north,” “climb the hill” and any other way of taking that route. A chest left behind is unaffected. Warn the player before the first irreversible risk and stop for a decision. A warning, looking at the hill or reloading there never spills anything.
 4. **Resolve the consequence.** On a committed ascent with an unsecured chest, open it and mark its actual contents as lost down the ravine, even if the player never mentions the chest. Commit movement, opening and loss together. Keep unrelated possessions intact. Give the Game Master the verified result to narrate. Protect a safe checkpoint if loss can make the goal unreachable.
@@ -283,18 +282,18 @@ Give the Game Master this reminder when the player approaches the slope. During 
 | Kind | Example | How to handle it |
 | --- | --- | --- |
 | Atmosphere | “There’s a hint of lavender in the air.” | Keep it in the prose or narrative memory. If the scent is a clue, treat it as a fact instead. |
-| A fact the player can rely on | “Your heel has a thin, sloping lip.” | In Classic, ground this in authored properties. In Thinking from Step 4, check and retain a new detail before presenting it. The same heel must still fit after a detour and reload under unchanged conditions. |
+| A fact the player can rely on | “Your heel has a thin, sloping lip.” | From Step 4, check and retain a new detail before presenting it. The same heel must still fit after a detour and reload under unchanged conditions. |
 | A consequence | “Your boot holds the door open.” | Verify the attempt and save the boot's position and door state together. Only then report success. |
 
 A question can reveal a property without moving anything or spending time. Distinguish a tentative suggestion from a firm ruling. If the Game Master commits to a useful detail, offer, refusal or promise, record its scope and conditions before the player hears it. It remains true until something in play changes it or the player restores an earlier state.
 
 **When a sound plan exceeds the engine's capabilities**, first look for an equivalent outcome using supported changes. If there is none, explain the limitation, leave state and resources untouched and flag it for playtesting. Never make up an obstacle, spend the player's item or report a success the game cannot remember.
 
-**A signal across a courtyard.** The player angles a polished tray to signal a lookout. Classic can accept it under an authored “any visible signal” rule, but a radio-only rule still requires a radio. Thinking can judge the sunshine, angle and sight line. Neither can waive a required distress code. On success the tray remains where it was placed and the lookout remembers the signal. Never invent a cloud just to defeat the idea.
+**A signal across a courtyard.** The player angles a polished tray to signal a lookout. The Game Master can judge the sunshine, angle and sight line when the author allows any visible signal. A radio-only rule still requires a radio. A required distress code still applies. On success the tray remains where it was placed and the lookout remembers the signal. Never invent a cloud just to defeat the idea.
 
 ### Side quests
 
-Classic uses [optional objectives](classic.md). The following focus rules apply to Thinking play in Step 6.
+The following focus rules apply to Step 6.
 
 A passing comment or an unaccepted offer leaves the main objective active. On acceptance or clear pursuit of an optional goal, announce the switch once in the transcript and show the current focus in words on desktop, mobile and screen readers.
 
@@ -306,7 +305,7 @@ A passing comment or an unaccepted offer leaves the main objective active. On ac
 >
 > Find the entrance to the dragon's lair.
 
-In Thinking play, asking about an unmentioned scar might prompt the innkeeper to blame a one-eyed goose and offer a medal for a missing spoon. Before promising that story, establish a reachable spoon, an observable clue, a completion condition and an allowed reward in this playthrough. Extend it in response to interest without displacing the main story. A souvenir key cannot satisfy a protected lock, treasure quota or required trade, even if renamed or reshaped. “I follow the suspicious-looking goose” can be ordinary travel in either mode if the goose is visible. Only activate a quest when the player is clearly pursuing one. Classic displays authored objectives without guessing interest.
+In Thinking play, asking about an unmentioned scar might prompt the innkeeper to blame a one-eyed goose and offer a medal for a missing spoon. Before promising that story, establish a reachable spoon, an observable clue, a completion condition and an allowed reward in this playthrough. Extend it in response to interest without displacing the main story. A souvenir key cannot satisfy a protected lock, treasure quota or required trade, even if renamed or reshaped. “I follow the suspicious-looking goose” can be ordinary travel if the goose is visible. Only activate a quest when the player is clearly pursuing one.
 
 Label only the currently active lead. Announce pauses, resumptions and endings. **BACK TO MAIN QUEST** or a clear move toward the main objective pauses the detour in the journal. A focus switch alone costs no time and never teleports the player. Allow declining, abandoning or resuming leads. Show only the next known step. If the ending closes unfinished quests, keep a checkpoint from before it.
 

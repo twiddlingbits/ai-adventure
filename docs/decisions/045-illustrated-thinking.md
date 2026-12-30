@@ -8,7 +8,7 @@ Accepted for local Thinking play. Extends [044 · Scene and voice](044-thinking-
 
 ## Why
 
-The [kitchen comparison](../build-plans/04g-thinking-illustrations/RESULTS.md) helped us choose two visual treatments. A location illustration can establish a place while the objects below it change hands. A page from an almanac belongs to a particular moment. Both can carry evidence. Giving the model another action to call just to show a picture would add a round trip to a move it already understands.
+Comparing illustrations of the same kitchen helped us choose two visual treatments. A location illustration can establish a place while the objects below it change hands. A page from an almanac belongs to a particular moment. Both can carry evidence. Giving the model another action to call just to show a picture would add a round trip to a move it already understands.
 
 ## Decision
 
@@ -32,4 +32,4 @@ The model decides *when* the story warrants showing an image. A valid handout re
 
 ## Verification
 
-Follow the [04G.1 plan](../build-plans/04g1-illustrated-thinking/PLAN.md). Test the author’s starting view, image changes, gated retrieval, accessible handouts, correction, interruption, undo, restart, theme parity and live play. Never send private descriptions to the browser.
+Follow the [illustration guide](../../authoring/thinking/ILLUSTRATIONS.md). Test the author’s starting view, image changes, gated retrieval, accessible handouts, correction, interruption, undo, restart, theme parity and live play. Never send private descriptions to the browser.

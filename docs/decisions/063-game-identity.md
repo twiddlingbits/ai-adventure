@@ -8,14 +8,14 @@ Authors can distribute a game without a menu. A hosting site needs a public desc
 
 ## Decision
 
-Classic keeps `id` and `title` in `adventure.json`. Thinking requires the same fields in a two-line YAML header between `---` lines in `module.md`. The private prose below the header goes to the GM. The loader reads no instructions from that prose. The module text hash covers the normalized body. Other compatibility checks, including media, still apply.
+Thinking requires `id` and `title` in a two-line YAML header between `---` lines in `module.md`. The private prose below the header goes to the GM. The loader reads no instructions from that prose. The module text hash covers the normalized body. Other compatibility checks, including media, still apply.
 
-The toolkit writes the initial ID once using the chosen folder name. Preserve it when moving, retitling or listing the adventure. A host identifies an adventure by engine and ID and rejects duplicates within a shelf. Separate editions in the same engine need distinct IDs. Save compatibility remains a separate question.
+The toolkit writes the initial ID once using the chosen folder name. Preserve it when moving, retitling or listing the adventure. A host identifies an adventure by ID and rejects duplicates. Separate editions need distinct IDs. Save compatibility remains a separate question.
 
 For Take a Lantern, supply a complete `listing.json` with only `description`, `difficulty` and `duration`. A cover is optional. A standalone game can omit both files. Another host can supply its own listing for the same game. The host derives the play format from in-game illustrations, playable audio and live speech availability. Cover art alone never makes a game illustrated.
 
 ## Consequences and verification
 
-The engine-specific handlers each supply their cards. The Classic host supplies a map of public listings keyed by ID. Website packaging must keep the initial HTML, static fallback and interactive cards consistent when the published package and catalog pins change. No source module or rule goes in a public card.
+The Thinking handler supplies public cards. Website packaging must keep the initial HTML, static fallback and interactive cards consistent when the published package and catalog pins change. No source module or rule goes in a public card.
 
-Check [folder and metadata tests](../../tests/shared/adventure-folders.test.mjs), the installed toolkit and both editions of a shared title. Check title and listing changes separately from changes to gameplay. The [publishing guide](../../authoring/PUBLISH.md) describes the files authors submit.
+Check [folder and metadata tests](../../tests/shared/adventure-folders.test.mjs), the installed toolkit and separate stories that share a title. Check title and listing changes separately from changes to gameplay. The [publishing guide](../../authoring/PUBLISH.md) describes the files authors submit.

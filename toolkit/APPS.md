@@ -1,23 +1,23 @@
 # Use AI Adventure in an app
 
-Run `npm install ai-adventure` in your app. From a story folder inside your project, run `npm exec --offline -- ai-adventure build`. The default output is a sibling `dist/<engine>/<id>/` directory. Use `--out <folder>` for another output root outside the source.
+Run `npm install ai-adventure` in your app. From a story folder inside your project, run `npm exec --offline -- ai-adventure build`. The default output is a sibling `dist/thinking/<id>/` directory. Use `--out <folder>` for another output root outside the source.
 
 Choose the entry point that fits your project.
 
 | Import from | Use it for |
 | --- | --- |
-| `ai-adventure` | Check, replay or build a story folder. `startPreviewServer(folder, {send})` serves one adventure on loopback for a browser. |
-| `…/classic` and `…/thinking` | Run the rules or manage a notebook session in your own client or tests. |
-| `…/game-server` | Create private, single-player games with `createLocalGame` or hosted request handlers with `createClassicHandler` and `createThinkingHandler`. |
+| `ai-adventure` | Check or build a story folder. `startPreviewServer(folder, {send})` serves one adventure on loopback for a browser. |
+| `…/thinking` | Manage a notebook session in your own client or tests. |
+| `…/game-server` | Create private, single-player games with `createLocalGame` or hosted request handlers with `createThinkingHandler`. |
 | `…/pglite` and `…/postgres` | Use local PGlite or hosted PostgreSQL. Install only the driver you use, `@electric-sql/pglite` or `pg`. |
-| `…/player/classic` and `…/player/thinking` | Bundle the browser entry point and styles for your engine. Use the HTML from the same installation. |
-| `…/player/classic.html` and `…/player/thinking.html` | Read the matching HTML body at build time. Both include their own menus, controls and dialogs. |
+| `…/player/thinking` | Bundle the browser entry point and styles. Use the HTML from the same installation. |
+| `…/player/thinking.html` | Read the matching HTML body at build time. It includes the player’s menus, controls and dialogs. |
 
 ## Build a browser player
 
-For example, a host can build the Thinking page with Node.js. Insert this body into a document with a viewport meta tag and load your bundled `import "ai-adventure/player/thinking"` entry as a module. Build with Vite in production mode. Serve the Thinking page at `/` as the shared picker and Classic at `/classic.html`.
+For example, a host can build the Thinking page with Node.js. Insert this body into a document with a viewport meta tag and load your bundled `import "ai-adventure/player/thinking"` entry as a module. Build with Vite in production mode. Serve the Thinking page at `/` as the story picker.
 
-To support links that players can copy, also serve the Thinking page at `/thinking.html` and add `data-story-links` to the `<html>` element of both the picker and that page. The home address always opens the picker, even with a saved game. The player uses `/thinking.html?story=harbor` and `/classic.html?story=harbor`. The ID selects the adventure. The recipient plays their own journey. Thinking opens a matching save or offers **Begin the story** before calling the Game Master.
+To support links that players can copy, also serve the Thinking page at `/thinking.html` and add `data-story-links` to the `<html>` element of both the picker and that page. The home address always opens the picker, even with a saved game. The player uses `/thinking.html?story=harbor`. The ID selects the adventure. The recipient plays their own journey. Thinking opens a matching save or offers **Begin the story** before calling the Game Master.
 
 ```js
 import { readFileSync } from "node:fs";
@@ -56,11 +56,9 @@ The default in-memory store lasts for the life of the handler. Give each player 
 
 ## Host a website
 
-On a website, check the requesting origin, supply the reviewed catalog and enforce spending limits on the server. Apply `postgresMigrations` in order before opening a hosted store. Mount the handlers at `/api/classic` and `/api/thinking`. The website can render the Markdown under `authoring/` beside the installed package manifest.
+On a website, check the requesting origin, supply the reviewed catalog and enforce spending limits on the server. Apply `postgresMigrations` in order before opening a hosted store. Mount `createThinkingHandler` at `/api/thinking`. The website can render the Markdown under `authoring/` beside the installed package manifest.
 
-Each handler supplies its own public cards. Pass Classic rules in `adventures` and any menu information in `listings`, keyed by adventure ID. Each value can include `description`, `difficulty`, `duration` and the public `cover` filename. Thinking reads its own folder entries. Keep the private game files on the server.
-
-The shared menu loads both shelves by default. When hosting only Thinking, set `data-engine="thinking"` on the menu's `<html>` element. Use `data-engine="classic"` for a Classic-only menu.
+The handler reads story folders and builds public cards from each story’s ID, title, optional `listing.json` and cover. Keep the private module, media descriptions and playtest data on the server.
 
 ## Add live narration
 

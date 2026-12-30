@@ -1,22 +1,21 @@
 # Thinking architecture
 
-**Question.** Can a Game Master run a small prose module, honor a player's unusual idea and remember its consequences with one private notebook and a public scene? Start with a private rehearsal. Use the same world and same tests for both models. [Product intent](../requirements/thinking.md) · [Short rescue](../build-plans/04a-thinking-experiment/PLAN.md) · [Longer delivery](../build-plans/04b-incremental-notebook/PLAN.md).
+The Game Master runs a [prose module](../../authoring/thinking/MODULE.md), judges what happens and remembers the consequences. The [session](../../engine/thinking/session.mjs) commits a public scene and private notebook together. See [product intent](../requirements/thinking.md).
 
 ## Division of labor
 
-| Concern | Classic | Thinking trial |
-| --- | --- | --- |
-| Adventure | Validated JSON, named actions and effects | One complete Markdown module, including secrets |
-| Interpretation and judgment | The model chooses one action. Code rules on it. | The model judges a plan, plays the cast and proposes the resulting record. |
-| Author's constraints | Code can guarantee the combination lock | Plain instructions under test. An evaluator can detect a breach without preventing it. |
-| Continuity | Typed game state and recent exchanges | A private notebook, a public scene and the last two exchanges |
-| Shared responsibility | Session isolation, provider transport, accounting, valid response, durable turn and recovery | Same responsibilities. Reuse transport and metering now. Test local snapshots before connecting any database. |
+| Concern | Responsibility |
+| --- | --- |
+| Adventure | The author describes the world, constraints and secrets in one module. |
+| Judgment | The model interprets the player’s plan, plays the cast and proposes the result. Playtests check whether it followed the author’s instructions. |
+| Continuity | The Game Master sees the current notebook, public scene and last two exchanges. The engine validates changes and supports undo. |
+| Hosting | The server isolates sessions, handles model calls, accounts for costs and stores accepted turns. |
 
-Keep Classic playable on its own. Two different ways to run a story don't require two websites. Avoid coupling a small trial to Classic's parser, action vocabulary or hidden rules. Access to the model and paid services belongs outside the engine. Keep test scenarios, scoring and the module outside the player bundle.
+Access to the model and paid services belongs outside the engine. Keep test scenarios, scoring and the module outside the player bundle.
 
 ## Before the first command
 
-The loader reads a stable ID and public title from the two-line YAML header in [module.md](../../authoring/thinking/README.md). Only the normalized prose below it reaches the GM and contributes to the module hash. No heading in the prose is required. A Lantern submission supplies a separate public `listing.json`, just like Classic. Standalone play requires no listing.
+The loader reads a stable ID and public title from the two-line YAML header in [module.md](../../authoring/thinking/README.md). Only the normalized prose below it reaches the GM and contributes to the module hash. No heading in the prose is required. A Lantern submission supplies a separate public `listing.json`. Standalone play requires no listing.
 
 A new game calls [start](../../engine/thinking/session.mjs) with the same GM used for play. Only the server can select the start phase. The GM sees an empty notebook, no current scene, no recent exchanges and no command. The GM may adapt the introduction and add private notes. The response must include a complete scene and a playing outcome. Illustrated games also start with no handout or solved puzzles.
 
@@ -26,7 +25,7 @@ Store the introduction, scene and notes as one snapshot. No player action, time,
 
 1. Give the model its standing role, **the whole original module**, the saved notebook, current public scene, last two complete exchanges and current input, clearly separated. Never silently truncate a module.
 2. The module describes the starting situation. The notebook records changes specific to this run. A rope tied to a beam is no longer in a pack. A claim by a visitor changes what a guard has heard, without making it true.
-3. Respect the [execution lifecycle](execution-lifecycle.md). Resolve each step in order from its starting place, apply consequences, finish the move and check the ending before another step. Stop on refusal, interruption or ending. No timers or additional hooks in this fixture. A tool round trip is never an extra fictional action. Check these behaviors from outside the trial. This rehearsal does not implement arbitrary Classic rules.
+3. Follow the [Game Master instructions](../../game-server/thinking/game-master.md) for resolving steps in order. See [how time passes](../../authoring/thinking/MODULE.md#how-time-passes) for an example. Tool calls never spend fictional time.
 4. Ask the Game Master to return the reply, ending status, notebook edits and public scene together. Every current Thinking game uses an ordered list of edits. Optional tool calls share a private draft until the final response. The editor can only change the current in-memory notebook. It has no shell, paths or access to other sessions.
 5. Validate shape and limits, commit the full turn once. A declared win or loss closes play until recovery. Undo restores the prior notebook, scene and outcome, removing later unchanged exchanges as well. An unchanged turn has `edits: []` and `scene: null`. The harness compares text, so a rephrasing can consume an undo point. A JSON round trip in the tests confirms that the same request ID and command cannot commit twice in that snapshot. The terminal does not write saves. The player sees the reply and, when applicable, the victory or defeat label. When unsure the model can ask a question. A failed provider request leaves the prior state retryable.
 
@@ -139,21 +138,21 @@ After three tools the next response must be final. At most one repair follows, w
 
 ## When to add a tool
 
-First ask whether the module makes intent clear and whether the model saw the right record. Test the same situation on stronger and cheaper models. If an explicit promise still fails, isolate the smallest check. A private combination verifier could withhold a code, while an object transfer could prevent duplicate ownership. Avoid carrying over a complete rules engine to fix one failure. No such capability is assumed in the minimum trial.
+First ask whether the module makes intent clear and whether the model saw the right record. Test the same situation on stronger and cheaper models. If an explicit promise still fails, isolate the smallest check. A private combination verifier could withhold a code, while an object transfer could prevent duplicate ownership. Measure the effect of a proposed tool across stories before adopting it.
 
 ## Browser rehearsal
 
-[The Thinking interface](../../scripts/thinking/) is a local companion to Classic. The browser requests an allowlisted story from a loopback service. It sees the opening, current scene, moves, replies, outcome and recovery controls. The inventory comes directly from the public scene. The [Markdown instructions](../../game-server/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
+In the [local preview](../../scripts/thinking/), the browser requests an allowlisted story from a loopback service. It sees the opening, current scene, moves, replies, outcome and recovery controls. The inventory comes directly from the public scene. The [Markdown instructions](../../game-server/thinking/game-master.md) define what the model sees. The whole private module travels to the model on every request.
 
 The local server offers [three Game Master choices](../../game-server/thinking/browser-model.mjs). The browser remembers the model and a separate Fast mode preference. The server records both, includes them in the retry fingerprint and applies them to every request for that move. Switching requires no model call and leaves the saved game intact. All choices share one play allowance. The [meter](../../game-server/providers/local-model.mjs) reserves the requested rate and settles the returned tier, including a downgrade to Standard. See [decision 046](../decisions/046-thinking-browser-moves.md).
 
-The bundled player starts both kinds of adventure without asking for or storing a name. Other clients can supply an optional `playerName`. Existing saves keep their original names. Thinking sends a saved name with the current command, outside the shared prompt cache.
+The bundled player starts a game without asking for or storing a name. Other clients can supply an optional `playerName`. Existing saves keep their original names. Thinking sends a saved name with the current command, outside the shared prompt cache.
 
 An opaque cookie identifies a browser. A random revision identifies the current snapshot. The service reserves the revision before asking the model and checks it when committing. A retry of an accepted request returns the current view without repeating the move, even after undo. Incompatible module versions require a fresh start. A failed model turn consumes no fictional time. If the provider charge is unknown, that game is paused.
 
 The [Thinking client](../../player/thinking/requests.mjs) bounds the wait for the complete response. If the connection drops or the server is still busy, the player retains the pending ID and body. Try again checks that same request. A confirmed failed opening releases the pending request and allows a fresh attempt. Show the first recovered opening with the selected audio preferences. Restoring a save or replaying a move receipt leaves one-time effects silent.
 
-The local store commits each new state and its diagnostic event together. The reviewer reads a separate private copy. A failed copy cannot roll back a committed action. No private story or diagnostic data enters the Classic package. The [comparison runner](../../scripts/shared/compare-modes.mjs) uses the same player commands on the two separate paths. It never supplies the expected outcomes to the Game Master.
+The local store commits each new state and its diagnostic event together. The reviewer reads a separate private copy. A failed copy cannot roll back a committed action. Keep private stories, diagnostic data and test expectations out of the player bundle. The Game Master sees the module and the current request without a test answer key.
 
 ## Thinking media
 
@@ -181,4 +180,4 @@ The browser sees the available channel types, an opaque loop identifier and even
 
 ## Why ordered edits
 
-The [first experiment](../build-plans/04a-thinking-experiment/RESULTS.md) showed that a short story worked with a replacement string. Copying a dense record exceeded the output allowance. An editor call and readback solved that problem at the cost of additional requests. [Ordered edits](../build-plans/04b-incremental-notebook/RESULTS.md) retained the record in one response. Earlier experiments are available at Git revision 321c1b9.
+The [first experiment](../decisions/039-thinking-experiment.md) showed that a short story worked with a replacement string. Copying a dense record exceeded the output allowance. An editor call and readback solved that problem at the cost of additional requests. [Ordered edits](../decisions/040-incremental-notebook.md) retained the record in one response. Earlier experiments are available at Git revision `321c1b9`.

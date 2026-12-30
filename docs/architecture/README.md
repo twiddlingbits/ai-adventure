@@ -1,19 +1,19 @@
 # How AI Adventure works
 
-The two modes share a player experience and a standard for how time passes. They differ in who decides what happens. Read the [Classic execution lifecycle](execution-lifecycle.md) and the [Thinking game flow](thinking.md) before changing gameplay. Changes to that specification require explicit human approval.
+The [Thinking game flow](thinking.md) follows a move from the player’s words to the saved result. Read it before changing gameplay. Changes to the approved gameplay requirements need explicit human approval.
 
-| Question | [Classic](classic.md) | [Thinking](thinking.md) |
-| --- | --- | --- |
-| What does the author supply? | [JSON rules](../../examples/classic/) | [A complete prose module](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/) |
-| Who resolves a move? | [The engine](../../engine/classic/) checks actions requested through tools. | [The Game Master](../../game-server/thinking/game-master.md) judges the player's plan and proposes notebook edits. |
-| What can code verify? | Conditions, effects, state and endings | [Edit validity and session consistency](../../engine/thinking/), with fictional consequences judged in playtests |
-| How do I run it? | [Classic commands](../../scripts/classic/) | [Thinking commands](../../scripts/thinking/) |
+| Question | Responsibility |
+| --- | --- |
+| What does the author supply? | A [prose module](../../authoring/thinking/MODULE.md) with a public ID and title, plus optional media |
+| Who resolves a move? | The [Game Master](../../game-server/thinking/game-master.md) interprets the player’s plan, judges consequences and proposes notebook edits. |
+| What can code verify? | [Edit validity and session consistency](../../engine/thinking/). Test fictional consequences in actual play. |
+| How do I run it? | Use the [installed toolkit](../../toolkit/README.md) or the [development commands](../../scripts/thinking/README.md). |
 
 ## One game server, several ways to play
 
-The [engines](../../engine/) implement rules or notebook updates. The [game server](../../game-server/) gives the model its instructions, accepts moves, stores sessions and returns the player's view. The [player](../../player/) renders that view. See [the package interfaces](../decisions/056-package-interfaces.md).
+The [engine](../../engine/thinking/) validates notebook edits and manages the playthrough. The [game server](../../game-server/) gives the model its instructions, accepts moves, stores sessions and returns the player's view. The [player](../../player/) renders that view. See [the package interfaces](../decisions/056-package-interfaces.md).
 
-The toolkit starts an HTTP listener for browser previews. A desktop app can instead call `createLocalGame` and route `adventure://game` requests to it inside the main process. Both use the same Classic and Thinking handlers as hosted play. An embedded game owns one save per mode and story ID in its own storage profile. Hosted play isolates visitors using cookies. Choose an in-memory store, local PGlite or hosted PostgreSQL. PGlite and PostgreSQL share the SQL and migrations.
+The toolkit starts an HTTP listener for browser previews. A desktop app can instead call `createLocalGame` and route `adventure://game` requests to it inside the main process. Both use the same Thinking handler as hosted play. An embedded game owns one save per story ID in its own storage profile. Hosted play isolates visitors using cookies. Choose an in-memory store, local PGlite or hosted PostgreSQL. PGlite and PostgreSQL share the SQL and migrations.
 
 Hosts can turn the package’s Markdown guides into static pages. The engine checks the source Markdown locally.
 
@@ -23,16 +23,16 @@ Hosts can turn the package’s Markdown guides into static pages. The engine che
 
 | Area | Responsibility |
 | --- | --- |
-| `engine/` | Rules, notebook changes and game state |
+| `engine/` | Notebook changes, public scenes and game state |
 | `game-server/` | GM prompts, provider calls, retries, persistence and session handlers |
-| `player/` | Both complete game interfaces, including HTML, styles, scripts, dialogs, audio, video and responsive controls |
+| `player/` | The complete game interface, including HTML, styles, scripts, dialogs, audio, video and responsive controls |
 | `toolkit/` and `authoring/` | CLI, package assembly, local play and author guides |
 | `examples/`, `tests/` and `scripts/` | Development games, regression tests and shared runners |
 
 The player owns **how** a control behaves. The host chooses **which** capabilities it supplies. For example, the player places audio controls and can move a supplied credit into the compact menu. The host decides whether live speech is available and supplies the credit text. See [how to embed the player](../../toolkit/APPS.md).
 
-The [combined local preview](../../scripts/shared/adventure-menu.mjs) opens [built adventure folders](../../examples/README.md). Each engine reads its own files. With the [optional sibling checkout](../decisions/055-independent-checkouts.md), the server combines the [release catalog](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/catalog.json) with [local extras](../../examples/local-menu.json). It identifies each entry by engine and story ID so two versions of one story can appear on different shelves. The picker receives public listings and covers. The server keeps gameplay files private and sends discovered pictures through the Thinking session. See [the folder decision](../decisions/047-adventure-folders.md).
+The [local preview](../../scripts/thinking/README.md) offers explicitly selected [development adventures](../../examples/README.md). An [optional sibling checkout](../decisions/055-independent-checkouts.md) supplies additional Thinking stories from the [release catalog](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/catalog.json). The picker receives public listings and covers. The server keeps modules private and sends discovered pictures through the Thinking session. See [adventure folders](../decisions/047-adventure-folders.md) and [game identity](../decisions/063-game-identity.md).
 
-Use the same mode name inside each area. Keep engines independent of providers, web clients and individual stories. Keep private stories, model access, state and receipts behind the backend. Browser code receives only player-visible information. Shared provider and cost code belongs in [game-server/providers](../../game-server/providers/) and presentation assets in [player/shared](../../player/shared/).
+Use `thinking/` inside each area for gameplay. Keep the engine independent of providers, web clients and individual stories. Keep private stories, model access, state and receipts behind the backend. Browser code receives only player-visible information. Shared provider and cost code belongs in [game-server/providers](../../game-server/providers/) and presentation assets in [player/shared](../../player/shared/).
 
-Each adventure owns its examples and expected outcomes under `tests/`. The [Classic runner](../../scripts/classic/try-adventure.mjs) and [Thinking rehearsals](../../scripts/thinking/README.md) read data from those folders. Shared tests check the engines, providers and clients. The [mode comparison](../../scripts/shared/compare-modes.mjs) uses the same player commands in both engines.
+Each adventure owns its examples and expected outcomes under `tests/`. Use the [Thinking rehearsals](../../scripts/thinking/README.md) to test actual moves. Keep expected outcomes out of Game Master requests. Shared tests check providers, storage, packaging and clients. See [decision 065](../decisions/065-thinking-only.md) for the current package boundary.

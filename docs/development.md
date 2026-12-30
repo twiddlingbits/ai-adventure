@@ -4,12 +4,12 @@ Use this guide with the [project instructions](../AGENTS.md).
 
 ## Keep the architecture and history intact
 
-- Keep each mode in `engine/` usable without the website, Turn Zero, a network connection or a live model. The game server connects engines to external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
-- Use `<area>/classic/` and `<area>/thinking/` for mode-specific files and `<area>/shared/` for common work. Keep test games under `examples/<mode>/` and published games under `../ai-adventure-catalog/<mode>/`. Run `npm run test:all` with that checkout before a release. Name suites that require it `*.catalog.test.mjs` or `*.catalog.test.ts`. Keep other tests runnable with the engine alone. Submit game changes to the separate catalog repository. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
+- Keep `engine/thinking/` usable without the website, Turn Zero, a network connection or a live model. The game server connects the engine to external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
+- Use `<area>/thinking/` for gameplay and `<area>/shared/` for reusable infrastructure. Keep test games under `examples/thinking/` and published games under `../ai-adventure-catalog/thinking/`. Run `npm run test:all` with that checkout before a release. Name suites that require it `*.catalog.test.mjs` or `*.catalog.test.ts`. Keep other tests runnable with the engine alone. Submit game changes to the separate catalog repository. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
 - A story’s walkthroughs, test commands and expected results travel in its source folder under `tests/`. Move them with the game when promoting it. Keep reusable runners under `scripts/` and repository checks and tiny synthetic fixtures under the top-level `tests/`. Use the [authoring toolkit](../authoring/README.md#test-your-adventure) to replay a draft without adding it to a menu. Never load executable test code from an adventure folder.
 - Keep player-facing code in `player/`, reusable service adapters in `game-server/` and production handlers in the website repository. Keep hidden rules and secrets out of the client bundle. Edit source files, never generated deployment output.
-- Keep player-facing types in `game-server/classic/protocol.ts`. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
-- Maintain one implementation per mode across steps. Add each plan to `docs/build-plans/NN-short-name/PLAN.md` and update the [index](build-plans/). At completion preserve the plan and add `RESULTS.md` with evidence, deviations, lessons and the implementation commit or tag. Keep both in Git.
+- Keep the player-facing protocol in `game-server/thinking/`. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
+- Maintain one implementation across steps. Add each plan to `docs/build-plans/NN-short-name/PLAN.md` and update the [index](build-plans/). At completion preserve the plan and add `RESULTS.md` with evidence, deviations, lessons and the implementation commit or tag. Keep both in Git.
 - When a decision changes a lasting boundary, read the relevant [decision records](decisions/), document the reason in a new numbered record and update the architecture guide and checks together. Link any superseded decision. Avoid records for routine edits.
 - Run `npm run check` and `npm test` after source or build changes. Keep offline playthroughs for every built-in adventure in `npm test`, using local substitutes for external services. Replay earlier games after every engine change. When rewriting an adventure, compare its scenarios before and after the rewrite and document intentional behavior changes.
 
@@ -17,7 +17,7 @@ When reviewing a local playtest, keep the running save database under the sole c
 
 ## Local development and pushes
 
-See [Run AI Adventure from a checkout](local-development.md) for both preview modes, example builds and catalog tests.
+See [Run AI Adventure from a checkout](local-development.md) for the development server, example builds and catalog tests.
 
 Commit and merge tested work locally. Keep test games and cases in this repository. Do not bump the package for each merge. Push only on the owner's instruction, then verify the intended commits on GitHub. A push runs checks. It never publishes. When unpushed work accumulates, remind the owner at a handoff and report the count.
 
@@ -31,10 +31,10 @@ A request to release authorizes the release operator to handle the following ste
 
 First compare the package files with the last verified release. Include shipped Markdown, prompts, browser templates and assets. A new regression test, internal plan or example alone needs no release. Compare the unpacked content when the archive differs. Ignore tar metadata. Stop if the installed contents are unchanged.
 
-1. Set the version in `toolkit/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:check`. Review changes, package contents and both authoring modes.
+1. Set the version in `toolkit/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:check`. Review changes, package contents and the starter adventure. Check downstream catalog and website compatibility before coordinating updates to their pinned versions.
 2. Run the [manual workflow](../.github/workflows/npm-publish.yml) on main with the digest blank. Check the package name, version, archive SHA-256 and Windows Electron results. The release operator performs these checks.
 3. Run it again at the same commit with the verified digest as `expected_sha256`. Only the repository owner's workflow dispatch can publish. The job verifies the rebuilt archive and uses npm trusted publishing to publish it directly. Never supply a personal token or hand off a staged package. On an uncertain result, check the registry before retrying.
-4. Run [Verify public npm install and Electron app](../.github/workflows/npm-verify.yml) with the same digest. npm can still be validating the upload. Verification waits up to five minutes for `latest` to change. If validation takes longer, check the package's Versions tab and rerun only verification once the tag matches. Never upload the version twice. Confirm the default version, exact bytes, fresh installation and [both starters on Windows](../tests/electron/).
+4. Run [Verify public npm install and Electron app](../.github/workflows/npm-verify.yml) with the same digest. npm can still be validating the upload. Verification waits up to five minutes for `latest` to change. If validation takes longer, check the package's Versions tab and rerun only verification once the tag matches. Never upload the version twice. Confirm the default version, exact bytes, fresh installation and [the starter on Windows](../tests/electron/).
 5. Pair the verified version with a GitHub Release. Confirm that the tag `vX.Y.Z` is unused or already points to the tested SHA. Use `gh release create vX.Y.Z --target <tested-commit> --title "AI Adventure X.Y.Z" --notes-file <notes>` for a new tag. Include the npm link, digest, migration steps, compatibility and verification results. Do not move a published tag. If a step fails after npm publication, resume from the verified release.
 
 Use [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for the package `ai-adventure`, GitHub repository `twiddlingbits/ai-adventure` and workflow `npm-publish.yml`. Allow direct publishing and leave separate tag management disabled. Keep two-factor authentication enabled for personal account actions.
@@ -43,7 +43,7 @@ Check the [npm listing](https://www.npmjs.com/package/ai-adventure) in a browser
 
 ## Keep the authoring principles current
 
-Read the [Classic principles](../authoring/classic/PRINCIPLES.md) or [Thinking guide](../authoring/thinking/README.md) when designing or reviewing adventures. Update them as design discussions, implementation, playtests and player feedback reveal lessons other creators and their AI assistants can use. Include a short example and a way to test the advice. Revise earlier guidance when evidence changes. At each milestone closeout, check for missed lessons. Keep private transcripts out of the guide.
+Read the [Thinking guide](../authoring/thinking/README.md) and the guide for the story’s style of play when designing or reviewing adventures. Update the guides as design discussions, implementation, playtests and player feedback reveal lessons other creators and their AI assistants can use. Include a short example and a way to test the advice. Revise earlier guidance when evidence changes. At each milestone closeout, check for missed lessons. Keep private transcripts out of the guide.
 
 ## Working together
 
@@ -79,7 +79,7 @@ Choose checks by what could go wrong. Batch related changes into one review. Sel
 | Build plan or architecture | Compare with the requested step and design intent. Identify scope creep, missing decisions and failure cases. |
 | Game engine or persistence | Exercise the winning path, rejected actions, retries, session isolation and recovery appropriate to the step. |
 | Interface | Inspect the running UI on desktop and phone, including keyboard use, pending states, errors and readability. |
-| Adventure or Game Master | Play without the walkthrough. Check fairness, unexpected input, continuity, spoilers and the selected mode. |
+| Adventure or Game Master | Play without the walkthrough. Check fairness, unexpected input, continuity, spoilers and the author’s chosen style of play. |
 | Sensitive changes or releases | Independently check the relevant privacy, access, cost, migration or rollback risks before proceeding. |
 
 ## Turn Zero usage and feedback

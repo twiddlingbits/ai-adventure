@@ -14,7 +14,7 @@ Describe what makes the solution possible. Give the player the crucial choice an
 
 The player has to work out where and when to strike. The exact words, whether the attack takes one message or two, and the dragon’s last sound can all vary. Keep examples of player wording in the [playtest](../PLAYTEST.md).
 
-This guide uses the Thinking engine. For rules enforced by code, use [Classic](../classic/README.md). For a Game Master who can accept solutions you haven’t planned, try the [RPG guide](RPG.md).
+In Thinking, the Game Master judges each attempt against the solution you describe. For a Game Master who can accept solutions you haven’t planned, try the [RPG guide](RPG.md).
 
 [Decide how hard the game should be](README.md#how-hard-should-the-game-be) with your writing assistant. Which clue should a beginner spot right away? Which connection should take some thought?
 

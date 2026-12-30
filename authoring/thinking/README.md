@@ -36,7 +36,7 @@ Imagine the last ferry pulling away. The player needs to ring the pier bell, but
 
 Each guide has a complete version of *Closing Time* to copy, a prompt for your writing assistant and a short playtest.
 
-Both styles use Thinking. Tell the Game Master which style you want in the module. There’s no switch to set. You can make an exception, such as a lock in an RPG that opens only to an exact phrase. For puzzles that need rules enforced by code, see the [Classic engine](../classic/README.md).
+Both styles use Thinking. Tell the Game Master which style you want in the module. There’s no switch to set. You can make an exception, such as a lock in an RPG that opens only to an exact phrase.
 
 ## How hard should the game be?
 

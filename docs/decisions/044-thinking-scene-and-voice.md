@@ -8,4 +8,4 @@ An authored starting scene gives the browser useful information before a paid mo
 
 Ask the author to choose a classic text adventure or a natural RPG simulation before drafting. Put the choice in ordinary language in the private directions. A close recreation can request specific language and fixed solutions. A tabletop adventure can give motives, sensory evidence, consequences and room to improvise. Both can quote a clue exactly. Preserve facts that matter on a later visit, including a name or promise established in conversation. Judge rulings separately from the writing.
 
-Verify with the [04E and 04F checks](../build-plans/04ef-thinking-scene-and-voice/PLAN.md). The model may still misstate a public fact or reveal something early. Test those cases explicitly.
+Verify with the [scene and voice checks](../requirements/thinking.md#step-04e--check-the-scene-without-spending-an-action). The model may still misstate a public fact or reveal something early. Test those cases explicitly.

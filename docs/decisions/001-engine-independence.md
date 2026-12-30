@@ -8,7 +8,7 @@ The website needs to run many adventure files. Creators will want to check puzzl
 
 ## Decision
 
-Keep the engine in a top-level TypeScript directory. The caller supplies the adventure and services the engine needs. The backend connects it to Turn Zero and Gemini. A local test or authoring tool can supply alternatives. The website renders only the view intended for the player.
+Keep the engine in its own top-level directory. The caller supplies the adventure and services the engine needs. The backend connects it to external services. A local test or authoring tool can supply alternatives. The website renders only the view intended for the player.
 
 ## Consequences
 
@@ -18,4 +18,4 @@ A future mobile app can share the backend and player-facing protocol with the we
 
 ## Verification
 
-The [Step 1 plan](../build-plans/01-the-last-tram/PLAN.md#6-verification-before-live-play) requires a complete offline playthrough and a changed puzzle using the same engine. Review new dependencies against the [architecture rules](../architecture/).
+Test a complete playthrough and a changed puzzle using the same engine. Review new dependencies against the [architecture rules](../architecture/).

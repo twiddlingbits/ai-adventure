@@ -12,7 +12,7 @@ A bare effects array, a separate cast file and several names for the same collec
 
 ## Decision
 
-Use the [three named lists](../../authoring/thinking/README.md#images-voices-narration-and-sound-effects) at predictable paths. A WebP or effect MP3 has one exact filename and a purpose. A voice has a portable name because the same performer can read many lines. Keep `narration/` separate for finished readings. Reverse views, image alternatives, actor fallbacks, pre-recorded readings and loop behavior each serve a particular medium.
+Use the [three named lists](../../authoring/thinking/MODULE.md#images-voices-narration-and-sound-effects) at predictable paths. A WebP or effect MP3 has one exact filename and a purpose. A voice has a portable name because the same performer can read many lines. Keep `narration/` separate for finished readings. Reverse views, image alternatives, actor fallbacks, pre-recorded readings and loop behavior each serve a particular medium.
 
 Share the private description and file naming rules. Build and identify each collection from validated metadata and approved assets. Include stable descriptions in the ordinary GM briefing. Keep private account bindings out of it. Keep existing turn boundaries. Log the selected images, voices and effects together. Distinguish a game with sound effects from one that offers speech.
 

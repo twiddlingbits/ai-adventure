@@ -6,25 +6,11 @@ For an author working in a story folder, use the [installed toolkit](../toolkit/
 
 Install Node.js 24 or newer and run `npm ci` in this repository. The engine, its test games and the authoring tools work on their own.
 
-### Offline test mode · No API key required
+### Offline checks
 
-```sh
-npm run dev
-```
+Run `npm test` to build the player and exercise the engine with simulated model replies. You can also check and build one adventure without a key. To try the game with a coding assistant, [run a standalone preview](../authoring/PLAY.md#choose-your-game-master) in the story folder.
 
-`npm run dev` starts the local development server in test mode. Open the address printed in your terminal (normally `http://127.0.0.1:5173/`) and start *The Last Tram*. Press **Enter** or click **Send** to advance through six scripted moves.
-
-The Classic engine applies the adventure’s rules. The [walkthrough](../examples/classic/the-last-tram/tests/demo.case.json) supplies the player’s commands, engine calls and replies. The command box is read-only. This mode only runs *The Last Tram* and doesn’t accept an adventure path.
-
-To test your own Classic adventure offline, pass its source folder to the test runner. For example, this checks the same six moves and their expected results without starting a server.
-
-```sh
-npm run test:adventure -- examples/classic/the-last-tram
-```
-
-The runner checks every `tests/*.case.json` in that folder. It can tell you whether the engine accepted the fare. You need live play to find out whether the model understood “Pay with the token.”
-
-### Full development server with OpenAI
+### Development server with OpenAI
 
 The repository’s multi-adventure server reads `game-server/.env`. The standalone toolkit reads the individual adventure’s `.env`. To use OpenAI with the full server, add this line to `game-server/.env`, replacing the placeholder with your own API key.
 
@@ -34,13 +20,13 @@ OPENAI_API_KEY=your_openai_api_key_here
 
 Git ignores this file. Keep it private. OpenAI bills your account for local play.
 
-Start the local server with both engines.
+Start the local server with either `npm run dev:thinking` or its shorter equivalent.
 
 ```sh
-npm run dev:adventures
+npm run dev
 ```
 
-Open the address printed in your terminal (normally `http://127.0.0.1:5203/`) and choose an adventure from the menu. See the [Classic](../scripts/classic/README.md) and [Thinking](../scripts/thinking/README.md) setup guides for costs and limits.
+Open the address printed in your terminal (normally `http://127.0.0.1:5188/`) and choose an adventure from the menu. Start with *The Bell in the Fog* or *The Night Post*. See [browser and terminal play](../scripts/thinking/README.md) for costs and limits. Opening a new game uses a paid request.
 
 ### Build and test adventures
 
@@ -66,5 +52,3 @@ npm run test:all
 For an unreleased format, use a separate checkout of the matching catalog revision. Set `AI_ADVENTURE_CATALOG` to that directory before running either test command or starting the local menu. If you have only the engine, leave the variable unset and use `npm test` without a sibling catalog.
 
 `npm test` includes the catalog when present. `npm run test:all` requires it. Both commands read your local checkout without fetching or changing it. The website is a separate project.
-
-See [Classic development tools](classic-development.md) for tracing rules, debugging cases and inspecting clues.

@@ -2,12 +2,11 @@
 
 **AI Adventure** is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.
 
-- **Classic** uses AI as a sophisticated natural-language parser. A sentence like “Pick up the brass key and unlock the door” can become several calls to the engine. The engine uses your JSON rules to determine which actions are allowed and whether each succeeds.
-- **Thinking** lets you write in plain English, much like a traditional tabletop RPG module. The AI plays the Game Master, using your module as its guide to describe the world, play the characters and decide what happens. The AI Adventure harness gives it a private notebook, a note editor and a calculator. It also handles saved games, undo, illustrations, video, narration, sound effects and background music.
+With **Thinking**, you write an adventure in plain English, much like a traditional tabletop RPG module. The AI plays the Game Master, using your module as its guide to describe the world, play the characters and decide what happens. The AI Adventure harness gives it a private notebook, a note editor and a calculator. It also handles saved games, undo, illustrations, video, narration, sound effects and background music.
 
 Use a desktop AI assistant to put your designs into a working game. You can write every word and design every puzzle yourself, or ask your assistant to brainstorm with you and playtest the result. With the right tools, it can also create illustrations, video, voices and sound effects under your direction.
 
-The npm package includes a browser player, a game server, starter adventures, command-line tools and author guides. Run games locally, build your own app or website, or submit a game for free publication on [Take a Lantern](https://www.takealantern.com/).
+The npm package includes a browser player, a game server, a starter adventure, command-line tools and author guides. Run games locally, build your own app or website, or submit a game for free publication on [Take a Lantern](https://www.takealantern.com/).
 
 [Author guides](https://www.takealantern.com/authoring/index.html) · [Source and issues](https://github.com/twiddlingbits/ai-adventure) · [Adventure Catalog of Games](https://github.com/twiddlingbits/ai-adventure-catalog)
 
@@ -38,8 +37,7 @@ Read the generated `AGENTS.md`. Leave the preview running and open its local URL
 
 ## Write your own adventure
 
-- [Thinking](../authoring/thinking/README.md) — Edit the starter’s `module.md` and restart to try your changes. To add artwork, start by [illustrating the opening](../authoring/thinking/ILLUSTRATIONS.md).
-- [Classic](../authoring/classic/README.md) — From the parent folder, run `ai-adventure create lost-kite --classic`, then edit `lost-kite/adventure.json`.
+Edit the [Thinking starter](../authoring/thinking/README.md) in `module.md` and restart the game to try your changes. You can [design a puzzle with a set solution](../authoring/thinking/CLASSIC.md) or [write an open-ended RPG](../authoring/thinking/RPG.md). To add artwork, start by [illustrating the opening](../authoring/thinking/ILLUSTRATIONS.md).
 
 More Thinking guides · [Video](../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) · [Recorded narration](../authoring/thinking/NARRATION.md) · [Live voices](../authoring/thinking/VOICES.md) · [Sound effects and music](../authoring/thinking/EFFECTS.md)
 
@@ -55,7 +53,7 @@ Run `npm install ai-adventure`. Your project instructions stay untouched. You ca
 
 > For AI Adventure, read `node_modules/ai-adventure/AGENTS.md` and the story’s own instructions. Use `npm exec --offline -- ai-adventure` to run the installed CLI.
 
-Run `npm exec --offline -- ai-adventure guide --thinking` or substitute `--classic`. With a global install, use `ai-adventure guide --thinking` directly. In a development build, read the matching files under `authoring/` and `toolkit/` in the installation. Web links follow the published release.
+Run `npm exec --offline -- ai-adventure guide --thinking`. With a global install, use `ai-adventure guide --thinking` directly. In a development build, read the matching files under `authoring/` and `toolkit/` in the installation. Web links follow the published release.
 
 ## Use the package in an app
 

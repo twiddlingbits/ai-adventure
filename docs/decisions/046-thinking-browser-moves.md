@@ -14,7 +14,7 @@ Keep a compact list of every known exit even if the illustration has doors. A ro
 
 Let the Game Master record new puzzle successes with the illustrated reply. Keep each short label on the move that earned it. Reuse the existing transcript and undo history. No new request, puzzle definitions or authoritative score are needed. Recognition and paraphrased duplicates depend on model judgment.
 
-Start Thinking browser games with Fast mode enabled. The player can change it independently of reasoning effort. Keep the initial selection for repairs and retries. [OpenAI Fast mode](https://developers.openai.com/api/docs/guides/fast-mode) can fall back to Standard. For the selected Astra and Terra models, [Fast rates](https://developers.openai.com/api/docs/pricing) are twice Standard. Reserve at the requested rate and settle at the served rate. Leave Classic and terminal play unchanged.
+Start Thinking browser games with Fast mode enabled. The player can change it independently of reasoning effort. Keep the initial selection for repairs and retries. [OpenAI Fast mode](https://developers.openai.com/api/docs/guides/fast-mode) can fall back to Standard. For the selected Astra and Terra models, [Fast rates](https://developers.openai.com/api/docs/pricing) are twice Standard. Reserve at the requested rate and settle at the served rate. Leave terminal play unchanged.
 
 ## Check
 

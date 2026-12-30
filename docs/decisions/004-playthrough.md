@@ -8,16 +8,16 @@ A conversation can describe the past, invent a success or refer to a future the 
 
 ## Decision
 
-Each run starts from an adventure definition. The server owns the current snapshot and revision. Record a scoped fact with what ends it. Use history for continuity. Derive legal changes and the player view from the snapshot. Commit each accepted turn, reply and request receipt together. A retry returns the original result.
+Each run starts from a module. The server owns the current snapshot and revision. Record a scoped fact with what ends it. Use history for continuity. Check notebook edits and derive the player view from the snapshot. Commit each accepted turn, reply and request receipt together. A retry must never repeat a committed move.
 
 ## Consequences
 
-A fresh model can pick up the story. The transcript cannot grant inventory or permissions. When undo and restore arrive, restore linked facts, discoveries and relevant history together while advancing the server revision. Never ask the model to recreate state.
+A fresh model can pick up the story. The transcript cannot grant inventory or permissions. On undo, restore linked facts, discoveries and relevant history together while advancing the server revision. Never ask the model to recreate state.
 
-## Step 2B application
+## Application to Thinking
 
-Use a guest cookie to select a set of independent runs. Keep one undo point, a safe point and the active turn history. Read the story version before interpreting a command. Use one short database transaction to reserve a turn and another to commit it after inference. A rewind invalidates the former branch's receipts and any outstanding lease. Replay an intact receipt with the same visible transcript window, even if another command has since moved that window forward. An expired receipt or stale revision cannot apply a move a second time.
+Use the [browser session](../architecture/thinking.md#browser-rehearsal) to reserve a turn before inference and validate the revision on commit. A stale revision cannot apply another move. Replaying an accepted request returns the current view, even after undo. Keep the introduction, notebook, scene, outcome and relevant discoveries together.
 
 ## Verification
 
-Test a lost reply after a transfer, a delayed result after restart and a seated player after recent dialogue expires (now modeled by [Decision 028](028-player-and-position.md)). In 2B test stale requests after undo. Later verify that repairing a damaged latch and then undoing restores the damage and its restrictions.
+Test a lost reply after a transfer, a delayed result after restart and a promise that survives several more exchanges. Test stale requests after undo. Check that undoing a repair restores the damage and its consequences.
