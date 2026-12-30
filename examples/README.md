@@ -33,6 +33,17 @@ The result in `dist/adventures/thinking/bell/` contains only the files the game 
 
 You can share a copy of a built folder with another author. It runs with the same engine and contains **private solutions and Game Master directions**. Keep it off public file servers. No archive, upload or deployment is involved. Menu selection and release approval remain separate.
 
+## What each game tests
+
+The npm package includes [*Closing Time*](../toolkit/templates/thinking/module.md). Its [rehearsal](../toolkit/templates/thinking/tests/rehearsal.md) checks what the captain can see and hear, whether the Game Master lets the player choose a signal and how rescuing the mail changes the ending.
+
+These two games stay in the repository for [Thinking rehearsals](../scripts/thinking/). You can follow the author guides without playing them.
+
+| Game | What to check |
+| --- | --- |
+| [The Bell in the Fog](thinking/bell-in-the-fog/tests/) | Ask for a favor and follow up. Check what the characters know on each bank and whether the Game Master remembers earlier choices as the notebook grows. |
+| [The Night Post](thinking/the-night-post/tests/) | Pick up the sealed parcel, check the inventory and travel. Track who has the parcel, what stays private and what counts as proof of delivery. |
+
 ## Where adventures run
 
 | Folder | Purpose | Where it can run |
@@ -42,6 +53,6 @@ You can share a copy of a built folder with another author. It runs with the sam
 
 The separate Take a Lantern website builds a reviewed catalog revision. The engine can also read a compatible sibling `take-a-lantern-catalog` clone for local testing. See [how to test with published games](../docs/local-development.md#test-with-the-published-games). Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
 
-Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
+Keep tiny mechanic fixtures with the tests that use them, the starter in [the Thinking template](../toolkit/templates/thinking/) and private imports and saves outside Git.
 
 See [the authoring guide](../authoring/README.md) and [shared game requirements](../docs/requirements/shared.md).
