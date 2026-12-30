@@ -20,7 +20,7 @@ If you want creative help, ask the assistant to develop a character, suggest a p
 
 During play, the harness gives the Game Master a private notebook, a note editor and a calculator. The kit handles saves, undo and media playback, including narration and background music.
 
-The kit includes a sample adventure, author guides, command-line tools, a browser player and a game server. Run your game locally, embed it in your app or website, or submit it for free publication on [Take a Lantern](https://www.takealantern.com/).
+The kit includes a sample adventure, author guides, command-line tools, a browser player and a game server. Run your game locally, embed it in your app or website, or submit it for free publication on [Take a Lantern](https://www.takealantern.com/) by opening a pull request in the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog#submit-an-adventure).
 
 ## How the AI Game Master uses your module
 

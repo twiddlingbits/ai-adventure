@@ -47,7 +47,7 @@ After edits, run `aak check` and `aak test`, then play through the story. Keep s
 
 ## Publish your adventure
 
-[Submit to Take a Lantern](https://github.com/twiddlingbits/take-a-lantern-catalog#submit-an-adventure) so people can play without a key. Submissions are public, including solutions. You can also [host your own game](authoring/PUBLISH.md), package a desktop app with Electron or connect a mobile client to a hosted server.
+To submit your adventure for free publication on [Take a Lantern](https://www.takealantern.com/), open a pull request in the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog#submit-an-adventure). Submissions are public, including solutions. You can also [host your own game](authoring/PUBLISH.md), package a desktop app with Electron or connect a mobile client to a hosted server.
 
 ## Use the toolkit in an existing project
 
