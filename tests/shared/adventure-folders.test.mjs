@@ -8,7 +8,6 @@ import { thinkingServer } from "../../game-server/thinking/http.mjs";
 import { buildAdventure, buildMenu } from "../../scripts/shared/build-adventure.mjs";
 import { catalogRoot, hasCatalog, catalogFolders, localFolders, projectRoot } from "../../game-server/shared/adventure-folder.mjs";
 import { readThinkingFolder } from "../../game-server/thinking/story-modules.mjs";
-import { readClassicFolder } from "../../game-server/classic/adventure-folder.mjs";
 import { difficulties } from "../../engine/shared/listing.ts";
 
 test("the publishing guide documents every shared listing difficulty",()=>{
@@ -46,7 +45,7 @@ test("a local menu with only drafts cannot be hidden by an old catalog filter", 
 });
 
 test("the release list only accepts folder names under the corresponding catalog",()=>{
-  for (const engine of ["thinking","classic"]) {
+  for (const engine of ["thinking"]) {
     for (const name of ["../test", "..\\test", "test/draft", "draft/module.md", ".", "", null]) {
       assert.throws(()=>catalogFolders(engine,{[engine]:[name]}),/Invalid catalog folder name/);
     }
@@ -57,8 +56,8 @@ test("the release list only accepts folder names under the corresponding catalog
 });
 
 test("source folders keep walkthroughs and commands under tests, including off-menu examples",()=>{
-  const sources = [join(projectRoot, "authoring/classic/templates")];
-  for (const mode of ["classic", "thinking"]) {
+  const sources = [];
+  for (const mode of ["thinking"]) {
     for (const tier of hasCatalog() ? ["catalog", "test"] : ["test"]) {
       const root = tier === "catalog" ? join(catalogRoot, mode) : join(projectRoot, "examples", mode);
       for (const entry of readdirSync(root, {withFileTypes: true})) {
@@ -75,15 +74,15 @@ test("source folders keep walkthroughs and commands under tests, including off-m
 test("every private menu entry runs from its own build with identical rules, pictures and save identity",t=>{
   const root = workspace(t);
   const builds = buildMenu(root);
-  for (const engine of ["classic","thinking"]) {
-    const load = engine === "classic" ? readClassicFolder : readThinkingFolder;
+  for (const engine of ["thinking"]) {
+    const load = readThinkingFolder;
     const originals = localFolders(engine);
     assert.equal(builds[engine].length,originals.length);
     for (const [index,path] of builds[engine].entries()) {
       const source = load(originals[index]);
       const built = load(path);
       assert.deepEqual(built,source);
-      const expected = engine === "classic" ? ["adventure.json"] : ["module.md"];
+      const expected = ["module.md"];
       if (source.description) expected.push("listing.json");
       if (source.art) expected.push("images");
       if (source.cast?.manifest) expected.push("voices");
@@ -125,18 +124,7 @@ test("Thinking reads only the identity header and keeps its prose private withou
   assert.equal(readThinkingFolder(draft).title,"The Bell's Toll");
 });
 
-test("Classic can ship alone and uses exactly the same public listing as Thinking",t=>{
-  const draft=workspace(t);
-  cpSync("authoring/classic/templates/starter.json",join(draft,"adventure.json"));
-  const before=readClassicFolder(draft);
-  assert.equal(before.description,undefined);
-  const listing={description:"A kite.\n\nA windy day.",difficulty:"Easy",duration:"5 min"};
-  writeFileSync(join(draft,"listing.json"),JSON.stringify(listing));
-  const after=readClassicFolder(draft);
-  assert.deepEqual(after,{...before,...listing});
-  writeFileSync(join(draft,"listing.json"),JSON.stringify({...listing,title:"Spoiler"}));
-  assert.throws(()=>readClassicFolder(draft),/listing.json/);
-});
+
 
 test("a change of difficulty or play time updates the listing without changing a Thinking save",t=>{
   const root = workspace(t);
@@ -172,7 +160,8 @@ test("a folder can travel without the menu, unused art, test cases or author not
   writeFileSync(join(draft,"listing.json"),JSON.stringify(card));
   const game = buildAdventure(draft,out);
   assert.throws(()=>buildMenu(out,engine=>engine==="thinking" ? [draft,draft] : []),/Repeated/);
-  assert.throws(()=>buildMenu(out,engine=>engine==="classic" ? [draft] : []),/Expected one/);
+  writeFileSync(join(draft,"adventure.json"),"{}");
+  assert.throws(()=>buildAdventure(draft,out),/Expected one/);
   rmSync(draft,{recursive:true});
   assert.deepEqual([...readThinkingFolder(game).art.assets.keys()].sort(),expectedArt);
   assert.deepEqual(JSON.parse(readFileSync(join(game,"listing.json"))),card);

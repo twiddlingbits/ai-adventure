@@ -23,7 +23,7 @@ export function catalogJSON(file) {
 
 // Catalog names are single directories. A release can never name a test path.
 export function catalogFolders(engine, selection) {
-  if (!["thinking","classic"].includes(engine)) throw Error("Unknown engine");
+  if (engine !== "thinking") throw Error("Unknown engine");
   if (selection === undefined) {
     if (!hasCatalog()) return [];
     selection = catalogJSON("catalog.json");

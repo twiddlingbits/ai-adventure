@@ -6,7 +6,12 @@
     "strict": true,
     "allowJs": true,
     "noEmit": true,
-    "types": ["vite/client"]
+    "types": [
+      "vite/client"
+    ]
   },
-  "include": ["player/classic"]
+  "include": [
+    "player/thinking",
+    "player/shared"
+  ]
 }

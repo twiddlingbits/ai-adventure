@@ -19,7 +19,6 @@ export function localModel(env, name, directory = ".local-saves", openAILimit = 
   return openAIMeter(env, openAIModel(name ?? env.OPENAI_MODEL ?? defaultModel), directory, openAILimit);
 }
 
-// The rehearsal can compare Astra without changing the Classic model allowlist.
 export function thinkingModel(env, model, trial = "04A") {
   if (!["gpt-6.1-terra", "gpt-6.3-astra"].includes(model)) throw Error("Unknown Thinking model");
   // A different working directory or blank checkout must not reset this trial's allowance.

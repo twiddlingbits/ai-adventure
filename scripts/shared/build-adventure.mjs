@@ -2,51 +2,43 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmdirSync,
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { localFolders, projectRoot, sourceFile } from "../../game-server/shared/adventure-folder.mjs";
 import { readThinkingFolder } from "../../game-server/thinking/folder.mjs";
-import { readClassicFolder } from "../../game-server/classic/adventure-folder.mjs";
 
 const output = join(projectRoot,"dist/adventures");
 
 export function sourceEngine(directory,expected) {
   if (!lstatSync(directory).isDirectory()) throw Error("Expected an adventure folder: "+directory);
   const thinking = existsSync(join(directory,"module.md"));
-  const classic = ["adventure.json","starter.json"].some(file=>existsSync(join(directory,file)));
-  const engine = thinking ? "thinking" : "classic";
-  if (thinking === classic || (expected && expected !== engine))
-    throw Error("Expected one "+(expected ?? "Classic or Thinking")+" adventure in "+directory);
-
-  return engine;
+  const legacy = ["adventure.json","starter.json"].some(file=>existsSync(join(directory,file)));
+  if (!thinking || legacy || (expected && expected !== "thinking"))
+    throw Error("Expected one Thinking adventure with module.md in "+directory);
+  return "thinking";
 }
 
 export function prepare(directory,expected) {
   const engine = sourceEngine(directory,expected);
-  const thinking = engine==="thinking";
   // Only playable files cross this boundary. Never copy a draft directory wholesale.
   const files = new Map();
-  const story = thinking ? readThinkingFolder(directory) : readClassicFolder(directory);
-  const id = thinking ? story.id : story.adventure.id;
+  const story = readThinkingFolder(directory);
+  const {id} = story;
   if (story.coverBytes) files.set("cover.webp",story.coverBytes);
   if (story.description) {
     const {description,difficulty,duration} = story;
     files.set("listing.json",JSON.stringify({description,difficulty,duration},null,2)+"\n");
   }
-  if (thinking) {
-    files.set("module.md",sourceFile(directory,"module.md"));
-    if (story.cast?.manifest)
-      files.set("voices/voices.json",JSON.stringify(story.cast.manifest));
-    if (story.narration) {
-      files.set("narration/narration.json",JSON.stringify({narration:story.narration.list}));
-      for (const {file,bytes} of story.narration.clips.values()) files.set("narration/"+file,bytes);
-    }
-    if (story.effects) {
-      files.set("effects/effects.json",JSON.stringify({effects:story.effects.list}));
-      for (const {file,bytes} of story.effects.clips.values()) files.set("effects/"+file,bytes);
-    }
-    if (story.art) {
-      files.set("images/images.json",JSON.stringify(story.art.manifest));
-      for (const [file,{bytes}] of story.art.assets) files.set("images/"+file,bytes);
-    }
-  } else {
-    files.set("adventure.json",JSON.stringify(story.adventure,null,2)+"\n");
+  files.set("module.md",sourceFile(directory,"module.md"));
+  if (story.cast?.manifest)
+    files.set("voices/voices.json",JSON.stringify(story.cast.manifest));
+  if (story.narration) {
+    files.set("narration/narration.json",JSON.stringify({narration:story.narration.list}));
+    for (const {file,bytes} of story.narration.clips.values()) files.set("narration/"+file,bytes);
+  }
+  if (story.effects) {
+    files.set("effects/effects.json",JSON.stringify({effects:story.effects.list}));
+    for (const {file,bytes} of story.effects.clips.values()) files.set("effects/"+file,bytes);
+  }
+  if (story.art) {
+    files.set("images/images.json",JSON.stringify(story.art.manifest));
+    for (const [file,{bytes}] of story.art.assets) files.set("images/"+file,bytes);
   }
   return {id,engine,files,source:realpathSync(directory)};
 }
@@ -110,14 +102,14 @@ export function buildAdventure(directory,root = output) {
 }
 
 export function buildMenu(root = output,folders = localFolders) {
-  const ready = ["thinking","classic"].flatMap(engine=>folders(engine).map(path=>prepare(path,engine)));
+  const ready = folders("thinking").map(path=>prepare(path,"thinking"));
   const seen = new Map();
   for (const {id,engine,source} of ready) {
     const key = engine+"/"+id.toLowerCase();
     if (seen.has(key)) throw Error("Repeated menu adventure: "+key+" in "+seen.get(key)+" and "+source);
     seen.set(key,source);
   }
-  const menu = {thinking:[],classic:[]};
+  const menu = {thinking:[]};
   const sources = ready.map(item=>item.source);
   const plans = ready.map(entry=>planBuild(entry,resolve(root),sources));
   for (const [i,plan] of plans.entries()) menu[ready[i].engine].push(writeBuild(plan));
