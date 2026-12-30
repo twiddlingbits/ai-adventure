@@ -45,9 +45,10 @@ function create(dir) {
   cpSync(join(template, "tests"), join(dir, "tests"), { recursive: true });
   writeFileSync(join(dir, ".gitignore"), ".env*\n.ai-adventure/\n*.operation.json\nnode_modules/\ndist/\n");
   // A one-shot npx install does not put ai-adventure on the next shell's PATH.
-  const oneShot = process.env.npm_command === "exec";
+  const viaNpm = process.env.npm_command === "exec";
+  const oneShot = viaNpm && /[\\/]_npx[\\/]/.test(root);
   const cli = oneShot ? "npx -y ai-adventure@" + JSON.parse(readFileSync(join(root, "package.json"))).version
-    : "ai-adventure";
+    : viaNpm ? "npm exec --offline -- ai-adventure" : "ai-adventure";
   const guide = readFileSync(join(root, "toolkit/AUTHOR.md"), "utf8");
   const prefix = "This draft was created with npx. Use `" + cli + "` in place of `ai-adventure` " +
     "for all commands below, including gm next and gm reply.";

@@ -105,6 +105,19 @@ try {
   execFileSync(process.execPath, [process.env.npm_execpath, "install", "--no-fund", "--no-audit",
     "--ignore-scripts", "--prefer-offline", archive], { ...options, timeout: 120000, stdio: "inherit" });
   assert.ok(existsSync(join(root, "node_modules/.bin/ai-adventure")));
+  // Exercise a real npm exec cache install, outside the local project's tree.
+  const empty = mkdtempSync(join(tmpdir(), "AI Adventure one shot "));
+  try {
+    writeFileSync(join(empty, "package.json"), '{"private":true}');
+    const created = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--offline", "--yes",
+      "--package=" + archive, "--", "ai-adventure", "create", "sample", "--thinking"], {...options,cwd:empty});
+    const prefix = "npx -y ai-adventure@" + manifest.version;
+    for (const command of ["check", "test", "play --assistant", "play --openai"])
+      assert.ok(created.includes(prefix + " " + command), created);
+    assert.ok(readFileSync(join(empty, "sample", "AGENTS.md"), "utf8").includes(prefix));
+  } finally {
+    rmSync(empty, {recursive:true, force:true, maxRetries:3});
+  }
   const files = readdirSync(pkg, { recursive: true }).join("\n").replaceAll("\\","/");
   assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^(?:adventures|catalog|ai-adventure-catalog)\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
   assert.doesNotMatch(files, /^(?:src|backend|web|examples|tests|scripts\/toolkit)\/|(?<!\.d)\.m?ts$|analytics-us|manifest\.json/m);
@@ -228,12 +241,10 @@ try {
   rejected(legacy, ["check"], /module\.md/);
   rejected(legacy, ["play", "--assistant"], /module\.md/);
   assert.deepEqual(readdirSync(legacy), ["adventure.json"]);
-  const created = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--offline", "--",
+  const local = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--offline", "--",
     "ai-adventure", "create", "other-draft", "--thinking"], options);
-  const prefix = "npx -y ai-adventure@" + manifest.version;
-  for (const command of ["check", "test", "play --assistant", "play --openai"])
-    assert.ok(created.includes(prefix + " " + command), created);
-  assert.ok(readFileSync(join(root, "other-draft", "AGENTS.md"), "utf8").includes(prefix));
+  assert.ok(local.includes("npm exec --offline -- ai-adventure play --assistant"));
+  assert.ok(!local.includes("npx -y"));
   assert.match(run(root, "check", "other-draft"), /Valid thinking adventure other-draft/);
   const mixed = join(root, "other-draft");
   writeFileSync(join(mixed, "adventure.json"), "{}");
