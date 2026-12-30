@@ -23,6 +23,14 @@ Commit and merge tested work locally. Keep test games and cases in this reposito
 
 Use the [package boundary](architecture/README.md#where-code-belongs) to decide where a change belongs. To verify a consumer, install the archive from `npm run toolkit:pack` in an isolated directory. Keep development archives out of shared dependencies and Git.
 
+## One teaching adventure
+
+Use the [Thinking starter](../toolkit/templates/thinking/module.md) for the README, first play, authoring lessons and rehearsal. An author should be able to work through the guides in the folder created by `aak create`. Keep one complete worked module in the [RPG guide](../authoring/thinking/RPG.md#a-complete-module). The installed package test checks it against the draft. Use excerpts from that same story elsewhere.
+
+When the starter cannot show a feature, use a small self-contained example. Test runnable snippets from the printed text. Keep published adventures as optional references for advanced topics such as video and narration. Keep other test games and their scenarios in [the source repository](../examples/thinking/).
+
+When the starter changes, review the README, guides and [rehearsal](../toolkit/templates/thinking/tests/rehearsal.md) together. Run the package checks and give the owner a fresh copy to playtest. Automated checks can verify the files. Playtesting shows whether the Game Master handles the player's choices fairly.
+
 ## npm releases
 
 When capabilities change, review [Describing AI Adventure Kit](project-description.md) alongside the GitHub and npm introductions, package description and authoring overview. Check that the installed package includes the current reference and its agent instructions link to it.
@@ -31,7 +39,7 @@ A request to release authorizes the release operator to handle the following ste
 
 First compare the package files with the last verified release. Include shipped Markdown, prompts, browser templates and assets. A new regression test, internal plan or example alone needs no release. Compare the unpacked content when the archive differs. Ignore tar metadata. Stop if the installed contents are unchanged.
 
-1. Set the version in `toolkit/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:check`. Review changes, package contents and the starter adventure. Check downstream catalog and website compatibility before coordinating updates to their pinned versions.
+1. Set the version in `toolkit/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:check`. Review the changes and verify the [single starter](#one-teaching-adventure) in the installed package. Check downstream catalog and website compatibility before coordinating updates to their pinned versions.
 2. Run the [manual workflow](../.github/workflows/npm-publish.yml) on main with `operation=prepare` and the digest blank. Check the package name, version, archive SHA-256 and Windows Electron results. The release operator performs these checks.
 3. Run it again at the same commit with `operation=publish` and the verified digest as `expected_sha256`. Only the repository owner's workflow dispatch can publish. The job verifies the rebuilt archive and uses npm trusted publishing to publish it directly. Never supply a personal token or hand off a staged package. On an uncertain result, check the registry before retrying.
 4. Run [Verify public npm install and Electron app](../.github/workflows/npm-verify.yml) with the same digest. npm can still be validating the upload. Verification waits up to five minutes for `latest` to change. If validation takes longer, check the package's Versions tab and rerun only verification once the tag matches. Never upload the version twice. Confirm the default version, exact bytes, fresh installation and [the starter on Windows](../tests/electron/).

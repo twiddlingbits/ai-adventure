@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -106,6 +106,20 @@ try {
   execFileSync(process.execPath, [process.env.npm_execpath, "install", "--no-fund", "--no-audit",
     "--ignore-scripts", "--prefer-offline", archive], { ...options, timeout: 120000, stdio: "inherit" });
   assert.ok(existsSync(join(root, "node_modules/.bin/aak")));
+  // A Linux release archive can be verified from a Windows checkout with CRLF.
+  const readGuide = file => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  const template = "toolkit/templates/thinking";
+  const files = readdirSync(pkg, { recursive: true }).join("\n").replaceAll("\\","/");
+  const storyFiles = files.split("\n").filter(file =>
+    (file.startsWith("toolkit/templates/") || /(^|\/)module\.md$/.test(file)) && statSync(join(pkg, file)).isFile());
+  assert.deepEqual(storyFiles.sort(), [template + "/module.md", template + "/tests/rehearsal.md"]);
+  for (const file of storyFiles)
+    assert.equal(readGuide(join(pkg, file)), readGuide(new URL("../" + file, import.meta.url)));
+  function checkDraft(folder, id) {
+    assert.equal(readGuide(join(folder, "module.md")),
+      readGuide(join(pkg, template, "module.md")).replace(/^id: .+$/m, "id: " + id));
+    assert.equal(readGuide(join(folder, "tests/rehearsal.md")), readGuide(join(pkg, template, "tests/rehearsal.md")));
+  }
   // Exercise a real npm exec cache install, outside the local project's tree.
   const empty = mkdtempSync(join(tmpdir(), "AI Adventure Kit one shot "));
   try {
@@ -116,10 +130,10 @@ try {
     for (const command of ["check", "test", "play --assistant", "play --openai"])
       assert.ok(created.includes(prefix + " " + command), created);
     assert.ok(readFileSync(join(empty, "sample", "AGENTS.md"), "utf8").includes(prefix));
+    checkDraft(join(empty, "sample"), "sample");
   } finally {
     rmSync(empty, {recursive:true, force:true, maxRetries:3});
   }
-  const files = readdirSync(pkg, { recursive: true }).join("\n").replaceAll("\\","/");
   assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^(?:adventures|catalog|take-a-lantern-catalog)\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
   assert.doesNotMatch(files, /^(?:src|backend|web|examples|tests|scripts\/toolkit)\/|(?<!\.d)\.m?ts$|analytics-us|manifest\.json/m);
   assert.doesNotMatch(files, /^authoring\/.*\.html?$/im);
@@ -133,8 +147,6 @@ try {
   const entry = readFileSync(join(pkg, "AGENTS.md"), "utf8");
   const description = "docs/project-description.md";
   assert.ok(entry.includes("](" + description + ")"));
-  // A Linux release archive can be verified from a Windows checkout with CRLF.
-  const readGuide = file => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
   assert.equal(readGuide(join(pkg, description)), readGuide(new URL("../" + description, import.meta.url)));
   assert.match(entry, /authoring\/README\.md/);
   assert.match(entry, /toolkit\/AUTHOR\.md/);
@@ -265,11 +277,17 @@ try {
   const story = "closing-time";
   const cwd = join(root, story);
   assert.match(run(root, "create", story), /\n  aak check\b/);
-  const starter = readFileSync(join(cwd, "module.md"), "utf8").replaceAll("\r\n", "\n").trimEnd();
+  checkDraft(cwd, story);
+  const starter = readGuide(join(cwd, "module.md")).trimEnd();
   assert.match(starter, /^id: closing-time$/m);
-  const tutorial = readFileSync(join(pkg, "authoring/thinking/RPG.md"), "utf8").replaceAll("\r\n", "\n");
+  const tutorial = readGuide(join(pkg, "authoring/thinking/RPG.md"));
   assert.ok(tutorial.includes("````markdown\n" + starter + "\n````"), "Ship the same adventure in the guide and CLI");
-  assert.ok(existsSync(join(cwd, "tests/rehearsal.md")));
+  const header = starter.split("\n\n", 1)[0];
+  for (const file of files.split("\n").filter(f => f.endsWith(".md") && !f.startsWith(template + "/"))) {
+    const guide = readGuide(join(pkg, file));
+    for (const [, block] of guide.matchAll(/^`{3,}(?:markdown|md)?\n(---\n(?:id|title): [\s\S]*?)\n`{3,}$/gm))
+      assert.equal(block, file === "authoring/thinking/RPG.md" ? starter : header, "Extra adventure in " + file);
+  }
   assert.ok(!existsSync(join(cwd, "adventure.json")));
   const guide = readFileSync(join(cwd, "AGENTS.md"), "utf8");
   assert.match(guide,/aak video/);

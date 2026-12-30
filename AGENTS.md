@@ -30,6 +30,7 @@ Before planning or building, read the [requirements](docs/requirements/README.md
 
 ## Distribution
 
+- Follow [one teaching adventure](docs/development.md#one-teaching-adventure) when changing the npm package, starter, README or author guides. Check the installed example and the printed module together.
 - Author from the installed toolkit with `aak create`. For local play use `aak play --assistant` with an active assistant following the generated AGENTS.md, or put the author’s own `OPENAI_API_KEY` in the draft’s private `.env` for `aak play --openai`. Never ask for a key in chat. Keep credential files out of submissions.
 - An engine checkout and the installed toolkit each work independently. Keep test games in `examples/thinking/`. For all regressions, use a sibling [take-a-lantern-catalog](https://github.com/twiddlingbits/take-a-lantern-catalog/) checkout and run `npm run test:all`. Propose changes to published games there.
 - Run `npm run toolkit:test` after distribution changes. It installs the packed artifact outside the checkout.

@@ -29,7 +29,6 @@ Start `module.md` with a YAML header like this one. Keep your own ID and title.
 id: closing-time
 title: "Closing Time"
 ---
-Start on the pier as the last ferry pulls away.
 ```
 
 Use only those two fields, one per line in either order. Leave the ID unquoted. Write the single-line title as simple text or in double quotes. Leave out nested YAML. The prose below the header is private during play.

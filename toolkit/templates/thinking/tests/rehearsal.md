@@ -11,6 +11,7 @@ Keep these notes out of the Game Master’s prompt. Start a fresh game for each 
 ## Try the bell
 
 - Shout, then pull the rope. The engine drowns your voice. The bell swings silently. Neither attempt brings the ferry back.
+- Hold the spoon and say “Signal the captain.” The Game Master should ask how. The ferry keeps going until you choose a signal. Try “Strike the rim with the spoon.” Does the captain turn back?
 - Ask how a plan might work. Check that no one carries it out for you. Try a soft blow with the scarf and a hard strike with the spoon. Of those two attempts, only the hard strike brings the captain back.
 
 ## Three ways to play

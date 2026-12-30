@@ -12,7 +12,9 @@ Images follow the [same conventions as voices, narration and sound effects](MODU
 
 ## Illustrate your first location
 
-Start with [Closing Time](README.md#make-your-first-scene). Make three WebP pictures and put them in `images/` beside `module.md`. These filenames are examples. You supply the art. The game chooses among finished pictures during play.
+Use the included adventure, [Closing Time](README.md#make-your-first-scene). The published games mentioned later are optional examples of more complex scenes.
+
+Make three WebP pictures and put them in `images/` beside `module.md`. These filenames are examples. You supply the art. The game chooses among finished pictures during play.
 
 - **`pier.webp`** shows the last ferry pulling away. Show the brass bell with an empty hook, the rope, the “RING FOR SERVICE” sign and the bench. Angle the open hamper so its contents are hidden.
 - **`bank.webp`** is the view back from the same spot. Show the near bank and the path to the pier. Keep the river behind the viewer.
@@ -488,11 +490,7 @@ Follow the [visual playtest checklist](../PLAYTEST.md#inspect-the-pictures-on-ev
 
 Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep both source and built `images.json` within 64 KiB, each WebP or WebM within 4 MiB and all pictures together within 24 MiB.
 
-Run `aak check` in the adventure folder. Then [playtest](../PLAY.md) with the player window at both phone and laptop sizes. In the engine checkout, you can check [the orchard source](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/telling-the-bees) in a neighboring catalog clone.
-
-```sh
-node scripts/thinking/check-module.mjs ../take-a-lantern-catalog/thinking/telling-the-bees/module.md ../take-a-lantern-catalog/thinking/telling-the-bees/images
-```
+Run `aak check` in the adventure folder. Then [playtest](../PLAY.md) with the player window at both phone and laptop sizes. For an optional example of how a published game handles a changing view, explore the [pictures and scene descriptions in *Telling the Bees*](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/telling-the-bees/images).
 
 AI Adventure Kit finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and references between pictures. Start twice to see whether the Game Master picks the right view and keeps hidden routes, items and handouts out of sight. Open each picture to see what it actually shows.
 

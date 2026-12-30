@@ -12,11 +12,13 @@ To design a classic-style text adventure with rules written in either TypeScript
 
 ## Play a sample with one prompt
 
-[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try [*Closing Time*](authoring/thinking/RPG.md#a-complete-module), the adventure included with the kit. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
+[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try [*Closing Time*](authoring/thinking/RPG.md#a-complete-module), the adventure included with the kit. The last ferry is pulling away. Can you get the captain’s attention? Will you stop to help a postman save his letters?
+
+The guides use this same adventure throughout. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
 
 > Install ai-adventure-kit from npm. Create the included example, Closing Time, in a folder named closing-time. Follow its AGENTS.md to run the game and be my Game Master.
 
-Your assistant uses its existing session. No separate API key is needed. Keep the assistant running while you play.
+Your assistant uses its existing session. No separate API key is needed. Keep the assistant running while you play. After your first game, use `tests/rehearsal.md` in your new folder to try other approaches.
 
 [Write an adventure](authoring/README.md) · [Review a playtest](authoring/PLAYTEST.md) · [Share your game](authoring/PUBLISH.md)
 

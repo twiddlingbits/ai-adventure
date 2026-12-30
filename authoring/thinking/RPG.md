@@ -28,7 +28,7 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 **Show the effect of a mistake.** A scarf against brass makes a soft pat that disappears under the engine noise. That tells the player what went wrong. Leave them the pleasure of finding the next idea. If the next mistake could cost them something for good, let a detail in the scene hint at the risk.
 
-**Say which choice belongs to the player.** Give each room with a puzzle a [short puzzle note](README.md#what-should-the-player-figure-out). In *Telling the Bees*, “the smoker lights only at the stove” lets the Game Master pick the stove for the player. If finding a heat source is the puzzle, say so. Try “light the smoker” and check that it stays cold while the narrator asks how. Then answer “with a glowing coal from the grate.” Once the player has the idea, the narrator can supply the details of working the bellows.
+**Say which choice belongs to the player.** Give each room with a puzzle a [short puzzle note](README.md#what-should-the-player-figure-out). Pick up the wooden spoon and say “Signal the captain.” The Game Master should ask how, even though you’re holding a useful tool. Answer “Strike the rim with the spoon.” Now the narrator can describe the note carrying across the water.
 
 ## Ask your writing assistant
 

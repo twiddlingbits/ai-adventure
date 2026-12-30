@@ -10,14 +10,13 @@ A Thinking adventure needs one file, `module.md`. The toolkit reads the ID and t
 
 ## Write for the Game Master
 
-Start the file with a short YAML header, called front matter. Here’s the start of [*Closing Time*](RPG.md).
+Start the file with a short YAML header, called front matter. Here’s the header from [*Closing Time*](RPG.md#a-complete-module).
 
 ```markdown
 ---
 id: closing-time
 title: "Closing Time"
 ---
-Start on the pier. The last ferry is pulling away. The bell has lost its clapper.
 ```
 
 The two `---` lines enclose exactly two public fields, in either order. Put each on its own line without indentation. Nested YAML and extra keys aren’t supported.
@@ -43,7 +42,7 @@ In the [starter adventure](RPG.md#a-complete-module), the ferry pulls away as th
 
 Check the panel. Does it show the pier, the bell and the goal of catching the ferry? The player starts empty-handed. The gangplank should appear as an exit only when the ferry returns. Keep optional goals hidden until the player learns about them. The built-in player turns each known exit into a button. Include visible obstacles, so the player can tell when a door is locked.
 
-**Seeing something and reaching it are separate questions.** The hoard glitters far below the ledge. A purse left among those coins is out of reach. A purse the player carried up is still in their hand. Play the climb both ways and check the pictures and inventory. Come back down and see what’s still there.
+**Seeing something and reaching it are separate questions.** The player can see the ferry from the pier. Try boarding before the captain turns back, then again after she lowers the gangplank. The exit should appear only when boarding becomes possible.
 
 The Game Master starts with an empty notebook and can record details it establishes in the introduction. The player has yet to act. No time passes, no puzzle is solved and no handout appears. The game saves this opening separately from the moves. Resume brings it back unchanged. Undoing the first change restores it, including the initial notes. A fresh game may tell it differently.
 
@@ -59,9 +58,9 @@ A single command can take several steps. Try “take the spoon, ring the bell wi
 
 A journey can hold 100 moves. The opening uses none. A question that the Game Master answers from known facts uses one move even though no time passes in the story. Leave room for exploration and mistakes. A local OpenAI preview also has a separate [API call budget](../PLAY.md).
 
-For a timed puzzle, describe **when the danger begins, what the player notices and what happens if they linger**. In *The Dragon’s Small Lair*, the player has two heartbeats on the ledge. After the first the dragon’s nostrils flare. After the second it looks up and breathes fire across the ledge.
+For a timed puzzle, describe **when the danger begins, what the player notices and what happens if they linger**. If Kit’s letters are loose when the ferry returns, the wake rocks the pier. A letter slides toward a gap in the planks. The player has one action to save it.
 
-The leap brings the open eye within reach for one action. That’s the important fact. A player might plan the whole attack from the ledge or decide where to strike in midair. [Try both in playtesting](../PLAYTEST.md). If a precise sequence matters to the plot, explain why.
+[Try both choices](../PLAYTEST.md). Ask where the letter is, then catch it. In a fresh game, board while the letter is slipping. The question should cost no time. Boarding should win the game, but Kit should lose the letter.
 
 ## Images, voices, narration and sound effects
 
