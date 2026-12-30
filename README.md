@@ -2,51 +2,67 @@
 
 **AI Adventure Kit** is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.
 
-Use a desktop AI assistant to put your designs into a working game. You can write every word and design every puzzle yourself, or ask your assistant to brainstorm with you and playtest the result. With the right tools, it can also create illustrations, video, voices and sound effects under your direction.
+You write a [plain-English adventure](authoring/thinking/README.md) in `module.md`, much like a tabletop RPG module. The AI Game Master uses it to describe the world, play the characters and decide what happens on each turn. The harness gives the Game Master tools to run your game, including a private notebook to track changes and a calculator to work out results.
 
-The [npm package](toolkit/README.md) includes the Thinking engine, a browser player, a game server, command-line tools and author guides. Run games locally, integrate them into your own app or website, or submit them for free publication on [Take a Lantern](https://www.takealantern.com/). Explore the [Adventure Catalog of Games](https://github.com/twiddlingbits/take-a-lantern-catalog).
+You decide how much design help you want from a desktop AI assistant. You can make every creative decision yourself and use the assistant like a modern compiler. It assembles your files, connects scenes to your artwork and recordings, and checks that the game runs. If you want help designing the game, ask it to suggest puzzles, develop characters or playtest your ideas.
 
-With [Thinking](authoring/thinking/README.md), you write a plain-English adventure in `module.md`, much like a tabletop RPG module. The AI Game Master uses it to run the world, play the characters and judge each move. A private notebook records the consequences of the player’s choices.
+The [npm package](https://www.npmjs.com/package/ai-adventure-kit) includes the Thinking engine, a browser player, a game server, command-line tools, a sample adventure and author guides. Run games locally, build them into your own app or website, or explore the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog).
 
-You can [design puzzles with set solutions](authoring/thinking/CLASSIC.md) or [let the Game Master improvise](authoring/thinking/RPG.md). Start with text and add [illustrations and video](authoring/thinking/ILLUSTRATIONS.md), [narration](authoring/thinking/NARRATION.md) or [music and sound effects](authoring/thinking/EFFECTS.md).
-
-**Moving from `ai-adventure`?** For Thinking games, [switch to `ai-adventure-kit`](toolkit/UPGRADING.md) and use the `aak` command. For Classic games, see [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit). Older Classic stories and saves need a separate migration.
+Our sister project, [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit), lets you write the game rules in TypeScript or JSON.
 
 ## Play a sample with one prompt
 
-[Play in a browser](https://www.takealantern.com/) or make a game you can edit. Open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Ask it to do this.
+[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try the included river-crossing adventure, *The Waiting Boat*. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
 
-> Install ai-adventure-kit from npm, create a Thinking starter in river-crossing, then follow its AGENTS.md to run The Waiting Boat and be my Game Master.
+> Install ai-adventure-kit from npm. Use the included example, The Waiting Boat, to create a game in a folder named river-crossing. Follow its AGENTS.md to run the game and be my Game Master.
 
-Your assistant can run the game without a separate API key. Edit `module.md` and restart to try your changes.
+Your assistant uses its existing session. No separate API key is needed. Keep the assistant running while you play.
 
-[Run the commands yourself](toolkit/README.md#setup-instructions-for-the-desktop-ai-assistant) · [Write an adventure](authoring/README.md) · [Playtest it](authoring/PLAYTEST.md) · [Share it](authoring/PUBLISH.md)
+[Write an adventure](authoring/README.md) · [Review a playtest](authoring/PLAYTEST.md) · [Share your game](authoring/PUBLISH.md)
 
-## What’s in this repository?
+## Setup instructions for the desktop AI assistant
 
-| Area | Where to look |
-| --- | --- |
-| How a move works | [Thinking sessions](engine/thinking/) and the [game server](game-server/) that connects them to a model and storage |
-| What players see | The [browser player](player/) and [how to use it in your app](toolkit/APPS.md) |
-| What authors use | The [command-line toolkit](toolkit/README.md), [author guides](authoring/README.md) and [test games](examples/README.md) |
-
-## Build and play locally
-
-To work on the engine, read [AGENTS.md](AGENTS.md) and [the architecture](docs/architecture/README.md). With Node.js 24 or newer, install dependencies and run the offline checks in your clone.
+Use a fresh folder name if `river-crossing` already exists. If you already installed the CLI globally, skip the install. For a project dependency, [use the local CLI](#use-the-toolkit-in-an-existing-project). Stop if a command fails.
 
 ```sh
-npm ci
-npm test
+npm install --global ai-adventure-kit
+aak create river-crossing --thinking
+cd river-crossing
+aak check
+aak test
+aak play --assistant
 ```
 
-To play *The Bell in the Fog* or *The Night Post*, [configure the local development server](docs/local-development.md#build-and-play-locally) and run `npm run dev`. It uses paid OpenAI calls. For assistant play, [use the toolkit](toolkit/README.md#setup-instructions-for-the-desktop-ai-assistant).
+Read the generated `AGENTS.md`. Leave the preview running and open its local URL. In a second terminal in the same folder, start `aak gm next --wait` immediately. Answer with `aak gm reply` and repeat until the player stops. Answer the opening before waiting for a move. Keep private notes and solutions out of chat. Ctrl+C ends the temporary game.
 
-## Test with the published games
+**Prefer the OpenAI API?** Put `OPENAI_API_KEY` in a private `.env` beside the story and run `aak play --openai` instead. The opening and moves send story context to OpenAI and incur charges. Keep keys out of Git and chat. [Compare both ways to play](authoring/PLAY.md).
 
-Use a compatible [catalog](https://github.com/twiddlingbits/take-a-lantern-catalog) checkout beside this repo and run `npm run test:all`. For unreleased formats, [select the matching preview revision](docs/local-development.md#test-with-the-published-games) first. Test games stay here in `examples/`.
+## Write your own adventure
 
-## Contributing and releases
+Edit `module.md` in your [copy of The Waiting Boat](authoring/thinking/README.md) and restart the game to try your changes. You can [design a puzzle with a set solution](authoring/thinking/CLASSIC.md) or [write an open-ended RPG](authoring/thinking/RPG.md). To add artwork, start by [illustrating the opening](authoring/thinking/ILLUSTRATIONS.md).
 
-Open a pull request for changes to the engine, player, toolkit, guides or examples. The [development workflow](docs/development.md) covers review and testing. Each [version on npm](https://www.npmjs.com/package/ai-adventure-kit?activeTab=versions) has a matching [GitHub Release](https://github.com/twiddlingbits/ai-adventure-kit/releases). Take a Lantern builds its author pages from the guides in the released package.
+More Thinking guides · [Video](authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) · [Recorded narration](authoring/thinking/NARRATION.md) · [Live voices](authoring/thinking/VOICES.md) · [Sound effects and music](authoring/thinking/EFFECTS.md)
 
-[MIT license](LICENSE)
+After edits, run `aak check` and `aak test`, then play through the story. Keep scenarios in `tests/`. Add `--playtest` to a Thinking play command for [private GM feedback](authoring/PLAYTEST.md). Keep `.ai-adventure/` private.
+
+## Publish your adventure
+
+[Submit to Take a Lantern](https://github.com/twiddlingbits/take-a-lantern-catalog#submit-an-adventure) so people can play without a key. Submissions are public, including solutions. You can also [host your own game](authoring/PUBLISH.md), package a desktop app with Electron or connect a mobile client to a hosted server.
+
+## Use the toolkit in an existing project
+
+Run `npm install ai-adventure-kit`. Your project instructions stay untouched. You can add this to your project’s `AGENTS.md`, adjusting the path for a shared installation.
+
+> For AI Adventure Kit, read `node_modules/ai-adventure-kit/AGENTS.md` and the story’s own instructions. Use `npm exec --offline -- aak` to run the installed CLI.
+
+Run `npm exec --offline -- aak guide --thinking`. With a global install, use `aak guide --thinking` directly. In a development build, read the matching files under `authoring/` and `toolkit/` in the installation. Web links follow the published release.
+
+## Use the package in an app
+
+The [app integration guide](toolkit/APPS.md) covers imports, browser templates, game handlers, storage and Electron. [Upgrade an existing game](toolkit/UPGRADING.md) for changes to the package name, story files and media.
+
+## Contribute to the kit
+
+Use the [checkout guide](docs/local-development.md) to build and test the engine, player and examples. Read the [architecture](docs/architecture/README.md) and [development workflow](docs/development.md) before submitting a change.
+
+[Source and issues](https://github.com/twiddlingbits/ai-adventure-kit) · [GitHub Releases](https://github.com/twiddlingbits/ai-adventure-kit/releases) · [npm versions](https://www.npmjs.com/package/ai-adventure-kit?activeTab=versions) · [MIT license](LICENSE)

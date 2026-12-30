@@ -30,9 +30,8 @@ for (const path of ["LICENSE", "docs/project-description.md", ...guides.map(file
 }
 // npm renders the overview outside the repository. Keep its guide links on the release tag.
 const tag = "https://github.com/twiddlingbits/ai-adventure-kit/blob/v" + manifest.version + "/";
-const readme = readFileSync(join(root, "toolkit/README.md"), "utf8")
-  .replaceAll("](../authoring/", "](" + tag + "authoring/")
-  .replace(/\]\((APPS|UPGRADING)\.md\)/g, "](" + tag + "toolkit/$1.md)");
+const readme = readFileSync(join(root, "README.md"), "utf8")
+  .replace(/\]\((?=[\w.-]+(?:\/|\)))/g, "](" + tag);
 writeFileSync(join(out, "README.md"), readme);
 // Keep repository release instructions out of consuming projects.
 const instructions = readFileSync(join(root, "toolkit/PACKAGE-AGENTS.md"), "utf8")

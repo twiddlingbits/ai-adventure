@@ -1,6 +1,6 @@
 # Home opens the catalog
 
-[AI Adventure 0.5.4](https://github.com/twiddlingbits/ai-adventure/releases/tag/v0.5.4) shipped at `d9b957b`. The [package README](../../../toolkit/README.md) introduces Classic, Thinking and optional media. The starter section points to the files to edit and the detailed guides.
+[AI Adventure 0.5.4](https://github.com/twiddlingbits/ai-adventure/releases/tag/v0.5.4) shipped at `d9b957b`. The [package README](https://github.com/twiddlingbits/ai-adventure-kit/blob/d9b957b6c366294ce38302447367ee918c3a425d/toolkit/README.md) introduces Classic, Thinking and optional media. The starter section points to the files to edit and the detailed guides.
 
 ## Why a finished game could open at home
 

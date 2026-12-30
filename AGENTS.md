@@ -12,7 +12,7 @@ Standalone play needs only `module.md`. Keep the ID that `aak create` derives fr
 
 ## Find the right instructions
 
-- To **use the npm package**, start with the [toolkit README](toolkit/README.md). For a new story, work in the author’s workspace and read the generated `AGENTS.md` after `aak create`. For an existing app, see [project instructions](toolkit/README.md#use-the-toolkit-in-an-existing-project) and [app integration](toolkit/APPS.md).
+- To **use the npm package**, start with the [toolkit README](README.md). For a new story, work in the author’s workspace and read the generated `AGENTS.md` after `aak create`. For an existing app, see [project instructions](README.md#use-the-toolkit-in-an-existing-project) and [app integration](toolkit/APPS.md).
 - To **change this repository**, follow the development workflow below. The npm build ships a [separate guide for consumers](toolkit/PACKAGE-AGENTS.md) as the package’s `AGENTS.md`.
 
 Before planning or building, read the [requirements](docs/requirements/README.md), [architecture](docs/architecture/README.md), relevant [decisions](docs/decisions/README.md) and [build plan](docs/build-plans/README.md). Stay within the requested step. A request for a plan stops at the plan.

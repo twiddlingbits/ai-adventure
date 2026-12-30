@@ -1,6 +1,6 @@
 # Run AI Adventure Kit from a checkout
 
-For an author working in a story folder, use the [installed toolkit](../toolkit/README.md). These instructions cover the engine repository. Start with [project instructions](../AGENTS.md).
+For an author working in a story folder, use the [installed toolkit](../README.md). These instructions cover the engine repository. Start with [project instructions](../AGENTS.md).
 
 ## Build and play locally
 

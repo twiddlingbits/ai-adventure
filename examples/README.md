@@ -21,7 +21,7 @@ Keep the scenarios and expected consequences next to the module and follow the [
 
 ## Build and play
 
-Run `npm run dev` for the paid local preview. Open the address printed in the terminal (normally `http://127.0.0.1:5188/`). The menu includes the local examples and any installed Thinking catalog. Restart the preview after editing a story. See the [setup instructions](../README.md#build-and-play-locally).
+Run `npm run dev` for the paid local preview. Open the address printed in the terminal (normally `http://127.0.0.1:5188/`). The menu includes the local examples and any installed Thinking catalog. Restart the preview after editing a story. See the [setup instructions](../docs/local-development.md#build-and-play-locally).
 
 For a free file check, run `npm run build:adventure` to build the whole menu or pass one source folder, even if it is absent from the menu.
 
@@ -40,7 +40,7 @@ You can share a copy of a built folder with another author. It runs with the sam
 | [thinking/](thinking/) | [The Bell in the Fog](thinking/bell-in-the-fog/) and [The Night Post](thinking/the-night-post/) | Local play and [Thinking rehearsals](../scripts/thinking/) |
 | [take-a-lantern-catalog/thinking/](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/) | [The Dragon’s Small Lair](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/the-dragons-small-lair/), [Telling the Bees](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/telling-the-bees/) and [The Hollow That Answers](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/the-hollow-that-answers/) | Local play and public listings |
 
-The separate Take a Lantern website builds a reviewed catalog revision. The engine can also read a compatible sibling `take-a-lantern-catalog` clone for local testing. See [how to test with published games](../README.md#test-with-the-published-games). Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
+The separate Take a Lantern website builds a reviewed catalog revision. The engine can also read a compatible sibling `take-a-lantern-catalog` clone for local testing. See [how to test with published games](../docs/local-development.md#test-with-the-published-games). Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
 
 Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 

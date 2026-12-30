@@ -153,13 +153,18 @@ try {
   assert.match(overview, /node_modules\/ai-adventure-kit\/AGENTS\.md/);
   assert.doesNotMatch(overview, /raw\.githubusercontent|\]\((?!https:\/\/|#)/);
   const tag = "https://github.com/twiddlingbits/ai-adventure-kit/blob/v" + manifest.version + "/";
-  assert.ok(overview.includes("[switch to `ai-adventure-kit`](" + tag + "toolkit/UPGRADING.md)"));
+  const shared = readGuide(new URL("../README.md", import.meta.url));
+  assert.equal(overview.replaceAll("\r\n", "\n").replaceAll("](" + tag, "]("), shared);
+  assert.ok(overview.includes("[Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog)"));
   assert.ok(overview.includes("[Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit)"));
   for (const doc of ["toolkit/APPS.md", "toolkit/UPGRADING.md", "authoring/thinking/README.md"]) {
     assert.ok(overview.includes("](" + tag + doc + ")"), "Missing versioned link to " + doc);
   }
   for (const [, href] of overview.matchAll(/\]\((https:[^)]+)\)/g)) {
-    if (href.startsWith(tag)) assert.ok(existsSync(join(pkg, href.slice(tag.length).split("#")[0])), href);
+    if (!href.startsWith(tag)) continue;
+    const file = href.slice(tag.length).split("#")[0];
+    assert.ok(existsSync(new URL("../" + file, import.meta.url)), href);
+    if (!file.startsWith("docs/")) assert.ok(existsSync(join(pkg, file)), href);
   }
   assert.ok(existsSync(join(pkg, "authoring/thinking/MODULE.md")));
   for (const driver of ["pg", "@electric-sql/pglite"])

@@ -8,4 +8,4 @@ Read the [player goals](docs/requirements/shared.md), [Thinking requirements](do
 
 [Roadmap](docs/requirements/roadmap.md) · [Build plans and evidence](docs/build-plans/) · [Decision records](docs/decisions/)
 
-Use the [local setup guide](docs/local-development.md) to run Thinking in a browser or follow the [terminal instructions](scripts/thinking/README.md#play-in-a-terminal). For a standalone adventure, use the [installed toolkit](toolkit/README.md).
+Use the [local setup guide](docs/local-development.md) to run Thinking in a browser or follow the [terminal instructions](scripts/thinking/README.md#play-in-a-terminal). For a standalone adventure, use the [installed toolkit](README.md).

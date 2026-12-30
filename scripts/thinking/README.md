@@ -1,6 +1,6 @@
 # Play a Thinking adventure
 
-These commands assume an engine checkout. Run `npm ci` first. Examples using published games also need a [separate catalog checkout](../../README.md#test-with-the-published-games). For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
+These commands assume an engine checkout. Run `npm ci` first. Examples using published games also need a [separate catalog checkout](../../docs/local-development.md#test-with-the-published-games). For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
 
 **You can try any idea you can describe.** The Game Master reads a short adventure and remembers what you changed in a private notebook. Thinking lets the model judge the consequences and write down what changed.
 

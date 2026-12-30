@@ -7,7 +7,7 @@ The [Thinking game flow](thinking.md) follows a move from the player’s words t
 | What does the author supply? | A [prose module](../../authoring/thinking/MODULE.md) with a public ID and title, plus optional media |
 | Who resolves a move? | The [Game Master](../../game-server/thinking/game-master.md) interprets the player’s plan, judges consequences and proposes notebook edits. |
 | What can code verify? | [Edit validity and session consistency](../../engine/thinking/). Test fictional consequences in actual play. |
-| How do I run it? | Use the [installed toolkit](../../toolkit/README.md) or the [development commands](../../scripts/thinking/README.md). |
+| How do I run it? | Use the [installed toolkit](../../README.md) or the [development commands](../../scripts/thinking/README.md). |
 
 ## One game server, several ways to play
 

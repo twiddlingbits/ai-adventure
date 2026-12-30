@@ -1,6 +1,6 @@
 # 06I · Optional speech for Thinking
 
-Implemented through `057a601` on top of `aca1b80`. See [the plan](PLAN.md), [decision 058](../../decisions/058-spoken-thinking.md) and [toolkit instructions](../../../toolkit/README.md#hear-a-thinking-adventure). No public service or release changed.
+Implemented through `057a601` on top of `aca1b80`. See [the plan](PLAN.md), [decision 058](../../decisions/058-spoken-thinking.md) and [toolkit instructions](https://github.com/twiddlingbits/ai-adventure-kit/blob/057a6010d6beb71285b87513977dafd7333e9828/toolkit/README.md#hear-a-thinking-adventure). No public service or release changed.
 
 ## Try it locally
 
