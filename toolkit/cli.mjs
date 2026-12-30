@@ -44,11 +44,18 @@ function create(dir) {
   writeFileSync(join(dir, "module.md"), module.replace(/^id: .+$/m, "id: " + id));
   cpSync(join(template, "tests"), join(dir, "tests"), { recursive: true });
   writeFileSync(join(dir, ".gitignore"), ".env*\n.ai-adventure/\n*.operation.json\nnode_modules/\ndist/\n");
-  cpSync(join(root, "toolkit/AUTHOR.md"), join(dir, "AGENTS.md"));
+  // A one-shot npx install does not put ai-adventure on the next shell's PATH.
+  const oneShot = process.env.npm_command === "exec";
+  const cli = oneShot ? "npx -y ai-adventure@" + JSON.parse(readFileSync(join(root, "package.json"))).version
+    : "ai-adventure";
+  const guide = readFileSync(join(root, "toolkit/AUTHOR.md"), "utf8");
+  const prefix = "This draft was created with npx. Use `" + cli + "` in place of `ai-adventure` " +
+    "for all commands below, including gm next and gm reply.";
+  writeFileSync(join(dir, "AGENTS.md"), oneShot ? guide.replace(/\r?\n\r?\n/, "\n\n" + prefix + "\n\n") : guide);
   console.log("Created thinking draft in " + dir + "\n" +
-    "Run these commands in that folder.\n  ai-adventure check\n  ai-adventure test\n" +
-    "  ai-adventure play --assistant   Your coding assistant runs gm next and gm reply. No key needed.\n" +
-    "  ai-adventure play --openai      Paid calls using OPENAI_API_KEY in a private .env file.\n" +
+    "Run these commands in that folder.\n  " + cli + " check\n  " + cli + " test\n" +
+    "  " + cli + " play --assistant   Your coding assistant runs gm next and gm reply. No key needed.\n" +
+    "  " + cli + " play --openai      Paid calls using OPENAI_API_KEY in a private .env file.\n" +
     "Read AGENTS.md for the two play options.");
 }
 

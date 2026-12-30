@@ -228,7 +228,12 @@ try {
   rejected(legacy, ["check"], /module\.md/);
   rejected(legacy, ["play", "--assistant"], /module\.md/);
   assert.deepEqual(readdirSync(legacy), ["adventure.json"]);
-  run(root, "create", "other-draft", "--thinking");
+  const created = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--offline", "--",
+    "ai-adventure", "create", "other-draft", "--thinking"], options);
+  const prefix = "npx -y ai-adventure@" + manifest.version;
+  for (const command of ["check", "test", "play --assistant", "play --openai"])
+    assert.ok(created.includes(prefix + " " + command), created);
+  assert.ok(readFileSync(join(root, "other-draft", "AGENTS.md"), "utf8").includes(prefix));
   assert.match(run(root, "check", "other-draft"), /Valid thinking adventure other-draft/);
   const mixed = join(root, "other-draft");
   writeFileSync(join(mixed, "adventure.json"), "{}");
@@ -239,7 +244,7 @@ try {
 
   const story = "river-crossing";
   const cwd = join(root, story);
-  run(root, "create", story);
+  assert.match(run(root, "create", story), /\n  ai-adventure check\b/);
   assert.match(readFileSync(join(cwd, "module.md"), "utf8"), /^id: river-crossing$/m);
   assert.ok(existsSync(join(cwd, "tests/rehearsal.md")));
   assert.ok(!existsSync(join(cwd, "adventure.json")));
