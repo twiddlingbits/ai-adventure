@@ -8,24 +8,24 @@ import { openAITransport } from "../game-server/providers/openai.ts";
 import { sourceFile } from "../game-server/shared/adventure-folder.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const help = `AI Adventure
-  ai-adventure create <folder> [--thinking]
-  ai-adventure guide [--thinking]
-  ai-adventure check [folder]
-  ai-adventure describe-images [folder] [--apply]   Blind review, then apply JSON on stdin
-  ai-adventure video --help   Generate, extend, resume or prepare video illustrations
-  ai-adventure test [folder]
-  ai-adventure build [folder] [--out <output-root>]
-  ai-adventure play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
-  ai-adventure prepare-voice [folder] [--file file.mp3] [--generate] [--export]
-  ai-adventure prepare-effect [folder] --file <file.mp3> --kind <ambience|event> --text <prompt> --duration <seconds> [--music] [--generate]
-  ai-adventure voices [folder] --search <words> [--shared] [--page <token>]
-  ai-adventure voices [folder] --sync
-  ai-adventure voices [folder] --name <name> --bind <id> [--owner <id> --add]
-  ai-adventure voices [folder] --name <name> --audition --text <prompt> [--sample <text>] [--seed <number>] [--generate]
-  ai-adventure voices [folder] --name <name> --select <1|2|3> --save
-  ai-adventure gm next [--wait]       Run in the adventure folder
-  ai-adventure gm reply [file]        Or pipe a JSON answer on stdin
+const help = `AI Adventure Kit
+  aak create <folder> [--thinking]
+  aak guide [--thinking]
+  aak check [folder]
+  aak describe-images [folder] [--apply]   Blind review, then apply JSON on stdin
+  aak video --help   Generate, extend, resume or prepare video illustrations
+  aak test [folder]
+  aak build [folder] [--out <output-root>]
+  aak play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
+  aak prepare-voice [folder] [--file file.mp3] [--generate] [--export]
+  aak prepare-effect [folder] --file <file.mp3> --kind <ambience|event> --text <prompt> --duration <seconds> [--music] [--generate]
+  aak voices [folder] --search <words> [--shared] [--page <token>]
+  aak voices [folder] --sync
+  aak voices [folder] --name <name> --bind <id> [--owner <id> --add]
+  aak voices [folder] --name <name> --audition --text <prompt> [--sample <text>] [--seed <number>] [--generate]
+  aak voices [folder] --name <name> --select <1|2|3> --save
+  aak gm next [--wait]       Run in the adventure folder
+  aak gm reply [file]        Or pipe a JSON answer on stdin
 
 Play defaults to your coding assistant as GM. It must run the gm commands.
 For private Thinking feedback, add --playtest. One file per run in .ai-adventure/playtests/.
@@ -44,13 +44,13 @@ function create(dir) {
   writeFileSync(join(dir, "module.md"), module.replace(/^id: .+$/m, "id: " + id));
   cpSync(join(template, "tests"), join(dir, "tests"), { recursive: true });
   writeFileSync(join(dir, ".gitignore"), ".env*\n.ai-adventure/\n*.operation.json\nnode_modules/\ndist/\n");
-  // A one-shot npx install does not put ai-adventure on the next shell's PATH.
+  // A one-shot npx install does not put aak on the next shell's PATH.
   const viaNpm = process.env.npm_command === "exec";
   const oneShot = viaNpm && /[\\/]_npx[\\/]/.test(root);
-  const cli = oneShot ? "npx -y ai-adventure@" + JSON.parse(readFileSync(join(root, "package.json"))).version
-    : viaNpm ? "npm exec --offline -- ai-adventure" : "ai-adventure";
+  const cli = oneShot ? "npx -y ai-adventure-kit@" + JSON.parse(readFileSync(join(root, "package.json"))).version
+    : viaNpm ? "npm exec --offline -- aak" : "aak";
   const guide = readFileSync(join(root, "toolkit/AUTHOR.md"), "utf8");
-  const prefix = "This draft was created with npx. Use `" + cli + "` in place of `ai-adventure` " +
+  const prefix = "This draft was created with npx. Use `" + cli + "` in place of `aak` " +
     "for all commands below, including gm next and gm reply.";
   writeFileSync(join(dir, "AGENTS.md"), oneShot ? guide.replace(/\r?\n\r?\n/, "\n\n" + prefix + "\n\n") : guide);
   console.log("Created thinking draft in " + dir + "\n" +
@@ -91,7 +91,7 @@ async function preview(dir, options) {
     throw error;
   }
   console.log(server.url, options.openai ? "OpenAI · paid · limit 100 API requests per session" :
-    "Assistant GM. Ask your assistant to follow AGENTS.md and run ai-adventure gm next --wait here.");
+    "Assistant GM. Ask your assistant to follow AGENTS.md and run aak gm next --wait here.");
   const stop = async () => {
     bridge?.close();
     await server.close();

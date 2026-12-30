@@ -7,7 +7,7 @@ if (group && !["thinking", "shared", "--require-catalog"].includes(group))
   throw Error("Unknown test group " + group);
 const catalog = hasCatalog();
 if (!catalog && group === "--require-catalog")
-  throw Error("Full tests need ai-adventure-catalog beside the engine or AI_ADVENTURE_CATALOG set to its path.");
+  throw Error("Full tests need take-a-lantern-catalog beside the engine or AI_ADVENTURE_CATALOG set to its path.");
 
 const root = !group || group === "--require-catalog" ? "tests" : "tests/" + group;
 const suites = globSync(root + "/**/*.test.{mjs,ts}").sort();

@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join, resolve, dirname, basename, extname, parse, sep } from "node:path";
 import { accessSync, constants, lstatSync, realpathSync } from "node:fs";
 
-const help = `ai-adventure video
+const help = `aak video
   generate --prompt TEXT --output shot.mp4 [--start-frame first.png [--last-frame last.png]]
            [--ref-image subject.jpg ...] [--duration 4|6|8] [--resolution 720p|1080p|4k] [--aspect 16:9|9:16]
   extend --video shot.mp4 --bucket gs://BUCKET/PREFIX --prompt TEXT --output longer.mp4

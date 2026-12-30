@@ -14,8 +14,8 @@ Run one of these commands in the adventure folder, then open the address printed
 
 | Game Master | Command | Setup |
 | --- | --- | --- |
-| Your coding assistant (default) | `ai-adventure play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer requests from a second terminal in this folder. |
-| OpenAI API | `ai-adventure play --openai` | Create a private `.env` next to `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
+| Your coding assistant (default) | `aak play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer requests from a second terminal in this folder. |
+| OpenAI API | `aak play --openai` | Create a private `.env` next to `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
 
 For optional Thinking audio, use Play beside a reply or handout or inside the item close-up. The arrival reply covers the room. [Pre-recorded narration](thinking/NARRATION.md) works without a speech key. A reply that mixes recorded and live lines needs live speech enabled. For paid live narration and automatic playback choices, see [Cast a Thinking adventure](thinking/VOICES.md).
 
@@ -33,9 +33,9 @@ Both previews keep progress in memory until you stop the server with Ctrl+C. Kee
 
 Read [Playtesting your adventure](PLAYTEST.md) to plan a session, collect private Game Master notes in Thinking and check what changed.
 
-Run `ai-adventure check` to catch file problems, then `ai-adventure test`. Leave the preview running only while you play. After an edit, restart it and begin a fresh game.
+Run `aak check` to catch file problems, then `aak test`. Leave the preview running only while you play. After an edit, restart it and begin a fresh game.
 
-`ai-adventure test` checks the adventure files. Rehearse each scenario in `tests/` yourself or with an independent player. In *The Waiting Boat*, check that the introduction leaves the bell rope out of reach. Shout across the river, then try to ring the bell. Does the ferryman react to the right sound? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
+`aak test` checks the adventure files. Rehearse each scenario in `tests/` yourself or with an independent player. In *The Waiting Boat*, check that the introduction leaves the bell rope out of reach. Shout across the river, then try to ring the bell. Does the ferryman react to the right sound? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
 
 ## Share your adventure
 

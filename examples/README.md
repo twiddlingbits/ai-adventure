@@ -1,12 +1,12 @@
 # Adventures
 
-**Edit one folder per adventure.** Keep the story, cover, pictures, notes, walkthroughs and test cases together. You can move the folder without changing the game. The [catalog](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/catalog.json) lists approved folder names under `thinking/`. The [local menu](local-menu.json) adds test games using paths relative to the repository root. Each list controls display order. Add drafts only to the local menu.
+**Edit one folder per adventure.** Keep the story, cover, pictures, notes, walkthroughs and test cases together. You can move the folder without changing the game. The [catalog](https://github.com/twiddlingbits/take-a-lantern-catalog/blob/main/catalog.json) lists approved folder names under `thinking/`. The [local menu](local-menu.json) adds test games using paths relative to the repository root. Each list controls display order. Add drafts only to the local menu.
 
 ## What goes in the folder
 
 | File | Purpose |
 | --- | --- |
-| `module.md` | Thinking story. The [YAML header](../authoring/thinking/MODULE.md#write-for-the-game-master) supplies the public ID and title. The Game Master reads the private prose below it and creates the opening scene. See [Thinking Dragon](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/). |
+| `module.md` | Thinking story. The [YAML header](../authoring/thinking/MODULE.md#write-for-the-game-master) supplies the public ID and title. The Game Master reads the private prose below it and creates the opening scene. See [Thinking Dragon](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/the-dragons-small-lair/). |
 | `listing.json` | Required for [Take a Lantern submissions](../authoring/PUBLISH.md#write-a-catalog-listing). Include exactly `description`, `difficulty` and `duration`. |
 | `cover.webp` | Optional public 16∶9 artwork. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
@@ -38,9 +38,9 @@ You can share a copy of a built folder with another author. It runs with the sam
 | Folder | Purpose | Where it can run |
 | --- | --- | --- |
 | [thinking/](thinking/) | [The Bell in the Fog](thinking/bell-in-the-fog/) and [The Night Post](thinking/the-night-post/) | Local play and [Thinking rehearsals](../scripts/thinking/) |
-| [ai-adventure-catalog/thinking/](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/) | [The Dragon’s Small Lair](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/), [Telling the Bees](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees/) and [The Hollow That Answers](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-hollow-that-answers/) | Local play and public listings |
+| [take-a-lantern-catalog/thinking/](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/) | [The Dragon’s Small Lair](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/the-dragons-small-lair/), [Telling the Bees](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/telling-the-bees/) and [The Hollow That Answers](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/the-hollow-that-answers/) | Local play and public listings |
 
-The separate Take a Lantern website builds a reviewed catalog revision. The engine can also read a compatible sibling `ai-adventure-catalog` clone for local testing. See [how to test with published games](../README.md#test-with-the-published-games). Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
+The separate Take a Lantern website builds a reviewed catalog revision. The engine can also read a compatible sibling `take-a-lantern-catalog` clone for local testing. See [how to test with published games](../README.md#test-with-the-published-games). Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
 
 Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 

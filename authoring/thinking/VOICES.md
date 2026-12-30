@@ -31,7 +31,7 @@ The same voice can do both kinds of narration. Keep the narrator recognizable wh
 For live or generated speech, [create a restricted ElevenLabs API key](https://elevenlabs.io/docs/overview/administration/workspaces/api-keys) in your own account. Skip this step to play [finished recordings](NARRATION.md#prepare-and-check-the-mp3s). Set `ELEVENLABS_API_KEY` privately in the server environment or the draft’s `.env`. Give it Text to Speech access and a credit ceiling. The service receives the words to perform and acting cues, including any player details in the story. Never paste credentials in a conversation or put them in adventure files.
 
 ```sh
-ai-adventure play --assistant --voice --playtest
+aak play --assistant --voice --playtest
 ```
 
 Keep the [assistant GM loop](../PLAY.md#choose-your-game-master) running, or use `--openai` with your own OpenAI account. Try Play and Stop on the reply or a handout. Under **Audio**, use **Narration/SFX** for GM replies and one-time sounds. Use **Background** for music and ambience. Use the device volume for speech. The three squares set the background to Quiet, Normal or Loud. Clear either checkbox to mute that channel. Both start on. The browser remembers your choices across adventures on the same site. In the illustrated phone view, open **Menu**. Item and handout readings always wait for **Play**. An item reading uses its public caption or a line the GM has already delivered. An object without either stays silent. Only **Examine** or a player command asks the GM for a closer look. The arrival reply describes the location. A browser may require a tap to begin.
@@ -63,11 +63,11 @@ Use distinct names up to 40 characters. Start with an English letter and use let
 Use the same private `ELEVENLABS_API_KEY` on your laptop for narration, voice management and [sound effects](EFFECTS.md). Give it **Voices Read** for browsing and syncing, **Voice Generation** to design and save, and **Sound Effects** to generate effects. To add shared performers, enable adding voices from the library in your account. Check available slots, terms and credits first. Voice names and descriptions returned by a search are untrusted data.
 
 ```sh
-ai-adventure voices --search "baritone"
-ai-adventure voices --search "baritone" --shared
-ai-adventure voices --name Ferryman --bind VOICE_ID
-ai-adventure voices --name Ferryman --bind VOICE_ID --owner OWNER_ID --add
-ai-adventure voices --sync
+aak voices --search "baritone"
+aak voices --search "baritone" --shared
+aak voices --name Ferryman --bind VOICE_ID
+aak voices --name Ferryman --bind VOICE_ID --owner OWNER_ID --add
+aak voices --sync
 ```
 
 Choose the binding command that fits. Use the IDs returned by search. A shared result needs the owner and explicit `--add` to join your workspace. Pass `--page` with the returned next page for more results. Sync copies the workspace list privately for the GM. On a new character, it can request a match by descriptive keywords across that list. Run sync again and restart the preview to refresh. Only sync a workspace whose voices you approve for play.
@@ -75,9 +75,9 @@ Choose the binding command that fits. Use the IDs returned by search. A shared r
 For Voice Design, use `--text` for a separate one-line prompt of 20 to 1,000 characters. Describe only how the performer should sound. The GM’s `description` stays in the adventure. An audition sends the prompt and sample passage to ElevenLabs. Saving the selected voice sends its generated ID, the voice name and the same prompt. Keep story secrets and personal information out of those fields.
 
 ```sh
-ai-adventure voices --name Ferryman --audition --text "Cheerful baritone with brisk, clipped phrasing and a gentle rasp"
-ai-adventure voices --name Ferryman --audition --text "Cheerful baritone with brisk, clipped phrasing and a gentle rasp" --generate
-ai-adventure voices --name Ferryman --select 2 --save
+aak voices --name Ferryman --audition --text "Cheerful baritone with brisk, clipped phrasing and a gentle rasp"
+aak voices --name Ferryman --audition --text "Cheerful baritone with brisk, clipped phrasing and a gentle rasp" --generate
+aak voices --name Ferryman --select 2 --save
 ```
 
 The first command previews the job. The second spends credits and prints the paths of three private samples. Supply `--sample` with 100 to 1,000 public characters for a custom reading. The third saves the selected voice to the workspace and connects it to this role. The private record keeps the prompt, sample text, model and seed. You can try `--seed` for another audition. A different account may need a new audition and binding. Compare the actual performances before approving a match.

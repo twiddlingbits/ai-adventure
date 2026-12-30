@@ -1,10 +1,10 @@
-# AI Adventure
+# AI Adventure Kit
 
-**AI Adventure** is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.
+**AI Adventure Kit** is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.
 
 Use a desktop AI assistant to put your designs into a working game. You can write every word and design every puzzle yourself, or ask your assistant to brainstorm with you and playtest the result. With the right tools, it can also create illustrations, video, voices and sound effects under your direction.
 
-The [npm package](toolkit/README.md) includes the Thinking engine, a browser player, a game server, command-line tools and author guides. Run games locally, integrate them into your own app or website, or submit them for free publication on [Take a Lantern](https://www.takealantern.com/). Explore the [Adventure Catalog of Games](https://github.com/twiddlingbits/ai-adventure-catalog).
+The [npm package](toolkit/README.md) includes the Thinking engine, a browser player, a game server, command-line tools and author guides. Run games locally, integrate them into your own app or website, or submit them for free publication on [Take a Lantern](https://www.takealantern.com/). Explore the [Adventure Catalog of Games](https://github.com/twiddlingbits/take-a-lantern-catalog).
 
 With [Thinking](authoring/thinking/README.md), you write a plain-English adventure in `module.md`, much like a tabletop RPG module. The AI Game Master uses it to run the world, play the characters and judge each move. A private notebook records the consequences of the player’s choices.
 
@@ -14,7 +14,7 @@ You can [design puzzles with set solutions](authoring/thinking/CLASSIC.md) or [l
 
 [Play in a browser](https://www.takealantern.com/) or make a game you can edit. Open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Ask it to do this.
 
-> Install ai-adventure from npm, create a Thinking starter in river-crossing, then follow its AGENTS.md to run The Waiting Boat and be my Game Master.
+> Install ai-adventure-kit from npm, create a Thinking starter in river-crossing, then follow its AGENTS.md to run The Waiting Boat and be my Game Master.
 
 Your assistant can run the game without a separate API key. Edit `module.md` and restart to try your changes.
 
@@ -41,10 +41,10 @@ To play *The Bell in the Fog* or *The Night Post*, [configure the local developm
 
 ## Test with the published games
 
-Use a compatible [catalog](https://github.com/twiddlingbits/ai-adventure-catalog) checkout beside this repo and run `npm run test:all`. For unreleased formats, [select the matching preview revision](docs/local-development.md#test-with-the-published-games) first. Test games stay here in `examples/`.
+Use a compatible [catalog](https://github.com/twiddlingbits/take-a-lantern-catalog) checkout beside this repo and run `npm run test:all`. For unreleased formats, [select the matching preview revision](docs/local-development.md#test-with-the-published-games) first. Test games stay here in `examples/`.
 
 ## Contributing and releases
 
-Open a pull request for changes to the engine, player, toolkit, guides or examples. The [development workflow](docs/development.md) covers review and testing. Each [version on npm](https://www.npmjs.com/package/ai-adventure?activeTab=versions) has a matching [GitHub Release](https://github.com/twiddlingbits/ai-adventure/releases). Take a Lantern builds its author pages from the guides in the released package.
+Open a pull request for changes to the engine, player, toolkit, guides or examples. The [development workflow](docs/development.md) covers review and testing. Each [version on npm](https://www.npmjs.com/package/ai-adventure-kit?activeTab=versions) has a matching [GitHub Release](https://github.com/twiddlingbits/ai-adventure-kit/releases). Take a Lantern builds its author pages from the guides in the released package.
 
 [MIT license](LICENSE)

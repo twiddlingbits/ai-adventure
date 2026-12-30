@@ -1,18 +1,18 @@
-# AI Adventure project instructions
+# AI Adventure Kit project instructions
 
 **Shared information across repositories.** Keep one authoritative source in the repository that owns the subject. Link to it, derive content from it or copy it at build time. When it changes, check dependent documentation and generated files, then coordinate any required releases. Maintainers can find the full rule under “Shared information across repositories” in Take a Lantern’s coordination guide (`docs/repositories.md`).
 
-Before writing a public description, README introduction, listing, article or announcement, read [Describing AI Adventure](docs/project-description.md). Adapt the examples to the audience and distinguish creative help during authoring from the AI’s role during play.
+Before writing a public description, README introduction, listing, article or announcement, read [Describing AI Adventure Kit](docs/project-description.md). Adapt the examples to the audience and distinguish creative help during authoring from the AI’s role during play.
 
-AI Adventure lets authors work with an AI assistant to create text adventures that players can explore in their own words.
+AI Adventure Kit lets authors work with an AI assistant to create text adventures that players can explore in their own words.
 
 **Thinking** runs adventures written in `module.md`. Start with [YAML front matter](authoring/thinking/MODULE.md#write-for-the-game-master) containing only the public `id` and `title`. The private prose that follows may use headings. The GM opens the game from the prose, judges each move using the author's directions and keeps a private notebook of what changes. Authors can choose a **classic-style text adventure** with specific solutions or an **open-ended RPG** where the Game Master can improvise and accept unexpected solutions.
 
-Standalone play needs only `module.md`. Keep the ID that `ai-adventure create` derives from the folder name. [Take a Lantern submissions](authoring/PUBLISH.md#submit-to-take-a-lantern) require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. The cover is optional.
+Standalone play needs only `module.md`. Keep the ID that `aak create` derives from the folder name. [Take a Lantern submissions](authoring/PUBLISH.md#submit-to-take-a-lantern) require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. The cover is optional.
 
 ## Find the right instructions
 
-- To **use the npm package**, start with the [toolkit README](toolkit/README.md). For a new story, work in the author’s workspace and read the generated `AGENTS.md` after `ai-adventure create`. For an existing app, see [project instructions](toolkit/README.md#use-the-toolkit-in-an-existing-project) and [app integration](toolkit/APPS.md).
+- To **use the npm package**, start with the [toolkit README](toolkit/README.md). For a new story, work in the author’s workspace and read the generated `AGENTS.md` after `aak create`. For an existing app, see [project instructions](toolkit/README.md#use-the-toolkit-in-an-existing-project) and [app integration](toolkit/APPS.md).
 - To **change this repository**, follow the development workflow below. The npm build ships a [separate guide for consumers](toolkit/PACKAGE-AGENTS.md) as the package’s `AGENTS.md`.
 
 Before planning or building, read the [requirements](docs/requirements/README.md), [architecture](docs/architecture/README.md), relevant [decisions](docs/decisions/README.md) and [build plan](docs/build-plans/README.md). Stay within the requested step. A request for a plan stops at the plan.
@@ -30,17 +30,17 @@ Before planning or building, read the [requirements](docs/requirements/README.md
 
 ## Distribution
 
-- Author from the installed toolkit with `ai-adventure create`. For local play use `ai-adventure play --assistant` with an active assistant following the generated AGENTS.md, or put the author’s own `OPENAI_API_KEY` in the draft’s private `.env` for `ai-adventure play --openai`. Never ask for a key in chat. Keep credential files out of submissions.
-- An engine checkout and the installed toolkit each work independently. Keep test games in `examples/thinking/`. For all regressions, use a sibling [ai-adventure-catalog](https://github.com/twiddlingbits/ai-adventure-catalog/) checkout and run `npm run test:all`. Propose changes to published games there.
+- Author from the installed toolkit with `aak create`. For local play use `aak play --assistant` with an active assistant following the generated AGENTS.md, or put the author’s own `OPENAI_API_KEY` in the draft’s private `.env` for `aak play --openai`. Never ask for a key in chat. Keep credential files out of submissions.
+- An engine checkout and the installed toolkit each work independently. Keep test games in `examples/thinking/`. For all regressions, use a sibling [take-a-lantern-catalog](https://github.com/twiddlingbits/take-a-lantern-catalog/) checkout and run `npm run test:all`. Propose changes to published games there.
 - Run `npm run toolkit:test` after distribution changes. It installs the packed artifact outside the checkout.
 
 ## Working on a task
 
 Follow the [development workflow](docs/development.md). Use the relevant sections below.
 
-- **Start or resume.** Read `board.md` under `ai-adventure/` in the Git common directory. Check ownership before editing. Follow [team coordination](docs/development.md#working-together) for parallel work and [model assignments and independent reviews](docs/development.md#models-and-reviews) before substantive integration.
+- **Start or resume.** Read `board.md` under `ai-adventure-kit/` in the Git common directory. Check ownership before editing. Follow [team coordination](docs/development.md#working-together) for parallel work and [model assignments and independent reviews](docs/development.md#models-and-reviews) before substantive integration.
 - **Plan, resume a milestone, close out or release.** Follow [board and tzTrack triage](docs/development.md#board-or-tztrack). Track unresolved issues. Keep coordination files private.
-- **When deferring an idea**, including “wait until a game needs it,” immediately file a tzTrack `idea` in AI Adventure or update its existing match. Include a concrete example and when to revisit it.
+- **When deferring an idea**, including “wait until a game needs it,” immediately file a tzTrack `idea` in AI Adventure Kit or update its existing match. Include a concrete example and when to revisit it.
 - **Build and verify.** Follow [architecture and history practices](docs/development.md#keep-the-architecture-and-history-intact). Run `npm run check` and `npm test` after source or build changes. Replay every built-in game after engine changes. Preserve plans and results in Git.
 - **Adventure tests.** Keep synthetic moves, walkthroughs and expected results in the adventure’s own `tests/` folder, next to `module.md`, in both the engine examples and the separate catalog. Keep shared runners in `scripts/` and engine and integration checks in the repository’s `tests/`. Use the [authoring toolkit](authoring/README.md#test-your-adventure). Check the files, then rehearse the opening and the scenarios separately. Keep test data out of builds and answer keys out of model requests.
 - **Thinking adventures.** Before designing or reviewing a Thinking adventure, read the [Thinking overview](authoring/thinking/README.md), [module reference](authoring/thinking/MODULE.md) and the guide for its style of play. Use [Design a puzzle with a set solution](authoring/thinking/CLASSIC.md) for puzzles with author-defined solutions or [Write an open-ended RPG](authoring/thinking/RPG.md) when the Game Master can judge new solutions. For art, read [Illustrate a Thinking adventure](authoring/thinking/ILLUSTRATIONS.md).

@@ -1,10 +1,10 @@
 // Compiled in a fresh installation, outside the engine checkout.
-import { startPreviewServer, openSpeech, playtestHistory } from "ai-adventure";
-import { start, validScene, submit } from "ai-adventure/thinking";
-import { createLocalGame, createThinkingHandler, memoryStore } from "ai-adventure/game-server";
-import { createElevenLabsSpeech, createElevenLabsVoiceLibrary, createThinkingCast } from "ai-adventure/game-server";
-import { pgliteStore } from "ai-adventure/pglite";
-import { postgresStore } from "ai-adventure/postgres";
+import { startPreviewServer, openSpeech, playtestHistory } from "ai-adventure-kit";
+import { start, validScene, submit } from "ai-adventure-kit/thinking";
+import { createLocalGame, createThinkingHandler, memoryStore } from "ai-adventure-kit/game-server";
+import { createElevenLabsSpeech, createElevenLabsVoiceLibrary, createThinkingCast } from "ai-adventure-kit/game-server";
+import { pgliteStore } from "ai-adventure-kit/pglite";
+import { postgresStore } from "ai-adventure-kit/postgres";
 
 const images = [{ kind: "location", file: "pier.webp" }];
 const scene = { location: "Pier", description: "Fog", objective: "Find a boat", image: "pier.webp",

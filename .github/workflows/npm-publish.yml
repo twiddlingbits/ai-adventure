@@ -1,9 +1,15 @@
-name: Prepare or publish AI Adventure on npm
+name: Prepare or publish AI Adventure Kit on npm
 on:
   workflow_dispatch:
     inputs:
+      operation:
+        type: choice
+        description: "Prepare only, bootstrap 0.6.0 once, or publish through trusted publishing."
+        options: [prepare, stage-first, publish]
+        default: prepare
+        required: true
       expected_sha256:
-        description: "Leave blank to test only. To publish, enter the SHA-256 of the verified archive."
+        description: "Leave blank for prepare. To stage or publish, enter the SHA-256 of the verified archive."
         type: string
         required: false
 
@@ -12,12 +18,12 @@ permissions:
 
 jobs:
   prepare:
-    # A manual dry run can test a candidate before any public install instructions change.
-    if: github.repository == 'twiddlingbits/ai-adventure' && (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/codex/unscoped-ai-adventure' && inputs.expected_sha256 == ''))
+    if: github.repository == 'twiddlingbits/ai-adventure-kit' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       digest: ${{ steps.verify.outputs.digest }}
+      version: ${{ steps.verify.outputs.version }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -36,12 +42,14 @@ jobs:
           node --input-type=module <<'NODE'
           import pkg from './dist/npm/package.json' with {type:'json'};
           import assert from 'node:assert/strict';
-          assert.equal(pkg.name, 'ai-adventure');
+          assert.equal(pkg.name, 'ai-adventure-kit');
+          assert.deepEqual(pkg.bin, {aak: './toolkit/cli.mjs'});
           assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
           assert.equal(pkg.publishConfig.access, 'public');
           assert.equal(pkg.publishConfig.registry, 'https://registry.npmjs.org/');
           console.log(pkg.name, pkg.version);
           NODE
+          echo "version=$(node -p "require('./dist/npm/package.json').version")" >> "$GITHUB_OUTPUT"
           archive=(dist/*.tgz)
           test "${#archive[@]}" = 1
           digest=$(sha256sum "${archive[0]}" | cut -d' ' -f1)
@@ -61,9 +69,40 @@ jobs:
     with:
       artifact: npm-archive
 
+  stage-first:
+    needs: [prepare, electron]
+    if: github.repository == 'twiddlingbits/ai-adventure-kit' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && inputs.operation == 'stage-first' && inputs.expected_sha256 != '' && needs.prepare.outputs.version == '0.6.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: npm-archive
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global npm@11.16.0 --ignore-scripts --no-audit --no-fund
+      - name: Stage the first version for approval on npm
+        env:
+          STAGE_TOKEN: ${{ secrets.AI_ADVENTURE_KIT_NPM_STAGE_ONLY_TOKEN }}
+          APPROVED: ${{ inputs.expected_sha256 }}
+          EXPECTED: ${{ needs.prepare.outputs.digest }}
+        run: |
+          set -euo pipefail
+          archive=ai-adventure-kit-0.6.0.tgz
+          echo "$EXPECTED  $archive" | sha256sum --check
+          test "$EXPECTED" = "$APPROVED"
+          test -n "$STAGE_TOKEN"
+          umask 077
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/one-use.npmrc"
+          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          printf '%s\n' '//registry.npmjs.org/:_authToken=${STAGE_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          npm stage publish "./$archive" --registry=https://registry.npmjs.org/ --access public --ignore-scripts
+
   publish:
     needs: [prepare, electron]
-    if: github.repository == 'twiddlingbits/ai-adventure' && github.ref == 'refs/heads/main' && inputs.expected_sha256 != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    if: github.repository == 'twiddlingbits/ai-adventure-kit' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && inputs.operation == 'publish' && inputs.expected_sha256 != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -83,10 +122,10 @@ jobs:
           BUILT: ${{ needs.prepare.outputs.digest }}
         run: |
           test "$EXPECTED" = "$BUILT"
-          archive=(ai-adventure-*.tgz)
+          archive=(ai-adventure-kit-*.tgz)
           test "${#archive[@]}" = 1
           test "$EXPECTED" = "$(sha256sum "${archive[0]}" | cut -d' ' -f1)"
           npm install --global npm@11.16.0 --ignore-scripts --no-audit --no-fund
       - name: Publish the tested archive through npm trusted publishing
         run: |
-          npm publish ./ai-adventure-*.tgz --registry=https://registry.npmjs.org/ --access public --ignore-scripts
+          npm publish ./ai-adventure-kit-*.tgz --registry=https://registry.npmjs.org/ --access public --ignore-scripts

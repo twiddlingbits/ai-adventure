@@ -29,7 +29,7 @@ for (const path of ["LICENSE", "docs/project-description.md", ...guides.map(file
   cpSync(source, join(out, path));
 }
 // npm renders the overview outside the repository. Keep its guide links on the release tag.
-const tag = "https://github.com/twiddlingbits/ai-adventure/blob/v" + manifest.version + "/";
+const tag = "https://github.com/twiddlingbits/ai-adventure-kit/blob/v" + manifest.version + "/";
 const readme = readFileSync(join(root, "toolkit/README.md"), "utf8")
   .replaceAll("](../authoring/", "](" + tag + "authoring/")
   .replace(/\]\((APPS|UPGRADING)\.md\)/g, "](" + tag + "toolkit/$1.md)");

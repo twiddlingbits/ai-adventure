@@ -1,12 +1,12 @@
-# Use AI Adventure in an app
+# Use AI Adventure Kit in an app
 
-Run `npm install ai-adventure` in your app. From a story folder inside your project, run `npm exec --offline -- ai-adventure build`. The default output is a sibling `dist/thinking/<id>/` directory. Use `--out <folder>` for another output root outside the source.
+Run `npm install ai-adventure-kit` in your app. From a story folder inside your project, run `npm exec --offline -- aak build`. The default output is a sibling `dist/thinking/<id>/` directory. Use `--out <folder>` for another output root outside the source.
 
 Choose the entry point that fits your project.
 
 | Import from | Use it for |
 | --- | --- |
-| `ai-adventure` | Check or build a story folder. `startPreviewServer(folder, {send})` serves one adventure on loopback for a browser. |
+| `ai-adventure-kit` | Check or build a story folder. `startPreviewServer(folder, {send})` serves one adventure on loopback for a browser. |
 | `…/thinking` | Manage a notebook session in your own client or tests. |
 | `…/game-server` | Create private, single-player games with `createLocalGame` or hosted request handlers with `createThinkingHandler`. |
 | `…/pglite` and `…/postgres` | Use local PGlite or hosted PostgreSQL. Install only the driver you use, `@electric-sql/pglite` or `pg`. |
@@ -15,14 +15,14 @@ Choose the entry point that fits your project.
 
 ## Build a browser player
 
-For example, a host can build the Thinking page with Node.js. Insert this body into a document with a viewport meta tag and load your bundled `import "ai-adventure/player/thinking"` entry as a module. Build with Vite in production mode. Serve the Thinking page at `/` as the story picker.
+For example, a host can build the Thinking page with Node.js. Insert this body into a document with a viewport meta tag and load your bundled `import "ai-adventure-kit/player/thinking"` entry as a module. Build with Vite in production mode. Serve the Thinking page at `/` as the story picker.
 
 To support links that players can copy, also serve the Thinking page at `/thinking.html` and add `data-story-links` to the `<html>` element of both the picker and that page. The home address always opens the picker, even with a saved game. The player uses `/thinking.html?story=harbor`. The ID selects the adventure. The recipient plays their own journey. Thinking opens a matching save or offers **Begin the story** before calling the Game Master.
 
 ```js
 import { readFileSync } from "node:fs";
 
-const template = new URL(import.meta.resolve("ai-adventure/player/thinking.html"));
+const template = new URL(import.meta.resolve("ai-adventure-kit/player/thinking.html"));
 const body = readFileSync(template, "utf8")
   .replace("<!--header-->", '<header class="masthead"><a href="/">My stories</a></header>')
   .replace("<!--footer-->", '<footer><small class="hosting-credit">My studio</small></footer>');
@@ -35,8 +35,8 @@ Use trusted HTML for those two slots. A compact Thinking menu can display the op
 For a packaged Electron app, run the local game handler in the main process. Register the secure scheme before Electron starts. After it is ready, connect the window's session to your built adventure.
 
 ```js
-import { createLocalGame } from "ai-adventure/game-server";
-import { pgliteStore } from "ai-adventure/pglite";
+import { createLocalGame } from "ai-adventure-kit/game-server";
+import { pgliteStore } from "ai-adventure-kit/pglite";
 
 const store = await pgliteStore(profileDirectory);
 const handle = createLocalGame(builtFolder, { send, store });
@@ -52,17 +52,17 @@ In Thinking, have `send` ready before a new game starts. The first request uses 
 
 ## Save progress
 
-The default in-memory store lasts for the life of the handler. Give each player a private writable directory for persistent PGlite saves. Close the store with `await store.close()` on exit. See the [complete Electron test](https://github.com/twiddlingbits/ai-adventure/tree/main/tests/electron) for registration, window security and reopening saves.
+The default in-memory store lasts for the life of the handler. Give each player a private writable directory for persistent PGlite saves. Close the store with `await store.close()` on exit. See the [complete Electron test](https://github.com/twiddlingbits/ai-adventure-kit/tree/main/tests/electron) for registration, window security and reopening saves.
 
 ## Host a website
 
 On a website, check the requesting origin, supply the reviewed catalog and enforce spending limits on the server. Apply `postgresMigrations` in order before opening a hosted store. Mount `createThinkingHandler` at `/api/thinking`. The website can render the Markdown under `authoring/` beside the installed package manifest.
 
-Load each approved folder with `readThinkingFolder` from `ai-adventure` and pass the resulting `stories` array to `createThinkingHandler`. The handler builds public cards from each story’s ID, title, optional `listing.json` and cover. Keep the private module, media descriptions and playtest data on the server.
+Load each approved folder with `readThinkingFolder` from `ai-adventure-kit` and pass the resulting `stories` array to `createThinkingHandler`. The handler builds public cards from each story’s ID, title, optional `listing.json` and cover. Keep the private module, media descriptions and playtest data on the server.
 
 ## Add live narration
 
-For hosting, import `createThinkingCast`, `createElevenLabsVoiceLibrary` and `createElevenLabsSpeech` from `ai-adventure/game-server`. Pass `speech: { ...speechProvider, casting }` to `createThinkingHandler` or `createLocalGame`. A cast takes private `bindings` keyed by story ID then cast name, an optional `library` of approved voices, and optional `lookup` and `design` callbacks. Use durable, atomic reservations keyed by run and slot across retries and workers. A design callback must return an existing choice on replay. Enforce a host budget for speech and designs independently of model calls. Keep host credentials out of client and author folders.
+For hosting, import `createThinkingCast`, `createElevenLabsVoiceLibrary` and `createElevenLabsSpeech` from `ai-adventure-kit/game-server`. Pass `speech: { ...speechProvider, casting }` to `createThinkingHandler` or `createLocalGame`. A cast takes private `bindings` keyed by story ID then cast name, an optional `library` of approved voices, and optional `lookup` and `design` callbacks. Use durable, atomic reservations keyed by run and slot across retries and workers. A design callback must return an existing choice on replay. Enforce a host budget for speech and designs independently of model calls. Keep host credentials out of client and author folders.
 
 ## Rehearse privately
 

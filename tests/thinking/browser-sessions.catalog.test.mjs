@@ -370,7 +370,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   for(const file of ["/","/shared/style.css","/style.css","/main.mjs","/requests.mjs","/shared/lantern.svg","/bees.svg"])
     assert.equal((await fetch(origin+file)).status,200);
   const menu=await (await fetch(origin+"/")).text();
-  assert.match(menu,/AI Adventure/);
+  assert.match(menu,/AI Adventure Kit/);
   assert.match(menu,/id="thinking-shelf"/);
   assert.doesNotMatch(menu,/classic-shelf|data-engine/i);
   assert.doesNotMatch(await (await fetch(origin+"/main.mjs")).text(),/\/api\/classic|classic-replay/);

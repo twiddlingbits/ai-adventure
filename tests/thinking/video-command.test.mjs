@@ -133,7 +133,7 @@ test("the toolkit leaves general video edits to the author's editor",async t=>{
   const help = await run(["--help"]);
   assert.deepEqual(Array.from(help.matchAll(/^  ([a-z-]+) --/gm),match=>match[1]),
     ["generate","extend","resume","prepare"]);
-  for (const command of ["final-frame","stitch"]) await assert.rejects(run([command]),/ai-adventure video/);
+  for (const command of ["final-frame","stitch"]) await assert.rejects(run([command]),/aak video/);
   await assert.rejects(run(["prepare","extra.mp4","--output","out.webm"]),/positional|argument/i);
 });
 
