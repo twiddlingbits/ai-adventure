@@ -8,7 +8,9 @@ Back up your source folder and try the upgrade on a copy. Follow the sections th
 
 This release runs Thinking adventures written in `module.md`. If your app uses a different story format, keep it on its compatible toolkit version while you plan the move. There is no automatic conversion of stories or saves. For a site with several games, verify every game, link and saved journey on a private copy before changing the production dependency.
 
-## Switch to AI Adventure Kit 0.6.0
+**Classic games.** The former Classic engine and its exports are no longer included. [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit) supports JSON rules and TypeScript games. Keep a working copy of your original game and saves while you port it. Installing either kit does not convert an older Classic story or its saves.
+
+## Switch a Thinking project from ai-adventure
 
 The npm package is now `ai-adventure-kit` and the only command is `aak`. For a global installation, run `npm uninstall --global ai-adventure` followed by `npm install --global ai-adventure-kit`. If you used the earlier scoped package, uninstall `@twiddlingbits/ai-adventure` instead.
 

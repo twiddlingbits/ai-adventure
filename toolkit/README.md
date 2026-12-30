@@ -10,6 +10,8 @@ The npm package includes a browser player, a game server, a starter adventure, c
 
 [Author guides](https://www.takealantern.com/authoring/index.html) · [Source and issues](https://github.com/twiddlingbits/ai-adventure-kit) · [Adventure Catalog of Games](https://github.com/twiddlingbits/take-a-lantern-catalog)
 
+**Moving from `ai-adventure`?** For Thinking games, [switch to `ai-adventure-kit`](UPGRADING.md) and use the `aak` command. For Classic games, see [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit). Older Classic stories and saves need a separate migration.
+
 ## Play a sample with one prompt
 
 Open an empty folder in a desktop AI assistant that can edit files and run terminal commands. With [Node.js 24 or newer](https://nodejs.org/) installed, ask it to do this.
