@@ -34,7 +34,7 @@ Players can type commands throughout the game. In illustrated scenes they can al
 
 ## Take a Lantern
 
-[Take a Lantern](https://www.takealantern.com/) covers the cost of running the AI Game Master. Players need only a browser, with no AI subscription or API key. The [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog) also lists games built with [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit), where authors write the rules in TypeScript or JSON.
+[Take a Lantern](https://www.takealantern.com/) covers the cost of running the AI Game Master. Players need only a browser, with no AI subscription or API key. The [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog) lists games built with both [AI Adventure Kit](https://github.com/twiddlingbits/ai-adventure-kit) and [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit).
 
 ## Project history
 
