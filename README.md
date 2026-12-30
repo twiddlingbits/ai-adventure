@@ -10,6 +10,8 @@ With [Thinking](authoring/thinking/README.md), you write a plain-English adventu
 
 You can [design puzzles with set solutions](authoring/thinking/CLASSIC.md) or [let the Game Master improvise](authoring/thinking/RPG.md). Start with text and add [illustrations and video](authoring/thinking/ILLUSTRATIONS.md), [narration](authoring/thinking/NARRATION.md) or [music and sound effects](authoring/thinking/EFFECTS.md).
 
+**Moving from `ai-adventure`?** For Thinking games, [switch to `ai-adventure-kit`](toolkit/UPGRADING.md) and use the `aak` command. For Classic games, see [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit). Older Classic stories and saves need a separate migration.
+
 ## Play a sample with one prompt
 
 [Play in a browser](https://www.takealantern.com/) or make a game you can edit. Open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Ask it to do this.

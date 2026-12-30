@@ -133,8 +133,9 @@ try {
   const entry = readFileSync(join(pkg, "AGENTS.md"), "utf8");
   const description = "docs/project-description.md";
   assert.ok(entry.includes("](" + description + ")"));
-  assert.equal(readFileSync(join(pkg, description), "utf8"),
-    readFileSync(new URL("../" + description, import.meta.url), "utf8"));
+  // A Linux release archive can be verified from a Windows checkout with CRLF.
+  const readGuide = file => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  assert.equal(readGuide(join(pkg, description)), readGuide(new URL("../" + description, import.meta.url)));
   assert.match(entry, /authoring\/README\.md/);
   assert.match(entry, /toolkit\/AUTHOR\.md/);
   assert.match(entry, /toolkit\/UPGRADING\.md/);
@@ -152,6 +153,8 @@ try {
   assert.match(overview, /node_modules\/ai-adventure-kit\/AGENTS\.md/);
   assert.doesNotMatch(overview, /raw\.githubusercontent|\]\((?!https:\/\/|#)/);
   const tag = "https://github.com/twiddlingbits/ai-adventure-kit/blob/v" + manifest.version + "/";
+  assert.ok(overview.includes("[switch to `ai-adventure-kit`](" + tag + "toolkit/UPGRADING.md)"));
+  assert.ok(overview.includes("[Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit)"));
   for (const doc of ["toolkit/APPS.md", "toolkit/UPGRADING.md", "authoring/thinking/README.md"]) {
     assert.ok(overview.includes("](" + tag + doc + ")"), "Missing versioned link to " + doc);
   }

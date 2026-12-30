@@ -4,12 +4,12 @@ on:
     inputs:
       operation:
         type: choice
-        description: "Prepare only, bootstrap 0.6.0 once, or publish through trusted publishing."
-        options: [prepare, stage-first, publish]
+        description: "Prepare only or publish through npm trusted publishing."
+        options: [prepare, publish]
         default: prepare
         required: true
       expected_sha256:
-        description: "Leave blank for prepare. To stage or publish, enter the SHA-256 of the verified archive."
+        description: "Leave blank for prepare. To publish, enter the SHA-256 of the verified archive."
         type: string
         required: false
 
@@ -23,7 +23,6 @@ jobs:
     timeout-minutes: 15
     outputs:
       digest: ${{ steps.verify.outputs.digest }}
-      version: ${{ steps.verify.outputs.version }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -49,7 +48,6 @@ jobs:
           assert.equal(pkg.publishConfig.registry, 'https://registry.npmjs.org/');
           console.log(pkg.name, pkg.version);
           NODE
-          echo "version=$(node -p "require('./dist/npm/package.json').version")" >> "$GITHUB_OUTPUT"
           archive=(dist/*.tgz)
           test "${#archive[@]}" = 1
           digest=$(sha256sum "${archive[0]}" | cut -d' ' -f1)
@@ -68,43 +66,6 @@ jobs:
     uses: ./.github/workflows/electron.yml
     with:
       artifact: npm-archive
-
-  stage-first:
-    needs: [prepare, electron]
-    if: github.repository == 'twiddlingbits/ai-adventure-kit' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && inputs.operation == 'stage-first' && inputs.expected_sha256 != '' && needs.prepare.outputs.version == '0.6.0'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: npm-archive
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - run: npm install --global npm@11.16.0 --ignore-scripts --no-audit --no-fund
-      - name: Confirm the package name is still unclaimed before staging
-        run: |
-          set -euo pipefail
-          status=$(curl -sS -o "$RUNNER_TEMP/package.json" -w '%{http_code}' https://registry.npmjs.org/ai-adventure-kit)
-          test "$status" = 404
-          jq -e '.error == "Not found"' "$RUNNER_TEMP/package.json"
-      - name: Stage the first version for approval on npm
-        env:
-          STAGE_TOKEN: ${{ secrets.AI_ADVENTURE_KIT_NPM_STAGE_ONLY_TOKEN }}
-          APPROVED: ${{ inputs.expected_sha256 }}
-          EXPECTED: ${{ needs.prepare.outputs.digest }}
-        run: |
-          set -euo pipefail
-          archive=ai-adventure-kit-0.6.0.tgz
-          echo "$EXPECTED  $archive" | sha256sum --check
-          test "$EXPECTED" = "$APPROVED"
-          test -n "$STAGE_TOKEN"
-          umask 077
-          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/one-use.npmrc"
-          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
-          printf '%s\n' '//registry.npmjs.org/:_authToken=${STAGE_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
-          npm stage publish "./$archive" --registry=https://registry.npmjs.org/ --access public --ignore-scripts
 
   publish:
     needs: [prepare, electron]
