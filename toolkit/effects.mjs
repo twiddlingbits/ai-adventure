@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { createEffects } from "../game-server/providers/elevenlabs-effects.mjs";
 import { mediaFile } from "../game-server/thinking/media.mjs";
 import { readModule } from "../game-server/thinking/folder.mjs";
+import { sourceEngine } from "../scripts/shared/build-adventure.mjs";
 import { key } from "./casting.mjs";
 
 const stat = file=>lstatSync(file,{throwIfNoEntry:false});
@@ -10,8 +11,7 @@ const stat = file=>lstatSync(file,{throwIfNoEntry:false});
 // Allow preparation before effects.json is complete. A generated file is a
 // candidate. Only the author's explicit manifest may make it playable.
 export async function prepareEffect(dir,{file,kind,text,duration,music=false,generate=false},provider) {
-  if (!stat(join(dir,"module.md")) || stat(join(dir,"adventure.json")) || stat(join(dir,"starter.json")))
-    throw Error("Sound effects are for Thinking adventures only.");
+  sourceEngine(dir);
   readModule(dir);
   if (!mediaFile(file,".mp3")) throw Error("Choose --file with a lowercase MP3 filename such as wind.mp3.");
   if (!["ambience","event"].includes(kind)) throw Error("Choose --kind ambience or event.");

@@ -18,7 +18,7 @@ const archive = fileURLToPath(new URL("../dist/ai-adventure-" + manifest.version
 const options = { env: { ...process.env, AI_ADVENTURE_CATALOG: join(root,"not-present") }, cwd: root, windowsHide: true, encoding: "utf8", timeout: 60_000 };
 const run = (cwd, ...args) => execFileSync(process.execPath, [bin, ...args], { ...options, cwd });
 
-async function preview(cwd, engine, paid, playtest = false) {
+async function preview(cwd, story, paid, playtest = false) {
   const child = spawn(process.execPath, [bin, "play", ...(paid ? ["--openai"] : []), ...(playtest ? ["--playtest"] : [])],
     { cwd, windowsHide: true, stdio: ["ignore", "pipe", "inherit"] });
   const done = once(child, "exit");
@@ -34,77 +34,63 @@ async function preview(cwd, engine, paid, playtest = false) {
     const retired = await fetch(origin + "/api/game", {method: "POST", headers: {origin, "content-type": "application/json"}, body: '{"action":"catalog"}'});
     assert.equal(retired.status, 404);
     if (paid) {
-      if (engine === "thinking") assert.match(html, /Starting or restarting a story/);
+      assert.match(html, /Starting or restarting a story/);
       return; // Preview server only. No calls to a model provider.
     }
     let cookie = "";
-    const classic = engine === "classic";
     async function request(body) {
-      const response = await fetch(origin + (classic ? "/api/classic" : "/api/thinking"), {
+      const response = await fetch(origin + "/api/thinking", {
         method: body ? "POST" : "GET", body: JSON.stringify(body),
         headers: { origin, cookie, "content-type": "application/json" }, signal: AbortSignal.timeout(18000),
       });
       const set = response.headers.get("set-cookie");
       if (set) cookie = set.split(";")[0];
-      if (response.status !== 200) throw Error(body.action + " failed " + await response.text());
+      if (response.status !== 200) throw Error((body?.action ?? "catalog") + " failed " + await response.text());
       return response.json();
     }
-    const starting = request(classic ? { action: "start", storyId: engine } :
-      { id: randomUUID(), action: "start", revision: (await request()).revision, story: engine });
+    const starting = request({ id: randomUUID(), action: "start", revision: (await request()).revision, story });
     starting.catch(() => {});
-    if (!classic) await answer({ json: { reply: "A light shines across the river.", edits: [], outcome: "playing",
+    await answer({ json: { reply: "A light shines across the river.", edits: [], outcome: "playing",
       scene: { location: "Landing", description: "A brass bell hangs above a fallen branch.",
         objective: "Cross the river.", exits: [], inventory: ["Sunflower seeds"], optionalObjectives: [] } } }, "start");
     const start = await starting;
-    if (!classic) {
-      assert.equal(start.game.opening, "A light shines across the river.");
-      assert.deepEqual(start.game.history, []);
-    }
-    const result = request(classic ? { action: "submit", text: "take kite", requestId: randomUUID(),
-      revision: start.revision, runId: start.runId } :
-      { id: randomUUID(), action: "move", revision: start.revision, text: "look" });
+    assert.equal(start.game.opening, "A light shines across the river.");
+    assert.deepEqual(start.game.history, []);
+    const result = request({ id: randomUUID(), action: "move", revision: start.revision, text: "look" });
     result.catch(() => {});
     async function answer(response, phase) {
       for (let i = 0; i < 30; i++) {
         await delay(100);
         const pending = JSON.parse(run(cwd, "gm", "next"));
         if (!pending) continue;
-        if (phase) assert.equal(JSON.parse(pending.input[2].content).phase, phase);
-        if (!classic) {
-          assert.equal(pending.input[0].content.includes("Private playtest notes"), playtest);
-          assert.doesNotMatch(JSON.stringify(pending), /private test suggestion/);
-          if (playtest) response.json.playtest = {issues:[], entertainment:["private test suggestion"], challenge:[]};
-        }
+        assert.equal(JSON.parse(pending.input[2].content).phase, phase);
+        assert.equal(pending.input[0].content.includes("Private playtest notes"), playtest);
+        assert.doesNotMatch(JSON.stringify(pending), /private test suggestion/);
+        if (playtest) response.json.playtest = {issues:[], entertainment:["private test suggestion"], challenge:[]};
         const input = JSON.stringify({ id: pending.id, ...response });
         assert.ok(JSON.parse(execFileSync(process.execPath, [bin, "gm", "reply"], { ...options, cwd, input })).accepted);
         return;
       }
       throw Error("Missing assistant request");
     }
-    if (classic) {
-      await answer({ tool: "attempt_action", args: { verb: "take", targetId: "kite" } });
-      await answer({ text: "You have the kite." });
-      assert.deepEqual((await result).scene.inventory, ["Kite"]);
-    } else {
-      await answer({ json: { reply: "The river glints.", edits: [], outcome: "playing",
-        scene: null } }, "move");
-      const view = await result;
-      assert.equal(view.game.history[0].reply, "The river glints.");
-      assert.doesNotMatch(JSON.stringify([start,view]), /private test suggestion|playtest/);
-      const directory = join(cwd,".ai-adventure","playtests");
-      const reports = existsSync(directory) ? readdirSync(directory).filter(f=>f.endsWith(".jsonl")) : [];
-      assert.equal(reports.length, playtest ? 1 : 0);
-      if (playtest) {
-        const raw = readFileSync(join(directory,reports[0]),"utf8");
-        assert.doesNotMatch(raw, /river glints|Sunflower seeds/);
-        const rows = raw.trim().split("\n").map(line=>JSON.parse(line));
-        assert.deepEqual(rows.map(r=>[r.phase,r.turn,r.playtest.entertainment[0]]),
-          [["start",0,"private test suggestion"],["move",1,"private test suggestion"]]);
-        assert.deepEqual(rows.map(r=>r.state.objectiveChanged),[null,false]);
-        assert.equal(rows[0].run.model,"assistant");
-        assert.match(rows[0].run.storyHash,/^[a-f0-9]{64}$/);
-        assert.equal((await fetch(origin + "/.ai-adventure/playtests/" + reports[0])).status,404);
-      }
+    await answer({ json: { reply: "The river glints.", edits: [], outcome: "playing",
+      scene: null } }, "move");
+    const view = await result;
+    assert.equal(view.game.history[0].reply, "The river glints.");
+    assert.doesNotMatch(JSON.stringify([start,view]), /private test suggestion|playtest/);
+    const directory = join(cwd,".ai-adventure","playtests");
+    const reports = existsSync(directory) ? readdirSync(directory).filter(f=>f.endsWith(".jsonl")) : [];
+    assert.equal(reports.length, playtest ? 1 : 0);
+    if (playtest) {
+      const raw = readFileSync(join(directory,reports[0]),"utf8");
+      assert.doesNotMatch(raw, /river glints|Sunflower seeds/);
+      const rows = raw.trim().split("\n").map(line=>JSON.parse(line));
+      assert.deepEqual(rows.map(r=>[r.phase,r.turn,r.playtest.entertainment[0]]),
+        [["start",0,"private test suggestion"],["move",1,"private test suggestion"]]);
+      assert.deepEqual(rows.map(r=>r.state.objectiveChanged),[null,false]);
+      assert.equal(rows[0].run.model,"assistant");
+      assert.match(rows[0].run.storyHash,/^[a-f0-9]{64}$/);
+      assert.equal((await fetch(origin + "/.ai-adventure/playtests/" + reports[0])).status,404);
     }
   } finally {
     child.kill();
@@ -128,11 +114,8 @@ try {
   const playtestGuide = readFileSync(join(pkg, "authoring/PLAYTEST.md"), "utf8");
   assert.match(playtestGuide,/## Keep brief notes by turn/);
   assert.match(playtestGuide,/## Review the run independently/);
-  const reference = readFileSync(join(pkg, "authoring/classic/LIFECYCLE.md"), "utf8");
-  const spec = readFileSync(new URL("../docs/architecture/execution-lifecycle.md", import.meta.url), "utf8");
-  assert.equal(reference.slice(reference.indexOf("# Game execution lifecycle")).replaceAll("\r\n","\n"), spec.replaceAll("\r\n","\n"));
-  for (const chapter of ["ENGINE.md", "FORMAT.md"])
-    assert.ok(readFileSync(join(pkg, "authoring/classic", chapter), "utf8").includes("](LIFECYCLE.md)"));
+  assert.doesNotMatch(files, /(?:^|\/)classic(?:\/|\.html$|$)|(?:adventure|starter)\.json$/m);
+  assert.ok(files.includes("authoring/thinking/CLASSIC.md"));
   const entry = readFileSync(join(pkg, "AGENTS.md"), "utf8");
   const description = "docs/project-description.md";
   assert.ok(entry.includes("](" + description + ")"));
@@ -155,7 +138,7 @@ try {
   assert.match(overview, /node_modules\/ai-adventure\/AGENTS\.md/);
   assert.doesNotMatch(overview, /raw\.githubusercontent|\]\((?!https:\/\/|#)/);
   const tag = "https://github.com/twiddlingbits/ai-adventure/blob/v" + manifest.version + "/";
-  for (const doc of ["toolkit/APPS.md", "toolkit/UPGRADING.md", "authoring/thinking/README.md", "authoring/classic/README.md"]) {
+  for (const doc of ["toolkit/APPS.md", "toolkit/UPGRADING.md", "authoring/thinking/README.md"]) {
     assert.ok(overview.includes("](" + tag + doc + ")"), "Missing versioned link to " + doc);
   }
   for (const [, href] of overview.matchAll(/\]\((https:[^)]+)\)/g)) {
@@ -180,33 +163,32 @@ try {
     });
     const server = await import("ai-adventure/game-server");
     assert.equal(typeof server.createThinkingHandler, "function");
-    assert.equal(typeof server.createClassicHandler, "function");
     hook.deregister();
     const pkg = ${JSON.stringify(manifest.name)};
     for (const [suffix, api] of Object.entries({
-      "": ["prepare", "buildAdventure", "startPreviewServer", "playtestHistory", "openSpeech"],
-      "/classic": ["initialState", "resolveProposal"],
+      "": ["prepare", "readThinkingFolder", "buildAdventure", "startPreviewServer", "playtestHistory", "openSpeech"],
       "/thinking": ["start", "submit", "undo"],
-      "/game-server": ["createLocalGame", "createClassicHandler", "createThinkingHandler",
+      "/game-server": ["createLocalGame", "createThinkingHandler", "createThinkingGameMaster",
         "createThinkingCast","createElevenLabsSpeech","createElevenLabsVoiceLibrary","createElevenLabsEffects"],
       "/pglite": ["pgliteStore"]
     })) {
       const mod = await import(pkg + suffix);
       for (const name of api) assert.equal(typeof mod[name], "function", name);
       assert.ok(!("startPreview" in mod));
+      assert.ok(!("replay" in mod));
+      assert.ok(!Object.keys(mod).some(name => /classic/i.test(name)));
     }
-    for (const suffix of ["/postgres", "/player/classic", "/player/thinking"])
+    for (const suffix of ["/classic", "/player/classic", "/player/classic.html"])
+      assert.throws(() => import.meta.resolve(pkg + suffix), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+    for (const suffix of ["/postgres", "/player/thinking"])
       assert.ok(existsSync(new URL(import.meta.resolve(pkg + suffix))), suffix);
-    for (const mode of ["classic", "thinking"]) {
-      const url = new URL(import.meta.resolve(pkg + "/player/" + mode + ".html"));
-      const body = readFileSync(url, "utf8");
-      for (const slot of ["<!--header-->", "<!--footer-->"]) assert.equal(body.split(slot).length, 2);
-      for (const id of ["command", "transcript", "catalog-list", ...(mode === "classic"
-        ? ["inventory", "save-dialog", "restore-choice-dialog"]
-        : ["journey-open", "menu-controls", "notes-voice", "follow-narration", "image-dialog"])])
-        assert.equal(body.split('id="' + id + '"').length, 2, mode + " " + id);
-      assert.doesNotMatch(body, /<script|library-filter|Local preview|__GM__|hosting-credit/);
-    }
+    const url = new URL(import.meta.resolve(pkg + "/player/thinking.html"));
+    const body = readFileSync(url, "utf8");
+    for (const slot of ["<!--header-->", "<!--footer-->"]) assert.equal(body.split(slot).length, 2);
+    for (const id of ["command", "transcript", "catalog-list", "journey-open", "menu-controls",
+      "notes-voice", "follow-narration", "image-dialog"])
+      assert.equal(body.split('id="' + id + '"').length, 2, id);
+    assert.doesNotMatch(body, /<script|library-filter|Local preview|__GM__|hosting-credit|classic-shelf/);
   `], options);
   // The preparation checkout has TypeScript. Public archive verification
   // deliberately has no development dependencies.
@@ -227,77 +209,95 @@ try {
   assert.ok(!existsSync(join(root,"rain.mp4")) && !existsSync(join(root,"rain.operation.json")));
   assert.ok(existsSync(join(pkg,"toolkit/video-media.mjs")));
   assert.ok(!existsSync(join(root,"node_modules/google-auth-library")));
-  for (const engine of ["classic", "thinking"]) {
-    const cwd = join(root, engine);
-    assert.equal(realpathSync(run(root, "guide", "--" + engine).trim()), realpathSync(join(pkg, "authoring", engine, "README.md")));
-    run(root, "create", engine, "--" + engine);
-    const guide = readFileSync(join(cwd, "AGENTS.md"), "utf8");
-    assert.match(guide,/ai-adventure video/);
-    assert.match(readFileSync(join(cwd,".gitignore"),"utf8"),/\*\.operation\.json/);
-    assert.equal(readFileSync(instructions, "utf8"), "# Existing project instructions");
-    assert.match(guide, new RegExp("guide --" + engine));
-    assert.match(guide, /play --assistant/);
-    assert.match(guide, /play --openai/);
-    assert.match(guide,/ART-PROMPTS\.md/);
-    assert.match(guide,/describe-images/);
-    assert.match(guide,/PLAYTEST\.md/);
-    assert.match(run(cwd, "check"), new RegExp("Valid " + engine));
-      if (engine==="thinking") {
-        assert.match(guide,/pre-recorded narration/i);
-        assert.match(guide,/EFFECTS\.md/);
-        assert.match(run(cwd,"prepare-effect","--file","coin.mp3","--kind","event","--text","One coin on stone","--duration","1"),/--generate/);
-        assert.match(run(cwd,"prepare-effect","--music","--file","score.mp3","--kind","ambience","--text","Sparse strings","--duration","120"),/Eleven Music.*120 seconds/);
-        mkdirSync(join(cwd,"voices"));
-        writeFileSync(join(cwd,"voices","voices.json"),JSON.stringify({narrator:"Guide",
-          voices:[{name:"Guide",description:"A warm, familiar storyteller.",fallback:"Talia"}]}));
-        assert.match(guide,/NARRATION\.md/);
-        mkdirSync(join(cwd,"narration"));
-        writeFileSync(join(cwd,"narration","narration.json"),JSON.stringify({narration:[
-          {file:"welcome.mp3",kind:"narration",description:"Greeting.",text:"Welcome."}]}));
-        assert.match(run(cwd,"voices","--name","Guide","--audition","--text","Low and warm with a lively lilt."),/--generate/);
-        assert.match(run(cwd,"prepare-voice","--file","welcome.mp3"),/1 new readings/);
-        writeFileSync(join(cwd,"narration","welcome.mp3"),"ID3:welcome");
-      }
-    run(cwd, "test");
-    const missing = spawnSync(process.execPath, [bin, "play", "--openai"], { ...options, cwd, timeout: 5000 });
-    assert.equal(missing.status, 1);
-    assert.match(missing.stderr, /OPENAI_API_KEY/);
-    await preview(cwd, engine, false);
-    if (engine === "thinking") await preview(cwd, engine, false, true);
-    else {
-      const rejected = spawnSync(process.execPath, [bin,"play","--playtest"], {...options,cwd,timeout:5000});
-      assert.equal(rejected.status,1);
-      assert.match(rejected.stderr,/Thinking adventures only/);
-    }
-    writeFileSync(join(cwd, ".env"), "OPENAI_API_KEY=sample-never-sent");
-    await preview(cwd, engine, true);
-    writeFileSync(join(cwd,"ART-PROMPTS.md"),"Private author history.");
-    run(cwd, "build");
-    const output = join(root, "dist", engine, engine);
-    assert.ok(existsSync(join(output, engine === "classic" ? "adventure.json" : "module.md")));
-    assert.doesNotMatch(readdirSync(output).join(" "), /tests|AGENTS|ART-PROMPTS|\.env|\.ai-adventure/);
-    if (engine === "thinking") {
-      const dir = join(cwd, "images");
-      mkdirSync(dir);
-      const file = "dock.webp";
-      copyFileSync(join(pkg, "authoring/classic/templates/cover.webp"), join(dir, file));
-      const manifest = join(dir, "images.json");
-      writeFileSync(manifest, JSON.stringify({theme:"journal", images:[
-        {file,kind:"location",description:"At the dock.",caption:"A dock."}
-      ]}));
-      const {review,revision,key} = JSON.parse(run(cwd,"describe-images"));
-      const [copy] = readdirSync(review.directory);
-      assert.equal(key[copy],file);
-      assert.deepEqual(readFileSync(join(review.directory,copy)), readFileSync(join(dir,file)));
-      rmSync(review.directory, {recursive:true});
-      const description = "At the dock. Planks lead left.";
-      const input = JSON.stringify({revision,images:[{file,description}]});
-      execFileSync(process.execPath,[bin,"describe-images","--apply"], {...options,cwd,input});
-      assert.equal(JSON.parse(readFileSync(manifest)).images[0].description,description);
-      run(cwd,"check");
-    }
-    console.log(engine + " installed authoring, build, assistant turn and paid preview startup passed.");
+  assert.doesNotMatch(run(root, "--help"), /--classic|adventure\.json/);
+  for (const flags of [[], ["--thinking"]]) {
+    const printed = realpathSync(run(root, "guide", ...flags).trim());
+    assert.equal(printed, realpathSync(join(pkg, "authoring/thinking/README.md")));
   }
+  function rejected(cwd, args, expected) {
+    const result = spawnSync(process.execPath, [bin, ...args], { ...options, cwd, timeout: 5000 });
+    assert.equal(result.status, 1, args.join(" "));
+    assert.match(result.stderr, expected);
+  }
+  rejected(root, ["create", "unsupported", "--classic"], /--classic/);
+  rejected(root, ["guide", "--classic"], /--classic/);
+  assert.ok(!existsSync(join(root, "unsupported")));
+  const legacy = join(root, "unsupported");
+  mkdirSync(legacy);
+  writeFileSync(join(legacy, "adventure.json"), "{}");
+  rejected(legacy, ["check"], /module\.md/);
+  rejected(legacy, ["play", "--assistant"], /module\.md/);
+  assert.deepEqual(readdirSync(legacy), ["adventure.json"]);
+  run(root, "create", "other-draft", "--thinking");
+  assert.match(run(root, "check", "other-draft"), /Valid thinking adventure other-draft/);
+  const mixed = join(root, "other-draft");
+  writeFileSync(join(mixed, "adventure.json"), "{}");
+  for (const args of [["check"], ["test"], ["build"], ["play", "--assistant"], ["describe-images"],
+    ["prepare-effect"], ["prepare-voice"], ["voices"]]) rejected(mixed, args, /module\.md/);
+  assert.ok(!existsSync(join(mixed, ".ai-adventure")));
+  assert.ok(!existsSync(join(root, "dist")));
+
+  const story = "river-crossing";
+  const cwd = join(root, story);
+  run(root, "create", story);
+  assert.match(readFileSync(join(cwd, "module.md"), "utf8"), /^id: river-crossing$/m);
+  assert.ok(existsSync(join(cwd, "tests/rehearsal.md")));
+  assert.ok(!existsSync(join(cwd, "adventure.json")));
+  const guide = readFileSync(join(cwd, "AGENTS.md"), "utf8");
+  assert.match(guide,/ai-adventure video/);
+  assert.match(readFileSync(join(cwd,".gitignore"),"utf8"),/\*\.operation\.json/);
+  assert.equal(readFileSync(instructions, "utf8"), "# Existing project instructions");
+  assert.match(guide, /ai-adventure guide/);
+  assert.match(guide, /play --assistant/);
+  assert.match(guide, /play --openai/);
+  assert.match(guide,/ART-PROMPTS\.md/);
+  assert.match(guide,/describe-images/);
+  assert.match(guide,/PLAYTEST\.md/);
+  assert.match(run(cwd, "check"), /Valid thinking adventure river-crossing/);
+  assert.match(guide,/pre-recorded narration/i);
+  assert.match(guide,/EFFECTS\.md/);
+  assert.match(run(cwd,"prepare-effect","--file","coin.mp3","--kind","event","--text","One coin on stone","--duration","1"),/--generate/);
+  assert.match(run(cwd,"prepare-effect","--music","--file","score.mp3","--kind","ambience","--text","Sparse strings","--duration","120"),/Eleven Music.*120 seconds/);
+  mkdirSync(join(cwd,"voices"));
+  writeFileSync(join(cwd,"voices","voices.json"),JSON.stringify({narrator:"Guide",
+    voices:[{name:"Guide",description:"A warm, familiar storyteller.",fallback:"Talia"}]}));
+  assert.match(guide,/NARRATION\.md/);
+  mkdirSync(join(cwd,"narration"));
+  writeFileSync(join(cwd,"narration","narration.json"),JSON.stringify({narration:[
+    {file:"welcome.mp3",kind:"narration",description:"Greeting.",text:"Welcome."}]}));
+  assert.match(run(cwd,"voices","--name","Guide","--audition","--text","Low and warm with a lively lilt."),/--generate/);
+  assert.match(run(cwd,"prepare-voice","--file","welcome.mp3"),/1 new readings/);
+  writeFileSync(join(cwd,"narration","welcome.mp3"),"ID3:welcome");
+  assert.match(run(cwd, "test"), /Rehearse the opening/);
+  rejected(cwd, ["play", "--openai"], /OPENAI_API_KEY/);
+  await preview(cwd, story, false);
+  await preview(cwd, story, false, true);
+  writeFileSync(join(cwd, ".env"), "OPENAI_API_KEY=sample-never-sent");
+  await preview(cwd, story, true);
+  writeFileSync(join(cwd,"ART-PROMPTS.md"),"Private author history.");
+  run(cwd, "build");
+  const output = join(root, "dist", "thinking", story);
+  assert.ok(existsSync(join(output, "module.md")));
+  assert.doesNotMatch(readdirSync(output).join(" "), /tests|AGENTS|ART-PROMPTS|\.env|\.ai-adventure/);
+  const dir = join(cwd, "images");
+  mkdirSync(dir);
+  const file = "dock.webp";
+  copyFileSync(new URL("../tests/shared/fixtures/cover.webp", import.meta.url), join(dir, file));
+  const imagesFile = join(dir, "images.json");
+  writeFileSync(imagesFile, JSON.stringify({theme:"journal", images:[
+    {file,kind:"location",description:"At the dock.",caption:"A dock."}
+  ]}));
+  const {review,revision,key} = JSON.parse(run(cwd,"describe-images"));
+  const [copy] = readdirSync(review.directory);
+  assert.equal(key[copy],file);
+  assert.deepEqual(readFileSync(join(review.directory,copy)), readFileSync(join(dir,file)));
+  rmSync(review.directory, {recursive:true});
+  const updated = "At the dock. Planks lead left.";
+  const input = JSON.stringify({revision,images:[{file,description:updated}]});
+  execFileSync(process.execPath,[bin,"describe-images","--apply"], {...options,cwd,input});
+  assert.equal(JSON.parse(readFileSync(imagesFile)).images[0].description,updated);
+  run(cwd,"check");
+  console.log("Thinking installed authoring, build, assistant turn and paid preview startup passed.");
 } finally {
   rmSync(root, { recursive: true, force: true, maxRetries: 3 });
 }

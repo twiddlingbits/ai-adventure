@@ -1,4 +1,4 @@
-name: Play both starters in Electron
+name: Play the Thinking starter in Electron
 on:
   workflow_call:
     inputs:
@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Install the package into a fresh app and play both built games
+      - name: Install the package into a fresh app and play the built game
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
@@ -41,15 +41,13 @@ jobs:
           Set-Location -LiteralPath $env:RUNNER_TEMP
           npm install --prefix $app --ignore-scripts --no-save --no-fund --no-audit $package '@electric-sql/pglite@0.5.8'
           $cli = Join-Path $app 'node_modules/.bin/ai-adventure.cmd'
-          foreach ($mode in 'classic','thinking') {
-            & $cli create $mode "--$mode"
-            & $cli build $mode --out (Join-Path $app games)
-          }
+          & $cli create the-waiting-boat
+          & $cli build the-waiting-boat --out (Join-Path $app games)
           Rename-Item -LiteralPath (Join-Path $runtime electron.exe) -NewName AdventureTest.exe
           $env:ADVENTURE_RESULT = Join-Path $env:RUNNER_TEMP 'desktop-result.txt'
           $run = Start-Process -FilePath (Join-Path $runtime AdventureTest.exe) -WindowStyle Hidden -Wait -PassThru
           Get-Content -LiteralPath $env:ADVENTURE_RESULT
           if ($run.ExitCode -ne 0) { throw "Electron exited with $($run.ExitCode)" }
-          if ((Get-Content -LiteralPath $env:ADVENTURE_RESULT -Tail 1) -ne 'Both games passed') {
+          if ((Get-Content -LiteralPath $env:ADVENTURE_RESULT -Tail 1) -ne 'Desktop game passed') {
             throw 'The desktop test did not complete'
           }

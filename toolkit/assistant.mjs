@@ -17,23 +17,19 @@ function scratch(projectDir) {
 }
 
 // Only this adapter translates assistant shorthand. The ordinary Game Master
-// still checks every tool argument, narration, hint and notebook edit.
+// still checks every tool argument, narration, scene and notebook edit.
 function output(request, answer) {
   if (!object(answer) || answer.id !== request.id) throw stale();
   const count = Object.keys(answer).length;
   if (count === 3 && object(answer.args) && request.tools.some(tool => tool.name === answer.tool)) {
     return { type: "function_call", name: answer.tool, call_id: request.id, arguments: JSON.stringify(answer.args) };
   }
-  const text = request.format === "json"
-    ? object(answer.json) && JSON.stringify(answer.json)
-    : typeof answer.text === "string" && answer.text.trim();
-  if (count !== 2 || !text) {
-    if (request.format === "json") throw Error("Reply with id and a json object following the Game Master instructions.");
+  if (count !== 2 || !object(answer.json)) {
     throw Error(request.tools.length
-      ? "Reply with id and text, or id, an offered tool and an args object."
-      : "Reply with id and text.");
+      ? "Reply with id and a json object, or id, an offered tool and an args object."
+      : "Reply with id and a json object following the Game Master instructions.");
   }
-  return { type: "message", role: "assistant", content: [{ type: "output_text", text }] };
+  return { type: "message", role: "assistant", content: [{ type: "output_text", text: JSON.stringify(answer.json) }] };
 }
 
 export function privateDirectory(projectDir) {
@@ -69,9 +65,9 @@ export function assistantBridge(projectDir) {
   async function send(body, signal) {
     const stop = signal ? AbortSignal.any([shutdown.signal, signal]) : shutdown.signal;
     stop.throwIfAborted();
-    const { instructions, input, tools = [], text } = JSON.parse(body);
+    const { input, tools = [] } = JSON.parse(body);
     const id = randomUUID();
-    const request = { id, instructions, input, tools, format: text?.format?.type === "json_object" ? "json" : "text" };
+    const request = { id, input, tools, format: "json" };
     const folder = join(scratch(projectDir), `gm-${process.pid}-${id}`);
     mkdirSync(folder, { mode: 0o700 });
     pending.add(folder);

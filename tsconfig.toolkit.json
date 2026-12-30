@@ -12,11 +12,9 @@
   "include": [
     "toolkit/cli.mjs",
     "toolkit/index.mjs",
-    "scripts/classic/try-adventure.mjs",
     "game-server/index.ts",
     "game-server/storage/postgres.ts",
     "game-server/storage/pglite.ts",
-    "player/classic/main.ts",
     "player/thinking/index.mjs"
   ]
 }

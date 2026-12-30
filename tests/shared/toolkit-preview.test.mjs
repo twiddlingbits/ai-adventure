@@ -7,20 +7,17 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { gameHandler } from "../../game-server/classic/game-api.ts";
-import { memoryStore } from "../../game-server/storage/index.ts";
 import { buildPlayer } from "../../toolkit/preview-build.mjs";
 import { startPreviewServer } from "../../toolkit/preview.mjs";
-import starter from "../../authoring/classic/templates/starter.json" with { type: "json" };
 
 const directory = mkdtempSync(join(tmpdir(), "adventure preview "));
 const playerDir = join(directory, "player");
-const cover = readFileSync(new URL("../../authoring/classic/templates/cover.webp", import.meta.url));
+const cover = readFileSync(new URL("./fixtures/cover.webp", import.meta.url));
 const secret = "private-canary";
 before(() => buildPlayer(playerDir));
 after(() => rmSync(directory, { recursive: true, force: true }));
 
-test("reusing the preview bundle for a catalog preserves the responsive grid and both headings", () => {
+test("reusing the preview bundle for a catalog preserves the responsive grid and heading", () => {
   const css = JSON.parse(readFileSync(join(playerDir, "assets.json"), "utf8"))
     .filter(file => file.endsWith(".css"))
     .map(file => readFileSync(join(playerDir, file), "utf8")).join("\n");
@@ -37,7 +34,7 @@ function project(files) {
     if (part !== "images" || files["images/images.json"]) mkdirSync(join(folder, part));
   }
   for (const [name, data] of Object.entries({
-    ".env": secret, ".ai-adventure/request.json": secret, "tests/commands.json": secret, ...files,
+    ".env": secret, ".ai-adventure/request.json": secret, "tests/rehearsal.md": secret, ...files,
   })) writeFileSync(join(folder, name), data);
   return folder;
 }
@@ -150,24 +147,18 @@ test("private state distinguishes two endings across Undo without copying player
   assert.deepEqual(rows[3].playtest.issues,[]);
 });
 
-test("Classic preview runs the draft privately, with one paid adapter call per round and no repeat on retry", async t => {
-  const adventure = { ...starter, id: "private-draft", title: "The Draft" };
-  adventure.objectives = [{ ...starter.objectives[0], gmSolution: [secret] }];
-  const folder = project({ "adventure.json": JSON.stringify(adventure), "cover.webp": cover });
+test("paid preview serves only public assets and retries never repeat a model call", async t => {
+  const folder = project({ "module.md": '---\nid: private-draft\ntitle: "Draft"\n---\n' + secret, "cover.webp": cover });
   const calls = [];
   const send = async body => {
-    calls.push(body);
-    if (calls.length === 1) return output({
-      type: "function_call", name: "attempt_action", call_id: "1",
-      arguments: JSON.stringify({ verb: "take", targetId: "kite" }),
-    });
-    return reply("The kite tugs at your hand.");
+    calls.push(JSON.parse(JSON.parse(body).input[2].content).phase);
+    return testGM(body);
   };
   const { url, close } = await startPreviewServer(folder, { playerDir, send, assistant: false });
   t.after(close);
   assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
   const visit = browser(url);
-  for (const path of ["/", "/classic.html?story=private-draft"]) {
+  for (const path of ["/", "/index.html?story=private-draft"]) {
     const html = await visit(path);
     assert.match(html, /OpenAI · paid API/);
     assert.doesNotMatch(html, /Take a Lantern|analytics|about\.html|history\.html|canonical|turnzero|__GM/);
@@ -175,29 +166,28 @@ test("Classic preview runs the draft privately, with one paid adapter call per r
     assert.ok(scripts.length);
     for (const [, asset] of scripts) {
       const code = await visit(asset);
-      assert.doesNotMatch(code, /Take a Lantern|take-a-lantern|adventure\.webp|catalog\.json|gmSolution|private-draft/);
+      assert.doesNotMatch(code, /Take a Lantern|take-a-lantern|adventure\.webp|catalog\.json|private-draft/);
     }
   }
-  for (const path of ["/.env", "/.ai-adventure/request.json", "/tests/commands.json", "/adventure.json",
+  for (const path of ["/.env", "/.ai-adventure/request.json", "/tests/rehearsal.md", "/module.md",
     "/assets.json", "/assets/%2e%2e/.env", "/%2e%2e%2f.env", "/player/index.html", "/catalog.json"])
     await visit(path, undefined, 404);
   await visit("/api/game", { action: "catalog" }, 404);
-  await visit("/api/thinking", undefined, 404);
-  const sendGame = data => visit("/api/classic", data);
-  const { stories } = await sendGame({ action: "catalog" });
+  await visit("/api/classic", { action: "catalog" }, 404);
+  await visit("/classic.html", undefined, 404);
+  const sendGame = data => visit("/api/thinking", data);
+  const { stories, revision } = await sendGame();
   assert.deepEqual(stories.map(s => s.id), ["private-draft"]);
   assert.deepEqual(await visit("/covers/" + stories[0].cover), cover);
-  const { runId, revision } = await sendGame({ action: "start", storyId: adventure.id });
-  assert.equal(calls.length, 0);
-  const move = { runId, revision, action: "submit", requestId: randomUUID(), text: "pick it up" };
+  const start = { action: "start", id: randomUUID(), revision, story: "private-draft" };
+  const opening = await sendGame(start);
+  assert.deepEqual(await sendGame(start), opening);
+  const move = { action: "move", id: randomUUID(), revision: opening.revision, text: "look" };
   const result = await sendGame(move);
-  assert.deepEqual(result.scene.inventory, ["Kite"]);
-  assert.match(result.transcript[0].reply, /tugs at your hand/);
+  assert.equal(result.game.history[0].reply, "The river glints.");
   assert.deepEqual(await sendGame(move), result);
-  assert.equal(calls.length, 2);
-  assert.ok(calls.every(body => !body.includes(secret)));
-  assert.deepEqual((await sendGame({ runId, revision: result.revision, requestId: randomUUID(), action: "undo" })).scene.inventory, []);
-  assert.equal((await browser(url)("/api/classic", { action: "catalog" })).stories[0].saved, undefined);
+  assert.deepEqual(calls, ["start", "move"]);
+  assert.equal((await browser(url)("/api/thinking")).game, null);
 });
 
 test("Thinking preview protects the module, notebook and discoveries across sessions, failures and undo", async t => {
@@ -258,36 +248,15 @@ test("Thinking preview protects the module, notebook and discoveries across sess
   assert.equal(requests.length, 3);
 });
 
-test("only a loopback coding assistant can keep a Classic turn open past the paid lease", async () => {
-  assert.throws(() => gameHandler({ origin: "https://game.example", localAssistant: true }), /loopback/);
-  const origin = "http://127.0.0.1:3000";
-  let now = 0;
-  const handler = gameHandler({ origin, localAssistant: true, mode: "live", adventures: [starter],
-    store: memoryStore(), now: () => now, master: () => ({ converse: async () => {
-      now += 3 * 60_000;
-      return "The kite flutters.";
-    } }) });
-  const post = (data, cookie = "") => handler(new Request(origin, { method: "POST", body: JSON.stringify(data),
-    headers: { origin, cookie, "content-type": "application/json" } }));
-  const initial = await post({ action: "start" });
-  const { runId, revision } = await initial.json();
-  const result = await post({ action: "submit", requestId: randomUUID(), text: "What is that?", runId, revision },
-    initial.headers.get("set-cookie"));
-  assert.equal(result.status, 200);
-  assert.equal(now, 180_000);
-});
-
 test("desktop play uses the private protocol, keeps saves separate and survives restart", async () => {
   const db = join(directory, "desktop saves");
-  const template = readFileSync(new URL("../../toolkit/templates/thinking/module.md", import.meta.url));
-  const games = {
-    classic: project({ "adventure.json": JSON.stringify(starter), "cover.webp": cover }),
-    thinking: project({ "module.md": template }),
-  };
+  const template = readFileSync(new URL("../../toolkit/templates/thinking/module.md", import.meta.url), "utf8");
+  const games = [project({ "module.md": template }),
+    project({ "module.md": template.replace("id: the-waiting-boat", "id: second-boat") })];
   const origin = "adventure://game";
-  const handles = store => Object.entries(games).map(([mode, folder]) => {
-    const handle = createLocalGame(folder, { playerDir, send: testGM(mode), assistant: false, store });
-    return async (body, path = "/api/" + mode, status = 200) => {
+  const handles = store => games.map(folder => {
+    const handle = createLocalGame(folder, { playerDir, send: testGM, assistant: false, store });
+    return async (body, path = "/api/thinking", status = 200) => {
       const res = await handle(new Request(origin + path, body && {
         method: "POST", body: JSON.stringify(body), headers: { origin, "content-type": "application/json" },
       }));
@@ -300,19 +269,14 @@ test("desktop play uses the private protocol, keeps saves separate and survives 
   try {
     // A durable desktop profile must not inherit the CLI's 100-call lifetime.
     for (let n = 0; n < 100; n++) assert.equal(await store.reserveCall(100), true);
-    const [classic, thinking] = handles(store);
-    assert.match(await classic(undefined, "/"), /Local game/);
-    assert.doesNotMatch(await thinking(undefined, "/"), /Progress lasts|Local preview|__GM/);
+    const [thinking, second] = handles(store);
+    const html = await thinking(undefined, "/");
+    assert.match(html, /Local game/);
+    assert.doesNotMatch(html, /Progress lasts|Local preview|__GM/);
     await thinking(undefined, "/module.md", 404);
-    await classic(undefined, "/adventure.json", 404);
-    const handle = createLocalGame(games.classic, { playerDir, send: testGM("classic") });
+    const handle = createLocalGame(games[0], { playerDir, send: testGM });
     for (const req of [new Request("https://game/"), new Request(origin + "/", {headers: {origin: "https://elsewhere.test"}})])
       assert.equal((await handle(req)).status, 403);
-    const { runId, revision } = await classic({ action: "start", storyId: starter.id });
-    const take = { action: "submit", requestId: randomUUID(), runId, revision, text: "take kite" };
-    const result = await classic(take);
-    assert.deepEqual(result.scene.inventory, ["Kite"]);
-    assert.deepEqual(await classic(take), result);
     const start = await thinking({ id: randomUUID(), action: "start", revision: (await thinking()).revision, story: "the-waiting-boat" });
     assert.equal(start.game.opening, "A light shines across the river.");
     assert.deepEqual(start.game.history, []);
@@ -320,13 +284,18 @@ test("desktop play uses the private protocol, keeps saves separate and survives 
     const response = await thinking(turn);
     assert.equal(response.game.history[0].reply, "The river glints.");
     assert.deepEqual(await thinking(turn), response);
+    const other = await second();
+    assert.equal(other.game, null);
+    await second({ id: randomUUID(), action: "start", revision: other.revision, story: "second-boat" });
   } finally {
     await store.close();
   }
   const reopened = await pgliteStore(db);
   try {
-    const [classic, thinking] = handles(reopened);
-    assert.ok((await classic({ action: "catalog" })).stories[0].saved);
+    const [thinking, second] = handles(reopened);
+    const { game } = await second();
+    assert.equal(game.story, "second-boat");
+    assert.deepEqual(game.history, []);
     assert.equal((await thinking()).game.history[0].reply, "The river glints.");
   } finally {
     await reopened.close();

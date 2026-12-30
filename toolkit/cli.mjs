@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,8 +9,8 @@ import { sourceFile } from "../game-server/shared/adventure-folder.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const help = `AI Adventure
-  ai-adventure create <folder> [--classic | --thinking]
-  ai-adventure guide [--classic | --thinking]
+  ai-adventure create <folder> [--thinking]
+  ai-adventure guide [--thinking]
   ai-adventure check [folder]
   ai-adventure describe-images [folder] [--apply]   Blind review, then apply JSON on stdin
   ai-adventure video --help   Generate, extend, resume or prepare video illustrations
@@ -33,27 +32,20 @@ For private Thinking feedback, add --playtest. One file per run in .ai-adventure
 For paid play, put OPENAI_API_KEY in the adventure's .env and use --openai.
 For optional paid Thinking speech, supply ELEVENLABS_API_KEY and use --voice.
 Use the same private key for authoring. Add --allow-voice-design to play --voice only to authorize up to two paid designs and saves.
-Use a new lowercase folder name for create. The default engine is Classic.`;
+Use a new lowercase folder name for create. Write your Thinking adventure in module.md.`;
 
-function create(dir, engine) {
+function create(dir) {
   const id = basename(dir);
   if (!/^[a-z][a-z0-9-]{0,39}$/.test(id) || /^(constructor|con|prn|aux|nul|com\d|lpt\d)$/.test(id))
     throw Error("Choose a short lowercase folder name such as lost-city.");
-  const template = engine === "classic" ? join(root, "authoring/classic/templates") :
-    join(root, "toolkit/templates/thinking");
+  const template = join(root, "toolkit/templates/thinking");
+  const module = sourceFile(template, "module.md").toString("utf8");
   mkdirSync(dir);
-  if (engine === "classic") {
-    const data = JSON.parse(sourceFile(template,"starter.json"));
-    writeFileSync(join(dir, "adventure.json"), JSON.stringify({...data,id}, null, 2) + "\n");
-    cpSync(join(template,"cover.webp"),join(dir,"cover.webp"));
-  } else {
-    const module = sourceFile(template,"module.md").toString("utf8");
-    writeFileSync(join(dir,"module.md"),module.replace(/^id: .+$/m,"id: "+id));
-  }
+  writeFileSync(join(dir, "module.md"), module.replace(/^id: .+$/m, "id: " + id));
   cpSync(join(template, "tests"), join(dir, "tests"), { recursive: true });
   writeFileSync(join(dir, ".gitignore"), ".env*\n.ai-adventure/\n*.operation.json\nnode_modules/\ndist/\n");
   cpSync(join(root, "toolkit/AUTHOR.md"), join(dir, "AGENTS.md"));
-  console.log("Created " + engine + " draft in " + dir + "\n" +
+  console.log("Created thinking draft in " + dir + "\n" +
     "Run these commands in that folder.\n  ai-adventure check\n  ai-adventure test\n" +
     "  ai-adventure play --assistant   Your coding assistant runs gm next and gm reply. No key needed.\n" +
     "  ai-adventure play --openai      Paid calls using OPENAI_API_KEY in a private .env file.\n" +
@@ -111,8 +103,7 @@ async function main([command, ...args]) {
     return assistantCommand(process.cwd(), args);
   }
   const boolean = {type:"boolean"}, string = {type:"string"};
-  const engines = { classic:boolean, thinking:boolean };
-  const flags = { create:engines, guide:engines, check:{}, test:{}, build:{out:string},
+  const flags = { create:{thinking:boolean}, guide:{thinking:boolean}, check:{}, test:{}, build:{out:string},
     "describe-images":{apply:boolean},
     voices:{search:string,shared:boolean,page:string,sync:boolean,name:string,bind:string,owner:string,add:boolean,
       audition:boolean,text:string,sample:string,seed:string,generate:boolean,select:string,save:boolean},
@@ -120,17 +111,16 @@ async function main([command, ...args]) {
     "prepare-effect":{music:boolean,file:string,kind:string,text:string,duration:string,generate:boolean},
     play:{assistant:boolean, openai:boolean, playtest:boolean, voice:boolean, "allow-voice-design":boolean,port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
-  const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:true });
-  if (positionals.length > 1 || (values.assistant && values.openai) || (values.thinking && values.classic))
-    throw Error(help);
-  const engine = values.thinking ? "thinking" : "classic";
-  if (command === "guide") return console.log(join(root,"authoring",engine,"README.md"));
+  const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:command !== "guide" });
+  if (positionals.length > 1 || (values.assistant && values.openai)) throw Error(help);
+  if (command === "guide") return console.log(join(root,"authoring/thinking/README.md"));
   if (command === "create") {
     if (!positionals[0]) throw Error(help);
-    return create(resolve(positionals[0]), engine);
+    return create(resolve(positionals[0]));
   }
   const dir = realpathSync(positionals[0] ?? ".");
   if (command === "describe-images") {
+    sourceEngine(dir);
     const { describeImages } = await import("./describe-images.mjs");
     return console.log(JSON.stringify(await describeImages(dir, values.apply), null, 2));
   }
@@ -139,7 +129,7 @@ async function main([command, ...args]) {
     const {prepareEffect} = await import("./effects.mjs");
     return prepareEffect(dir,values);
   }
-  if (command==="voices" || command==="prepare-voice") sourceEngine(dir,"thinking");
+  if (command==="voices" || command==="prepare-voice") sourceEngine(dir);
   if (command==="voices") {
     const {voiceCommand} = await import("./casting.mjs");
     return console.log(JSON.stringify(await voiceCommand(dir,values),null,2));
@@ -150,20 +140,10 @@ async function main([command, ...args]) {
   }
   const entry = prepare(dir);
   if (values["allow-voice-design"] && !values.voice) throw Error("Voice Design during play requires --voice.");
-  if (values.voice && entry.engine!=="thinking")
-    throw Error("Speech is for Thinking adventures only.");
-  if (values.playtest && entry.engine !== "thinking") throw Error("--playtest is for Thinking adventures only.");
   if (command === "play") return preview(dir, values);
   console.log("Valid " + entry.engine + " adventure " + entry.id);
   if (command === "check") return;
-  if (entry.engine === "thinking") {
-    console.log("Module size, identity and picture references checked. Rehearse the opening and scenarios in tests/ with your GM to test the story.");
-    return;
-  }
-  const result = spawnSync(process.execPath, [join(root,"scripts/classic/try-adventure.mjs"), "--tests", dir],
-    { stdio:"inherit", windowsHide:true });
-  if (result.error) throw result.error;
-  process.exitCode = result.status ?? 1;
+  console.log("Module size, identity and picture references checked. Rehearse the opening and scenarios in tests/ with your GM to test the story.");
 }
 
 main(process.argv.slice(2)).catch(error => {

@@ -1,8 +1,7 @@
 import { once } from "node:events";
-import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { pipeline } from "node:stream/promises";
-import { join } from "node:path";
+import { sourceEngine } from "../scripts/shared/build-adventure.mjs";
 import { playerHandler } from "../game-server/local.mjs";
 import { playtestHistory } from "./playtest-history.mjs";
 
@@ -15,8 +14,7 @@ import { playtestHistory } from "./playtest-history.mjs";
  */
 export async function startPreviewServer(projectDir, { port = 0, ...options }) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error("Invalid preview port.");
-  if (options.playtest && !existsSync(join(projectDir, "module.md")))
-    throw Error("Private playtest history is for Thinking adventures only.");
+  if (options.playtest) sourceEngine(projectDir);
   const server = createServer(async (req, res) => {
     if (req.headers.host !== host || !req.url.startsWith("/")) return res.writeHead(403).end();
     try {
