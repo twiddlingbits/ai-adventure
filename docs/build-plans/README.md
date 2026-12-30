@@ -5,6 +5,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
 | 06AR | AI Adventure Kit and aak | Complete | [Plan](06ar-kit/PLAN.md) · [Results](06ar-kit/RESULTS.md) · [v0.6.0](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.0) |
+| 06AS | Upgrade guidance and trusted publishing | In progress | [Plan](06as-upgrade/PLAN.md) |
 | 06AQ | Thinking-only toolkit | Complete | [Plan](06aq-thinking-only/PLAN.md) · [Results](06aq-thinking-only/RESULTS.md) · `30bd36c` |
 | 05G | Public guest play | Verified in production | [Plan](05g-public-guests/PLAN.md) · [Results](05g-public-guests/RESULTS.md) |
 | 04A | Thinking experiment | Complete locally. Research only | [Plan](04a-thinking-experiment/PLAN.md) · [Study](04a-thinking-experiment/STUDY.md) · [Results](04a-thinking-experiment/RESULTS.md) · `ac1cf89` |
