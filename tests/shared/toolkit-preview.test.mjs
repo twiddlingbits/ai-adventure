@@ -301,3 +301,14 @@ test("desktop play uses the private protocol, keeps saves separate and survives 
     await reopened.close();
   }
 });
+
+test("embedded media policy enables audio blobs only for games with audio", async () => {
+  const folder = project({"module.md":'---\nid: lights\ntitle: "Lights"\n---\nStart on the pier.'});
+  for (const speech of [undefined, {}]) {
+    const handle = createLocalGame(folder, { playerDir, send:testGM, speech });
+    const response = await handle(new Request("adventure://game/"));
+    assert.equal(response.status, 200);
+    const policy = response.headers.get("content-security-policy");
+    assert.ok(policy.endsWith("form-action 'self'" + (speech ? "; media-src 'self' blob:" : "")), policy);
+  }
+});

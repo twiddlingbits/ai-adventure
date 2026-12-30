@@ -5,7 +5,7 @@ export interface Listing {
   cover?: string;
 }
 
-// Both engines may pass full, private folder entries. Pick only public fields.
+// Callers may pass full, private folder entries. Pick only public fields.
 export function publicStoryCard(
   { id, title }: { id: string; title: string },
   { description, difficulty, duration, cover }: Listing = {},

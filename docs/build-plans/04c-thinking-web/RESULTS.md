@@ -4,7 +4,7 @@
 
 ## Matched play
 
-Use the [comparison runner](../../../scripts/shared/compare-modes.mjs) with the [synthetic routes](../../../tests/shared/cases/paired-stories.mjs). Each mode ran 72 moves on Terra with standard service. Classic used its callable tools and no reasoning effort. Thinking used low reasoning effort, the whole module and ordered notebook edits. This measures the two configurations together.
+Use the [comparison runner](https://github.com/twiddlingbits/ai-adventure/blob/7eaa52e5372e33613696ccd285e3e65050993d96/scripts/shared/compare-modes.mjs) with the [synthetic routes](../../../tests/shared/cases/paired-stories.mjs). Each mode ran 72 moves on Terra with standard service. Classic used its callable tools and no reasoning effort. Thinking used low reasoning effort, the whole module and ordered notebook edits. This measures the two configurations together.
 
 | Measure | Classic | Thinking |
 | --- | ---: | ---: |

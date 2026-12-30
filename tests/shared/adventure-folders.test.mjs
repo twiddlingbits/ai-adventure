@@ -162,6 +162,7 @@ test("a folder can travel without the menu, unused art, test cases or author not
   assert.throws(()=>buildMenu(out,engine=>engine==="thinking" ? [draft,draft] : []),/Repeated/);
   writeFileSync(join(draft,"adventure.json"),"{}");
   assert.throws(()=>buildAdventure(draft,out),/Expected one/);
+  assert.throws(()=>readThinkingFolder(draft),/Expected one/);
   rmSync(draft,{recursive:true});
   assert.deepEqual([...readThinkingFolder(game).art.assets.keys()].sort(),expectedArt);
   assert.deepEqual(JSON.parse(readFileSync(join(game,"listing.json"))),card);

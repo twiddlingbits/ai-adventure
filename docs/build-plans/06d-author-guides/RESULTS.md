@@ -4,7 +4,7 @@ The [guide](../../../authoring/README.md) starts with a desktop AI assistant and
 
 ## What changed
 
-- Classic starts with a puzzle and links to design advice, the tram walkthrough, timing and a task-based JSON reference. The package includes the approved [execution lifecycle](../../architecture/execution-lifecycle.md) verbatim after page metadata. The spec did not change.
+- Classic starts with a puzzle and links to design advice, the tram walkthrough, timing and a task-based JSON reference. The package includes the approved [execution lifecycle](https://github.com/twiddlingbits/ai-adventure/blob/7eaa52e5372e33613696ccd285e3e65050993d96/docs/architecture/execution-lifecycle.md) verbatim after page metadata. The spec did not change.
 - Thinking starts with an illustrated scene. The guide covers lighting, changing objects, reverse views, consistent viewpoints, handouts and what players can actually see. Tests exercise both directions of the Bees orchard with different gate and swarm states.
 - The publishing guide compares local play, submission to Take a Lantern, independent hosting, Electron and mobile. It explains who supplies the Game Master and which files reach players.
 - The website groups chapters by engine. The Classic reference keeps each field, type, explanation and example together on small screens. The site changes live in Take a Lantern.

@@ -36,11 +36,19 @@ export function parseModule(text) {
   return {id,title,module:validateModule(header.input.slice(header[0].length))};
 }
 
+export function requireModule(directory) {
+  if (!existsSync(join(directory,"module.md")) ||
+      ["adventure.json","starter.json"].some(file=>existsSync(join(directory,file))))
+    throw Error("Expected one Thinking adventure with module.md in "+directory);
+}
+
 export function readModule(directory) {
+  requireModule(directory);
   return parseModule(sourceFile(directory,"module.md").toString("utf8")).module;
 }
 
 export function readThinkingFolder(directory,withPictures = true,{preparingNarration=false,reviewImages=false} = {}) {
+  requireModule(directory);
   const {id,title,module} = parseModule(sourceFile(directory,"module.md").toString("utf8"));
   const story = {id,title, ...listingFor(directory), ...coverFor(directory,"thinking",id),
     module, hash:createHash("sha256").update("thinking-gm-start\0").update(module).digest("hex")};

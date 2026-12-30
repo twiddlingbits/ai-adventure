@@ -37,11 +37,11 @@ Ask your assistant to open the new folder, read `AGENTS.md` and help you change 
 
 > Help me make a Thinking adventure on a foggy pier. Let me try one playable scene before we expand it. Ask how hard the puzzle should be. Plan the opening picture and what changes when the ferry arrives. Follow the generated AGENTS.md and be my Game Master without an API key.
 
-To install the toolkit globally and create a starter yourself, run these commands in a terminal. Choose a new folder name. Thinking is the default, so you can omit `--thinking`.
+To install the toolkit globally and create a starter yourself, run these commands in a terminal. Choose a new folder name. The `--thinking` flag also selects the right starter in older releases.
 
 ```sh
 npm install --global ai-adventure
-ai-adventure create river-crossing
+ai-adventure create river-crossing --thinking
 cd river-crossing
 ai-adventure check
 ai-adventure test

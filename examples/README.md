@@ -8,7 +8,7 @@
 | --- | --- |
 | `module.md` | Thinking story. The [YAML header](../authoring/thinking/MODULE.md#write-for-the-game-master) supplies the public ID and title. The Game Master reads the private prose below it and creates the opening scene. See [Thinking Dragon](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/the-dragons-small-lair/). |
 | `listing.json` | Required for [Take a Lantern submissions](../authoring/PUBLISH.md#write-a-catalog-listing). Include exactly `description`, `difficulty` and `duration`. |
-| `cover.webp` | Optional public 16∶9 artwork for either engine. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
+| `cover.webp` | Optional public 16∶9 artwork. Pick an opening scene that gives away no secrets. A lantern stands in if you omit it. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
 
 Standalone games need only `module.md`. Keep the ID stable when moving the folder. Without a listing, the menu has no public description. With one, use `Easy`, `Moderate`, `Hard` or `Expert` and a short estimate such as `10–20 min`. The menu detects whether the game uses illustrations. The cover does not affect that label.
@@ -21,7 +21,7 @@ Keep the scenarios and expected consequences next to the module and follow the [
 
 ## Build and play
 
-Run `npm run dev:adventures` to rebuild the menu and start the local server. Open the address printed in your terminal (normally `http://127.0.0.1:5203/`). The menu starts with **Test + catalog**. Use **Local preview** above the banner to see just **Test** or **Catalog**. The tab remembers your selection. Restart the server after editing a story. The separate development commands still read source directly. For setup and paid play see the [project README](../README.md).
+Run `npm run dev` for the paid local preview. Open the address printed in the terminal (normally `http://127.0.0.1:5188/`). The menu includes the local examples and any installed Thinking catalog. Restart the preview after editing a story. See the [setup instructions](../README.md#build-and-play-locally).
 
 For a free file check, run `npm run build:adventure` to build the whole menu or pass one source folder, even if it is absent from the menu.
 
@@ -45,5 +45,3 @@ The separate Take a Lantern website builds a reviewed catalog revision. The engi
 Keep tiny mechanic fixtures with the tests that use them, starter materials in [authoring](../authoring/) and private imports and saves outside Git.
 
 See [the authoring guide](../authoring/README.md) and [shared game requirements](../docs/requirements/shared.md).
-
-One Night at the Cat Cinema is an offline authoring example and a live evaluation fixture. It is absent from the website picker and deployment package.

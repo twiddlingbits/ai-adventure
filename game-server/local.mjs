@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { memoryStore } from "./storage/index.ts";
@@ -72,8 +72,6 @@ export function createLocalGame(projectDir, options) {
 // Internal adapter for the desktop protocol and loopback browser preview.
 export function playerHandler(projectDir, {send, assistant = true, playerDir = bundledPlayer, store = memoryStore(), onPlaytest = undefined, speech}, origin) {
   if (typeof send !== "function") throw Error("A Game Master transport is required.");
-  if (["adventure.json", "starter.json"].some(file => existsSync(join(projectDir, file))) || !existsSync(join(projectDir, "module.md")))
-    throw Error("Choose a Thinking adventure folder with only module.md as its story.");
   const story = readThinkingFolder(projectDir);
   const embedded = origin === desktop;
   const assets = playerAssets(playerDir, story, assistant, embedded, !!speech);
@@ -129,7 +127,7 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
     response.headers.set("Content-Security-Policy",
       "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" +
-      ((speech || story.narration || story.effects) && !""));
+      ((speech || story.narration || story.effects) ? "; media-src 'self' blob:" : ""));
     return response;
   };
 }

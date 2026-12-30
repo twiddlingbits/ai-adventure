@@ -1,16 +1,14 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { localFolders, projectRoot, sourceFile } from "../../game-server/shared/adventure-folder.mjs";
-import { readThinkingFolder } from "../../game-server/thinking/folder.mjs";
+import { readThinkingFolder, requireModule } from "../../game-server/thinking/folder.mjs";
 
 const output = join(projectRoot,"dist/adventures");
 
 export function sourceEngine(directory,expected) {
   if (!lstatSync(directory).isDirectory()) throw Error("Expected an adventure folder: "+directory);
-  const thinking = existsSync(join(directory,"module.md"));
-  const legacy = ["adventure.json","starter.json"].some(file=>existsSync(join(directory,file)));
-  if (!thinking || legacy || (expected && expected !== "thinking"))
-    throw Error("Expected one Thinking adventure with module.md in "+directory);
+  if (expected && expected !== "thinking") throw Error("Unknown adventure format");
+  requireModule(directory);
   return "thinking";
 }
 

@@ -58,7 +58,7 @@ The default in-memory store lasts for the life of the handler. Give each player 
 
 On a website, check the requesting origin, supply the reviewed catalog and enforce spending limits on the server. Apply `postgresMigrations` in order before opening a hosted store. Mount `createThinkingHandler` at `/api/thinking`. The website can render the Markdown under `authoring/` beside the installed package manifest.
 
-The handler reads story folders and builds public cards from each story’s ID, title, optional `listing.json` and cover. Keep the private module, media descriptions and playtest data on the server.
+Load each approved folder with `readThinkingFolder` from `ai-adventure` and pass the resulting `stories` array to `createThinkingHandler`. The handler builds public cards from each story’s ID, title, optional `listing.json` and cover. Keep the private module, media descriptions and playtest data on the server.
 
 ## Add live narration
 

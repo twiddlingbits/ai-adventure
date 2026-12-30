@@ -39,4 +39,4 @@ The [earlier review](RESULTS.md) compared layouts within each model. This follow
 
 The original 72 commands alone cost $0.086881, $0.142418 and $0.875650 for Terra Low, Terra High and Astra Low respectively. Median times were 3.76, 5.51 and 4.94 seconds. Each had 70 cache hits. The 19 rescue moves had 19, 18 and 19 hits respectively. The first Low rescue requests benefited from an already warm cache. The runs overlapped in time with other requests and were not simultaneous matched latency trials.
 
-The extra 129 live requests cost $0.324930. Including the [Classic study](CLASSIC.md), the local 04D meter closed at $5.749629 of $10, including the earlier timeout reservation. No human transcript or live save was used.
+The extra 129 live requests cost $0.324930. Including the [Classic study](https://github.com/twiddlingbits/ai-adventure/blob/7eaa52e5372e33613696ccd285e3e65050993d96/docs/build-plans/04d-thinking-cache/CLASSIC.md), the local 04D meter closed at $5.749629 of $10, including the earlier timeout reservation. No human transcript or live save was used.

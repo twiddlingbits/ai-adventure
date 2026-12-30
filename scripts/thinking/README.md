@@ -10,7 +10,6 @@ These commands assume an engine checkout. Run `npm ci` first. Examples using pub
 
 From the project root, run `npm run dev:thinking`. Open the address printed in your terminal (normally `http://127.0.0.1:5188/`). Try the included text adventures *The Bell in the Fog* and *The Night Post*. A sibling [catalog](https://github.com/twiddlingbits/ai-adventure-catalog) adds illustrated adventures.
 
-To try both engines, run `npm run dev:adventures`. This rebuilds the catalog and [additional local games](../../examples/local-menu.json) on startup. Open the combined menu at the address printed in your terminal (normally `http://127.0.0.1:5203/`).
 
 During Thinking play, use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget.
 
@@ -55,7 +54,7 @@ The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Eit
 | [Editor](../../engine/thinking/notebook-edits.mjs) and [session](../../engine/thinking/session.mjs) | Apply text edits in order and save one complete move. Neither knows the puzzles. |
 | [Browser assets](../../player/thinking/) and [HTTP adapter](../../game-server/thinking/http.mjs) | Present two explicitly selected games on loopback. Serve only named assets, including shared styling. |
 | [Private store](../../game-server/thinking/session-store.mjs) | Commit browser progress and the audit together. Write a separate local review copy after commit. |
-| [Paired trials](compare.mjs) | Run the same [synthetic commands](../../tests/shared/cases/paired-stories.mjs) through Classic and Thinking. This evaluator alone imports Classic rules. |
+| [Paired trials](compare.mjs) | Run the same [synthetic commands](../../tests/shared/cases/paired-stories.mjs) using the text-only Thinking fixtures. |
 
 The local server writes a private SQLite file and a disposable `review-<run>.jsonl` per journey beneath `.local-saves/thinking/`. Inspect a copy of a review file. Never open a second database client against the preview. A record includes story and module hash, request time, model, proposed changes, corrections, cost, final notebook, public scene, reply and outcome. The private history includes earlier branches after undo. There is no transcript download endpoint. A cookie can last 30 days. Local records remain on disk after it expires.
 
