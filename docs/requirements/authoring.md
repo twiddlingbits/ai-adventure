@@ -90,7 +90,7 @@ An author or assistant can [prepare a Thinking video](../../authoring/thinking/I
 
 ### How an authoring assistant tests a draft
 
-**Check the draft locally.** Run `ai-adventure check` and `ai-adventure test` in a disposable copy. These validate the files without a network or model credentials. Keep scenarios, expected results and separate answer keys in `tests/`. The Game Master receives the full module, including secrets, so verify that replies reveal them only when earned.
+**Check the draft locally.** Run `aak check` and `aak test` in a disposable copy. These validate the files without a network or model credentials. Keep scenarios, expected results and separate answer keys in `tests/`. The Game Master receives the full module, including secrets, so verify that replies reveal them only when earned.
 
 **Rehearse the Game Master’s role.** A coding assistant can answer the preview’s opening and move requests through [assistant play](../../authoring/PLAY.md#choose-your-game-master). The assistant itself may need a connection or incur charges. Keep the model briefing out of the player UI. For a blind playtest, give an independent player only the preview and the [spoiler-free brief](../../authoring/PLAYTEST.md).
 
