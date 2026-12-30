@@ -40,7 +40,7 @@ jobs:
           Copy-Item -LiteralPath tests/electron -Destination $app -Recurse
           Set-Location -LiteralPath $env:RUNNER_TEMP
           npm install --prefix $app --ignore-scripts --no-save --no-fund --no-audit $package '@electric-sql/pglite@0.5.8'
-          $cli = Join-Path $app 'node_modules/.bin/ai-adventure.cmd'
+          $cli = Join-Path $app 'node_modules/.bin/aak.cmd'
           & $cli create the-waiting-boat
           & $cli build the-waiting-boat --out (Join-Path $app games)
           Rename-Item -LiteralPath (Join-Path $runtime electron.exe) -NewName AdventureTest.exe

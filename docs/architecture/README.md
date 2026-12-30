@@ -1,4 +1,4 @@
-# How AI Adventure works
+# How AI Adventure Kit works
 
 The [Thinking game flow](thinking.md) follows a move from the player’s words to the saved result. Read it before changing gameplay. Changes to the approved gameplay requirements need explicit human approval.
 
@@ -31,7 +31,7 @@ Hosts can turn the package’s Markdown guides into static pages. The engine che
 
 The player owns **how** a control behaves. The host chooses **which** capabilities it supplies. For example, the player places audio controls and can move a supplied credit into the compact menu. The host decides whether live speech is available and supplies the credit text. See [how to embed the player](../../toolkit/APPS.md).
 
-The [local preview](../../scripts/thinking/README.md) offers explicitly selected [development adventures](../../examples/README.md). An [optional sibling checkout](../decisions/055-independent-checkouts.md) supplies additional Thinking stories from the [release catalog](https://github.com/twiddlingbits/ai-adventure-catalog/blob/main/catalog.json). The picker receives public listings and covers. The server keeps modules private and sends discovered pictures through the Thinking session. See [adventure folders](../decisions/047-adventure-folders.md) and [game identity](../decisions/063-game-identity.md).
+The [local preview](../../scripts/thinking/README.md) offers explicitly selected [development adventures](../../examples/README.md). An [optional sibling checkout](../decisions/055-independent-checkouts.md) supplies additional Thinking stories from the [release catalog](https://github.com/twiddlingbits/take-a-lantern-catalog/blob/main/catalog.json). The picker receives public listings and covers. The server keeps modules private and sends discovered pictures through the Thinking session. See [adventure folders](../decisions/047-adventure-folders.md) and [game identity](../decisions/063-game-identity.md).
 
 Use `thinking/` inside each area for gameplay. Keep the engine independent of providers, web clients and individual stories. Keep private stories, model access, state and receipts behind the backend. Browser code receives only player-visible information. Shared provider and cost code belongs in [game-server/providers](../../game-server/providers/) and presentation assets in [player/shared](../../player/shared/).
 

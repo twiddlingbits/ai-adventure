@@ -80,7 +80,7 @@ Keep each prepared WebP, [silent WebM video](ILLUSTRATIONS.md#direct-a-looping-v
 
 For example, when the landing bell rings, the GM might show the boat arriving, have the ferryman call out and play a single bell strike over the water. The module can suggest the mood in a sentence. No script of triggers is required. A player who cannot see or hear the scene should still have the evidence needed to act.
 
-Run `ai-adventure check` and build into a fresh folder. Play through the moment and Undo it. Compare the player’s experience with `images`, `voices`, `narration` and `effects` in the same [private playtest history](../PLAYTEST.md#read-the-playtest-history).
+Run `aak check` and build into a fresh folder. Play through the moment and Undo it. Compare the player’s experience with `images`, `voices`, `narration` and `effects` in the same [private playtest history](../PLAYTEST.md#read-the-playtest-history).
 
 ## Update an older draft
 

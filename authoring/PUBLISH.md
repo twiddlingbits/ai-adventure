@@ -32,10 +32,10 @@ Keep the manifests on the server and confirm distribution rights for each clip. 
 
 ## Run it on your computer
 
-From the adventure folder, run `ai-adventure check` and `ai-adventure test`. Then choose [how to play](PLAY.md#choose-your-game-master).
+From the adventure folder, run `aak check` and `aak test`. Then choose [how to play](PLAY.md#choose-your-game-master).
 
-- With `ai-adventure play --assistant`, ask your coding assistant to follow the folder’s `AGENTS.md`. It answers requests while its session stays active. No API key is needed.
-- With `ai-adventure play --openai`, put your own key in a private `.env` in the adventure folder. Your API account pays for play.
+- With `aak play --assistant`, ask your coding assistant to follow the folder’s `AGENTS.md`. It answers requests while its session stays active. No API key is needed.
+- With `aak play --openai`, put your own key in a private `.env` in the adventure folder. Your API account pays for play.
 
 Open the address printed in the terminal. It works on that computer. To test with a friend, let them take the keyboard and watch where they hesitate. The preview’s saves disappear when it stops.
 
@@ -45,7 +45,7 @@ This is the simplest way to share a link if you’re happy for your source to be
 
 1. [Test the story](PLAY.md#test-a-change). Include a solution, a failed attempt and a recovery in `tests/`. For illustrated scenes, say which picture should change.
 2. Write [a catalog listing](#write-a-catalog-listing) and decide whether to include a cover.
-3. Follow the [catalog submission guide](https://github.com/twiddlingbits/ai-adventure-catalog#submit-an-adventure). Copy the source, listing, art and tests into one folder under `thinking/`. Add the folder name to the matching list in `catalog.json`.
+3. Follow the [catalog submission guide](https://github.com/twiddlingbits/take-a-lantern-catalog#submit-an-adventure). Copy the source, listing, art and tests into one folder under `thinking/`. Add the folder name to the matching list in `catalog.json`.
 4. Run the catalog checks and open a pull request. Include the intended audience, difficulty and what you playtested. For an update, explain what happens to existing saves.
 
 A reviewer checks the submission. After the catalog change is merged, a separate website release makes it playable. Share the link once you’ve opened it in a fresh browser and tried the first move.
@@ -80,11 +80,11 @@ Budget for hosting and model calls separately. Check [Turn Zero’s current allo
 
 For a private group, give each friend access to your site and set a spending limit before sending the invitation. A Thinking opening or move usually takes one Game Master request. Three optional tool calls and one correction can bring the total to five. Plan for three parts.
 
-1. **Build the game.** In your adventure folder run `ai-adventure build`. By default the playable files go into `dist/thinking/<id>/` beside the source folder. They include private Game Master instructions. Keep them out of the public web directory.
+1. **Build the game.** In your adventure folder run `aak build`. By default the playable files go into `dist/thinking/<id>/` beside the source folder. They include private Game Master instructions. Keep them out of the public web directory.
 2. **Connect the player.** Install the published toolkit as an application dependency. Bundle the matching browser player and page template. In the backend, connect `createThinkingHandler` to `/api/thinking`. The bundled player calls this path on the same origin as the page. If the backend runs elsewhere, forward the API path through your website. The browser sends moves and displays the result. Your backend loads the game and calls the model.
 3. **Keep saves and keys private.** Give each player a separate save. For persistent hosted games, apply `postgresMigrations` in order and connect the PostgreSQL store. Keep the model key in your host’s secret store. Check who can play, validate the requesting origin and limit requests and spending on the server.
 
-See the [toolkit interfaces and examples](https://github.com/twiddlingbits/ai-adventure/blob/main/toolkit/APPS.md). Ask your coding assistant to read `toolkit/APPS.md` and the types from the installed version when writing the integration.
+See the [toolkit interfaces and examples](https://github.com/twiddlingbits/ai-adventure-kit/blob/main/toolkit/APPS.md). Ask your coding assistant to read `toolkit/APPS.md` and the types from the installed version when writing the integration.
 
 ## Package an Electron app
 
@@ -92,7 +92,7 @@ An Electron game can run in a desktop window without opening a local web server.
 
 The AI still needs access to a model. Let players configure their own provider credentials, or route requests through a backend you operate. Never embed your own key in the installer. If the story must stay secret, run the game itself on your backend too.
 
-> Ask my preferences for model access and target operating systems. Use the [Electron example](https://github.com/twiddlingbits/ai-adventure/tree/main/tests/electron) to package my game. Install it in a clean profile, play the opening, quit and reopen it. Show me that the save survived. Leave publishing to me.
+> Ask my preferences for model access and target operating systems. Use the [Electron example](https://github.com/twiddlingbits/ai-adventure-kit/tree/main/tests/electron) to package my game. Install it in a clean profile, play the opening, quit and reopen it. Show me that the save survived. Leave publishing to me.
 
 ## Build a mobile app
 

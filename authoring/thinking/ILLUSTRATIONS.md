@@ -42,7 +42,7 @@ Save this list as `images/images.json`. The two required fields are a `theme` st
 }
 ```
 
-Run `ai-adventure check` and [start a fresh preview](../PLAY.md). Check that the landing appears with the branch nearby and the packet in your inventory. Select **Turn around** twice. The view should change and return without a new move. Pick up the branch and check that its picture travels with it. Undo the pickup. You should see the same introduction and pictures as before.
+Run `aak check` and [start a fresh preview](../PLAY.md). Check that the landing appears with the branch nearby and the packet in your inventory. Select **Turn around** twice. The view should change and return without a new move. Pick up the branch and check that its picture travels with it. Undo the pickup. You should see the same introduction and pictures as before.
 
 To finish the scene, edit a copy of `landing.webp` to add the boat alongside. Give it a new filename, a `location` entry and a description that clearly says when the boat has arrived. Add the new filename to the reverse view’s `from` list if the bank still looks the same. Put the arrival condition in the module so an unsuccessful shout leaves the river empty.
 
@@ -82,11 +82,11 @@ An artist can draw exactly what you asked for and still get the puzzle wrong. **
 
 Start a review whenever an illustration changes **or the story changes what the player should see**. A new character, an object moved into the foreground or a different description of a room can make an untouched illustration wrong.
 
-1. First, [list what should be visible or absent in each affected view](#check-the-story-against-each-view). Keep this in `tests/`. Put the finished WebPs and WebMs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `caption` text. Run `ai-adventure describe-images` from the adventure folder.
+1. First, [list what should be visible or absent in each affected view](#check-the-story-against-each-view). Keep this in `tests/`. Put the finished WebPs and WebMs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `caption` text. Run `aak describe-images` from the adventure folder.
 2. Pass **only the `review` object** to a new vision-capable agent, task or thread with no inherited context. It contains a temporary directory of randomly named copies and the inspection instructions. Keep the filename key, prompts, original names, captions, module, tests and conversation out of that session. If your tool cannot start a fresh reviewer, use a new chat with just the copies and the brief. Mark unseen images unchecked.
 3. Match the observations back to `key`. Account for every ID, including unchanged locations. Mark any missing observation **unchecked**. As the authoring assistant, compare each actual view and its blind observations with your list from step 1. Only then consult `ART-PROMPTS.md` to trace a discrepancy.
 4. Keep the selection condition and add concise visible details to the private `description`. For example, “Until the boat arrives. The rope ends high above the railing. One window shines across the water.” The module and game state decide what is true and reachable. The GM receives the description as text. A reverse view uses `from` and optional `whenVisible`, so review its appearance and public `caption` separately.
-5. Pipe UTF-8 JSON in this form to `ai-adventure describe-images --apply` using the returned `revision` and original filenames. Include only reviewed entries. Each description replaces the whole line, up to 320 characters.
+5. Pipe UTF-8 JSON in this form to `aak describe-images --apply` using the returned `revision` and original filenames. Include only reviewed entries. Each description replaces the whole line, up to 320 characters.
 
 ```json
 {
@@ -164,7 +164,7 @@ Ask your assistant to check what’s installed and set up only the tools you nee
 
 | What you want to do | What you need |
 | --- | --- |
-| Use the toolkit | Node.js 24 or newer and AI Adventure. Check with `node --version` and `ai-adventure video --help`. |
+| Use the toolkit | Node.js 24 or newer and AI Adventure Kit. Check with `node --version` and `aak video --help`. |
 | Prepare a clip locally | [FFmpeg](https://ffmpeg.org/download.html) with VP9 (`libvpx-vp9`) and, for sound, MP3 (`libmp3lame`). Check with `ffmpeg -encoders`. |
 | Generate with Veo | A Google Cloud project with billing, Vertex AI and model access. Follow the [Veo setup](#generate-a-shot-with-google-veo) below. Skip it for downloaded clips. |
 
@@ -177,12 +177,12 @@ Keep source files in a private work folder such as `.ai-adventure/video/` in the
 Download or export an MP4 or WebM. Watch it all the way through. Check the player’s viewpoint, movement and final pose. If it’s ready, one command prepares it for play.
 
 ```sh
-ai-adventure video prepare --video wake.mp4 --output wake.webm --audio wake.mp3
+aak video prepare --video wake.mp4 --output wake.webm --audio wake.mp3
 ```
 
 Omit `--audio` for silent footage or if you want only the picture. The command checks the silent VP9 WebM and can extract the full soundtrack as a separate MP3. The limits are 4 MiB per video and 1 MiB per event sound. For a large export, shorten it or reduce the video rate with `--kbps 1800` (default 2500).
 
-Copy approved files into `images/` and `effects/`. Add the [image entry](#let-a-location-change-once) and [sound event](EFFECTS.md#pair-sound-with-video) to their manifests, then run `ai-adventure check` from the adventure folder. Check both in play. The GM selects the event separately, so keep important clues in the text.
+Copy approved files into `images/` and `effects/`. Add the [image entry](#let-a-location-change-once) and [sound event](EFFECTS.md#pair-sound-with-video) to their manifests, then run `aak check` from the adventure folder. Check both in play. The GM selects the event separately, so keep important clues in the text.
 
 #### Edit shots with FFmpeg or your editor
 
@@ -214,16 +214,16 @@ gcloud auth application-default login
 Replace `my-project` with your project ID. Each command previews one job offline. Check [pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing) and use `--accept-cost` only within the author’s permission and budget. Google receives the prompt and selected media.
 
 ```sh
-ai-adventure video generate --project my-project --start-frame asleep.png --last-frame awake.png --prompt "Fixed view from the bend. A pebble taps the snout. One eye opens. A quiet scrape, then silence." --output wake.mp4
-ai-adventure video extend --project my-project --bucket gs://my-private-bucket/shots --video wake.mp4 --prompt "The eye stays open. The dragon breathes slowly." --output longer.mp4
+aak video generate --project my-project --start-frame asleep.png --last-frame awake.png --prompt "Fixed view from the bend. A pebble taps the snout. One eye opens. A quiet scrape, then silence." --output wake.mp4
+aak video extend --project my-project --bucket gs://my-private-bucket/shots --video wake.mp4 --prompt "The eye stays open. The dragon breathes slowly." --output longer.mp4
 ```
 
-Use a prompt alone, PNG or JPEG boundary frames, or up to three `--ref-image` inputs for an eight-second shot. See `ai-adventure video --help` for options. Extension requires a [compatible clip](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/extend-a-veo-video). It leaves a copy in your Cloud Storage bucket.
+Use a prompt alone, PNG or JPEG boundary frames, or up to three `--ref-image` inputs for an eight-second shot. See `aak video --help` for options. Extension requires a [compatible clip](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/extend-a-veo-video). It leaves a copy in your Cloud Storage bucket.
 
 Keep the private job record beside the MP4. After a timeout, **resume the same job** to avoid a second charge. If the record is empty, check Google Cloud before submitting again.
 
 ```sh
-ai-adventure video resume --operation-file wake.operation.json --output recovered.mp4
+aak video resume --operation-file wake.operation.json --output recovered.mp4
 ```
 
 [Record the prompt](#keep-a-prompt-history) and review the finished clip. Leave credentials and project identifiers out of the history.
@@ -260,7 +260,7 @@ This works for locations, objects, handouts and reverse views. Use a number in s
 For an eight-second introduction in a finished 24 fps edit, use the toolkit to encode the file, then optionally use FFprobe to list its keyframe times in seconds. Look for `0.000000` and `8.000000` in the output. Additional keyframes are fine.
 
 ```sh
-ai-adventure video prepare --video edit.mp4 --loop-start 8 --kbps 1800 --output bend.webm
+aak video prepare --video edit.mp4 --loop-start 8 --kbps 1800 --output bend.webm
 ffprobe -v error -select_streams v:0 -skip_frame nokey -show_entries frame=best_effort_timestamp_time -of csv=p=0 bend.webm
 ```
 
@@ -274,7 +274,7 @@ Test in the game on **desktop and phone**. Watch the introduction, the transitio
 
 Visible video plays automatically when the browser allows it. Test a slow load and blocked autoplay. Keep the text and named actions sufficient to play even if the picture never moves. The GM chooses the scene from your description and the story, independently of the video clock. A finished WebM is silent. To use sound from the master, prepare a separate MP3 and [describe its matching event](EFFECTS.md#pair-sound-with-video). The GM chooses the sound separately; the game does not bind it to the video or guarantee frame-perfect synchronization.
 
-Use the [independent illustration review](#describe-the-finished-illustrations) for video too. Run `ai-adventure describe-images` and pass only its `review` object to a fresh reviewer who can inspect video. The command copies the complete clip under a random name and removes identifying metadata. Keep the module, prompts, original filenames and expected details out of the brief.
+Use the [independent illustration review](#describe-the-finished-illustrations) for video too. Run `aak describe-images` and pass only its `review` object to a fresh reviewer who can inspect video. The command copies the complete clip under a random name and removes identifying metadata. Keep the module, prompts, original filenames and expected details out of the brief.
 
 > Describe the scene and where things are. Watch the entire clip at normal speed. For each ID under `loopStarts`, check the jump from the last frame to that time in seconds. For other videos, describe the final held pose. What moves, appears or disappears? Does anything seem to have changed by the end? Give approximate times for brief or uncertain details. If you could only sample frames, say what you checked and mark the gaps unchecked.
 
@@ -488,12 +488,12 @@ Follow the [visual playtest checklist](../PLAYTEST.md#inspect-the-pictures-on-ev
 
 Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep both source and built `images.json` within 64 KiB, each WebP or WebM within 4 MiB and all pictures together within 24 MiB.
 
-Run `ai-adventure check` in the adventure folder. Then [playtest](../PLAY.md) with the player window at both phone and laptop sizes. In the engine checkout, you can check [the orchard source](https://github.com/twiddlingbits/ai-adventure-catalog/tree/main/thinking/telling-the-bees) in a neighboring catalog clone.
+Run `aak check` in the adventure folder. Then [playtest](../PLAY.md) with the player window at both phone and laptop sizes. In the engine checkout, you can check [the orchard source](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/thinking/telling-the-bees) in a neighboring catalog clone.
 
 ```sh
-node scripts/thinking/check-module.mjs ../ai-adventure-catalog/thinking/telling-the-bees/module.md ../ai-adventure-catalog/thinking/telling-the-bees/images
+node scripts/thinking/check-module.mjs ../take-a-lantern-catalog/thinking/telling-the-bees/module.md ../take-a-lantern-catalog/thinking/telling-the-bees/images
 ```
 
-AI Adventure finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and references between pictures. Start twice to see whether the Game Master picks the right view and keeps hidden routes, items and handouts out of sight. Open each picture to see what it actually shows.
+AI Adventure Kit finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and references between pictures. Start twice to see whether the Game Master picks the right view and keeps hidden routes, items and handouts out of sight. Open each picture to see what it actually shows.
 
 Try a question about reading the book, a failed move followed by “then read it,” and finally a successful reading. Only the last move should reveal the page. The Game Master decides when evidence is due, so test this even when the files pass every check. Then undo the discovery and try another approach.

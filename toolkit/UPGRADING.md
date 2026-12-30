@@ -1,16 +1,18 @@
-# Upgrade AI Adventure
+# Upgrade AI Adventure Kit
 
-The examples use a global install. For a project dependency, use `npm exec --offline -- ai-adventure` in place of `ai-adventure`.
+The examples use a global install. For a project dependency, use `npm exec --offline -- aak` in place of `aak`.
 
-Back up your source folder and try the upgrade on a copy. Follow the sections that apply to your project. Check the [release notes](https://github.com/twiddlingbits/ai-adventure/releases) before replacing a deployed game.
+Back up your source folder and try the upgrade on a copy. Follow the sections that apply to your project. Check the [release notes](https://github.com/twiddlingbits/ai-adventure-kit/releases) before replacing a deployed game.
 
 ## Check compatibility first
 
 This release runs Thinking adventures written in `module.md`. If your app uses a different story format, keep it on its compatible toolkit version while you plan the move. There is no automatic conversion of stories or saves. For a site with several games, verify every game, link and saved journey on a private copy before changing the production dependency.
 
-## Moving from the scoped package
+## Switch to AI Adventure Kit 0.6.0
 
-If you installed the previous CLI globally, uninstall it with `npm uninstall --global @twiddlingbits/ai-adventure` before installing `ai-adventure`. Both use the same command. In apps, replace the old dependency and import prefix with `ai-adventure`, check each subpath against the [current exports](APPS.md) and regenerate the lockfile.
+The npm package is now `ai-adventure-kit` and the only command is `aak`. For a global installation, run `npm uninstall --global ai-adventure` followed by `npm install --global ai-adventure-kit`. If you used the earlier scoped package, uninstall `@twiddlingbits/ai-adventure` instead.
+
+In apps, replace the old dependency and import prefix with `ai-adventure-kit`, check the [exports](APPS.md) and regenerate the lockfile. Update scripts and existing drafts' `AGENTS.md` to use `aak`. For one-off runs use `npx -y ai-adventure-kit`. Keep your story folders and private `.ai-adventure/` files in place. Run `aak check` and `aak test` in each draft.
 
 ## Update a Thinking adventure
 
@@ -30,10 +32,10 @@ Use only those two fields, one per line in either order. Leave the ID unquoted. 
 2. Preserve the existing prose. If you still have a JSON scene block, replace it with prose. Explain where the player starts, what they carry, the known exits, their goal and which clues they can see. Only the body counts toward the 12,000-character limit. Headings are optional. The Game Master uses the prose to write the introduction and fill in the panel.
 3. For illustrated play, remove `opening` from `images/images.json`. Keep `theme` and `images`. Describe when to show each picture. Rename `alt` to `caption`. Keep captions for handouts, reverse views and recorded objects. Omit them for other pictures if redundant. On object and handout recordings use `image` and remove `text` and `description`. Check the MP3 against the caption. Reply recordings still require both fields.
 4. Move your cast to `voices/voices.json` and provide the `voices` array. Give effects a top-level `effects` array with a full MP3 `file`, `kind` (`event` or `ambience`) and `description` for each entry. Replace a video’s old `loop` flag with `"loopStart": 0` for a full loop or omit it for one play. Use a new save for revised media.
-5. Run `ai-adventure check` and `ai-adventure test`. Build into a fresh folder with `ai-adventure build --out ../new-build`. Start a new game and check the introduction, panel and pictures for missing clues or spoilers.
+5. Run `aak check` and `aak test`. Build into a fresh folder with `aak build --out ../new-build`. Start a new game and check the introduction, panel and pictures for missing clues or spoilers.
 
 ## Update an app
 
 Version 0.4 replaces `startPreview` with `startPreviewServer`. Use the public exports in the [app integration guide](APPS.md) in place of raw source paths.
 
-If you use `ai-adventure/thinking` directly, replace `fresh(scene, images)` with `await start(respond, images)`. Your `respond` function now handles both `start` and `move`. Return the accepted notebook as `memory` (a string, or `null` for no change). The server adapter translates the GM’s `edits` into this value. An illustrated start also requires `handout: null` and `newlySolved: []`. The game server handles this for you when you use its request handlers.
+If you use `ai-adventure-kit/thinking` directly, replace `fresh(scene, images)` with `await start(respond, images)`. Your `respond` function now handles both `start` and `move`. Return the accepted notebook as `memory` (a string, or `null` for no change). The server adapter translates the GM’s `edits` into this value. An illustrated start also requires `handout: null` and `newlySolved: []`. The game server handles this for you when you use its request handlers.

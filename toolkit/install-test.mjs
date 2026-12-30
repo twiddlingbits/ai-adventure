@@ -10,11 +10,12 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import manifest from "./package.json" with { type: "json" };
 
-const root = mkdtempSync(join(tmpdir(), "AI Adventure install "));
-assert.equal(manifest.name, "ai-adventure");
+const root = mkdtempSync(join(tmpdir(), "AI Adventure Kit install "));
+assert.equal(manifest.name, "ai-adventure-kit");
 const pkg = join(root, "node_modules", manifest.name);
-const bin = join(pkg, manifest.bin["ai-adventure"]);
-const archive = fileURLToPath(new URL("../dist/ai-adventure-" + manifest.version + ".tgz", import.meta.url));
+assert.deepEqual(manifest.bin, {aak: "./toolkit/cli.mjs"});
+const bin = join(pkg, manifest.bin.aak);
+const archive = fileURLToPath(new URL("../dist/ai-adventure-kit-" + manifest.version + ".tgz", import.meta.url));
 const options = { env: { ...process.env, AI_ADVENTURE_CATALOG: join(root,"not-present") }, cwd: root, windowsHide: true, encoding: "utf8", timeout: 60_000 };
 const run = (cwd, ...args) => execFileSync(process.execPath, [bin, ...args], { ...options, cwd });
 
@@ -104,14 +105,14 @@ try {
   writeFileSync(instructions, "# Existing project instructions");
   execFileSync(process.execPath, [process.env.npm_execpath, "install", "--no-fund", "--no-audit",
     "--ignore-scripts", "--prefer-offline", archive], { ...options, timeout: 120000, stdio: "inherit" });
-  assert.ok(existsSync(join(root, "node_modules/.bin/ai-adventure")));
+  assert.ok(existsSync(join(root, "node_modules/.bin/aak")));
   // Exercise a real npm exec cache install, outside the local project's tree.
-  const empty = mkdtempSync(join(tmpdir(), "AI Adventure one shot "));
+  const empty = mkdtempSync(join(tmpdir(), "AI Adventure Kit one shot "));
   try {
     writeFileSync(join(empty, "package.json"), '{"private":true}');
     const created = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--offline", "--yes",
-      "--package=" + archive, "--", "ai-adventure", "create", "sample", "--thinking"], {...options,cwd:empty});
-    const prefix = "npx -y ai-adventure@" + manifest.version;
+      "--package=" + archive, "--", "aak", "create", "sample", "--thinking"], {...options,cwd:empty});
+    const prefix = "npx -y ai-adventure-kit@" + manifest.version;
     for (const command of ["check", "test", "play --assistant", "play --openai"])
       assert.ok(created.includes(prefix + " " + command), created);
     assert.ok(readFileSync(join(empty, "sample", "AGENTS.md"), "utf8").includes(prefix));
@@ -119,7 +120,7 @@ try {
     rmSync(empty, {recursive:true, force:true, maxRetries:3});
   }
   const files = readdirSync(pkg, { recursive: true }).join("\n").replaceAll("\\","/");
-  assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^(?:adventures|catalog|ai-adventure-catalog)\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
+  assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^(?:adventures|catalog|take-a-lantern-catalog)\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
   assert.doesNotMatch(files, /^(?:src|backend|web|examples|tests|scripts\/toolkit)\/|(?<!\.d)\.m?ts$|analytics-us|manifest\.json/m);
   assert.doesNotMatch(files, /^authoring\/.*\.html?$/im);
   assert.ok(files.includes("authoring/README.md"));
@@ -142,15 +143,15 @@ try {
   for (const guide of [entry,readFileSync(join(pkg,"authoring/thinking/ILLUSTRATIONS.md"),"utf8")]) {
     assert.match(guide,/ART-PROMPTS\.md/);
     assert.match(guide,/describe-images/);
-    assert.match(guide,/ai-adventure video/);
+    assert.match(guide,/aak video/);
   }
   for (const [, target] of entry.matchAll(/`((?:authoring\/|toolkit\/)[\w./-]+\.md|README\.md|package\.json)`/g)) {
     assert.ok(existsSync(join(pkg, target)), "Missing installed guide " + target);
   }
   const overview = readFileSync(join(pkg, "README.md"), "utf8");
-  assert.match(overview, /node_modules\/ai-adventure\/AGENTS\.md/);
+  assert.match(overview, /node_modules\/ai-adventure-kit\/AGENTS\.md/);
   assert.doesNotMatch(overview, /raw\.githubusercontent|\]\((?!https:\/\/|#)/);
-  const tag = "https://github.com/twiddlingbits/ai-adventure/blob/v" + manifest.version + "/";
+  const tag = "https://github.com/twiddlingbits/ai-adventure-kit/blob/v" + manifest.version + "/";
   for (const doc of ["toolkit/APPS.md", "toolkit/UPGRADING.md", "authoring/thinking/README.md"]) {
     assert.ok(overview.includes("](" + tag + doc + ")"), "Missing versioned link to " + doc);
   }
@@ -174,7 +175,7 @@ try {
         return next(name, context);
       }
     });
-    const server = await import("ai-adventure/game-server");
+    const server = await import("ai-adventure-kit/game-server");
     assert.equal(typeof server.createThinkingHandler, "function");
     hook.deregister();
     const pkg = ${JSON.stringify(manifest.name)};
@@ -242,8 +243,8 @@ try {
   rejected(legacy, ["play", "--assistant"], /module\.md/);
   assert.deepEqual(readdirSync(legacy), ["adventure.json"]);
   const local = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--offline", "--",
-    "ai-adventure", "create", "other-draft", "--thinking"], options);
-  assert.ok(local.includes("npm exec --offline -- ai-adventure play --assistant"));
+    "aak", "create", "other-draft", "--thinking"], options);
+  assert.ok(local.includes("npm exec --offline -- aak play --assistant"));
   assert.ok(!local.includes("npx -y"));
   assert.match(run(root, "check", "other-draft"), /Valid thinking adventure other-draft/);
   const mixed = join(root, "other-draft");
@@ -255,15 +256,15 @@ try {
 
   const story = "river-crossing";
   const cwd = join(root, story);
-  assert.match(run(root, "create", story), /\n  ai-adventure check\b/);
+  assert.match(run(root, "create", story), /\n  aak check\b/);
   assert.match(readFileSync(join(cwd, "module.md"), "utf8"), /^id: river-crossing$/m);
   assert.ok(existsSync(join(cwd, "tests/rehearsal.md")));
   assert.ok(!existsSync(join(cwd, "adventure.json")));
   const guide = readFileSync(join(cwd, "AGENTS.md"), "utf8");
-  assert.match(guide,/ai-adventure video/);
+  assert.match(guide,/aak video/);
   assert.match(readFileSync(join(cwd,".gitignore"),"utf8"),/\*\.operation\.json/);
   assert.equal(readFileSync(instructions, "utf8"), "# Existing project instructions");
-  assert.match(guide, /ai-adventure guide/);
+  assert.match(guide, /aak guide/);
   assert.match(guide, /play --assistant/);
   assert.match(guide, /play --openai/);
   assert.match(guide,/ART-PROMPTS\.md/);

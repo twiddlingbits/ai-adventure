@@ -113,7 +113,7 @@ If the ferry leaves after three steps, what can the player do before it sails? D
 
 ## Check the file and play it
 
-Run `ai-adventure check` in your adventure folder. The free check verifies the header, prose length and any listing or picture files. [Playtest the module](../PLAY.md) to check what the Game Master actually reveals. If you work in the engine repository, see [the checkout commands](../PLAY.md#in-an-engine-checkout).
+Run `aak check` in your adventure folder. The free check verifies the header, prose length and any listing or picture files. [Playtest the module](../PLAY.md) to check what the Game Master actually reveals. If you work in the engine repository, see [the checkout commands](../PLAY.md#in-an-engine-checkout).
 
 For [Take a Lantern](../PUBLISH.md#write-a-catalog-listing), add `listing.json` beside `module.md` with exactly `description`, `difficulty` and `duration`. Keep the ID and title in the header. A standalone game without a listing has no menu description. The menu detects **Illustrations**, **Video** and **Audio** from playable media and live narration. A game with only cover art is **Text only**.
 
