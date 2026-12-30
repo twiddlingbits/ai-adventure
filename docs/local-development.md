@@ -51,4 +51,8 @@ npm run test:all
 
 For an unreleased format, use a separate checkout of the matching catalog revision. Set `AI_ADVENTURE_CATALOG` to that directory before running either test command or starting the local menu. If you have only the engine, leave the variable unset and use `npm test` without a sibling catalog.
 
-`npm test` includes the catalog when present. `npm run test:all` requires it. Both commands read your local checkout without fetching or changing it. The website is a separate project.
+Use `npm run test:catalog` to run just the Thinking catalog suites. Use `npm run test:all` before a release to include the local games and the full engine suite. Both commands require a catalog checkout.
+
+For every new Thinking game, maintainers add a sample scene in `tests/opening.json` beside the module before release. The offline checks open every listed game with its sample scene and simulate a move. Rehearse fictional outcomes separately with a Game Master.
+
+`npm test` includes the catalog when present. All three commands read your local checkout without fetching or changing it. [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit#test-the-kit) runs the same commands for the Classic games. The website is a separate project.

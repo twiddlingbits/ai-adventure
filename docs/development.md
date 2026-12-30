@@ -17,7 +17,7 @@ When reviewing a local playtest, keep the running save database under the sole c
 
 ## Local development and pushes
 
-See [Run AI Adventure Kit from a checkout](local-development.md) for the development server, example builds and catalog tests.
+See [Run AI Adventure Kit from a checkout](local-development.md) for the development server, example builds and catalog tests. Run `npm run test:catalog` for the published Thinking games. The release workflow runs `npm run test:all` against a reviewed catalog revision before preparing the package. Check that revision against the games you intend to support and update it when the catalog changes.
 
 Commit and merge tested work locally. Keep test games and cases in this repository. Do not bump the package for each merge. Push only on the owner's instruction, then verify the intended commits on GitHub. A push runs checks. It never publishes. When unpushed work accumulates, remind the owner at a handoff and report the count.
 

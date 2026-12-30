@@ -15,6 +15,7 @@
     "build:adventure": "node scripts/shared/build-adventure.mjs",
     "preview": "vite preview",
     "test": "npm run build && node scripts/shared/run-tests.mjs",
+    "test:catalog": "npm run build && node scripts/shared/run-tests.mjs --catalog-only",
     "test:all": "npm run build && node scripts/shared/run-tests.mjs --require-catalog",
     "test:thinking": "node scripts/shared/run-tests.mjs thinking",
     "test:shared": "npm run build && node scripts/shared/run-tests.mjs shared",

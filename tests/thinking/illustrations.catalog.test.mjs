@@ -1,40 +1,50 @@
-import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
+import { catalogFolders, catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { tmpdir } from "node:os";
 import { thinkingServer } from "../../game-server/thinking/http.mjs";
-import { browserStories, pairedStories } from "../../game-server/thinking/story-modules.mjs";
+import { browserStories, pairedStories, readThinkingFolder } from "../../game-server/thinking/story-modules.mjs";
 import { illustrate, pictureExitMarkers, pictureObjectTargets, reverseView } from "../../game-server/thinking/illustrations.mjs";
 import { gameMaster } from "../../game-server/thinking/game-master.mjs";
-import { start as openGame, validScene } from "../../engine/thinking/session.mjs";
+import { start as openGame, submit, validScene } from "../../engine/thinking/session.mjs";
 import { localGames } from "../../game-server/thinking/session-store.mjs";
 
 const stories = browserStories();
 const bees = stories.find(s=>s.id==="bees");
 const text = pairedStories().find(s=>s.id==="bees");
-const sample = {
-  bees: catalogJSON("telling-the-bees-thinking/tests/opening.json"),
-  dragon: catalogJSON("the-dragons-small-lair-thinking/tests/opening.json"),
-  hollow: catalogJSON("the-hollow-that-answers-thinking/tests/opening.json"),
-};
+const sample = Object.create(null);
 const page = "last-entry.webp";
 const packet = {reply:"You read the page.",outcome:"playing",edits:[],scene:null,handout:page};
 const request = (s,action,fields={}) => ({revision:s.revision,id:randomUUID(),action,...fields});
 
-for (const [id,scene] of Object.entries(sample)) {
-  test(id + " accepts a first view selected by the GM from the art list", async () => {
+// Every published game supplies a sample scene, including games without artwork.
+for (const folder of catalogFolders("thinking")) {
+  const {id} = readThinkingFolder(folder, false);
+  const scene = catalogJSON(basename(folder)+"/tests/opening.json");
+  sample[id] = scene;
+  test(id + " loads its listing, opens and accepts a move with a simulated GM", async () => {
     const story = stories.find(s=>s.id===id);
+    assert.ok(story.description && story.coverBytes?.length && story.module);
+    const images = story.art?.images;
+    const reply = {reply:"Morning.",memory:null,outcome:"playing",
+      ...(images && {handout:null,newlySolved:[]})};
     const initial = await openGame(frame => {
-      assert.deepEqual(frame,{phase:"start",memory:"",scene:null,recent:[],puzzlesSolved:[]});
-      return {reply:"Morning.",memory:null,outcome:"playing",scene,handout:null,newlySolved:[]};
-    },story.art.images);
+      assert.deepEqual(frame,{phase:"start",memory:"",scene:null,recent:[],...(images && {puzzlesSolved:[]})});
+      return {...reply,scene};
+    },images);
     assert.deepEqual(initial.scene,scene);
     assert.deepEqual(initial.history,[]);
     assert.equal(story.opening,undefined);
+    const next = await submit(initial, {id:randomUUID(),text:"Look around."}, frame => {
+      assert.deepEqual(frame.scene,scene);
+      return {...reply,scene:null};
+    },images);
+    assert.equal(next.history.length,1);
+    assert.deepEqual(next.scene,scene);
   });
 }
 
