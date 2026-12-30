@@ -17,9 +17,9 @@ const stories = browserStories();
 const bees = stories.find(s=>s.id==="bees");
 const text = pairedStories().find(s=>s.id==="bees");
 const sample = {
-  bees: catalogJSON("thinking/telling-the-bees/tests/opening.json"),
-  dragon: catalogJSON("thinking/the-dragons-small-lair/tests/opening.json"),
-  hollow: catalogJSON("thinking/the-hollow-that-answers/tests/opening.json"),
+  bees: catalogJSON("telling-the-bees-thinking/tests/opening.json"),
+  dragon: catalogJSON("the-dragons-small-lair-thinking/tests/opening.json"),
+  hollow: catalogJSON("the-hollow-that-answers-thinking/tests/opening.json"),
 };
 const page = "last-entry.webp";
 const packet = {reply:"You read the page.",outcome:"playing",edits:[],scene:null,handout:page};
@@ -141,7 +141,7 @@ test("the returning ferry has an object target and a gangplank exit",t=>{
 
 test("the manifest identifies each picture once and invalid references fail before play",t=>{
   const dir = folder(t);
-  const catalog = catalogJSON("thinking/telling-the-bees/images/images.json");
+  const catalog = catalogJSON("telling-the-bees-thinking/images/images.json");
   function read(change) {
     const copy = structuredClone(catalog);
     change(copy);

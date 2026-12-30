@@ -114,7 +114,7 @@ Run `aak check` in your adventure folder. The free check verifies the header, pr
 
 For [Take a Lantern](../PUBLISH.md#write-a-catalog-listing), add `listing.json` beside `module.md` with exactly `description`, `difficulty` and `duration`. Keep the ID and title in the header. A standalone game without a listing has no menu description. When a listing includes a description, the menu labels **Illustrations**, **Video** and **Audio** based on playable media and live narration. Cover art alone counts as **Text only**.
 
-Choose a cover that feels like the adventure. Save it as `cover.webp` next to `module.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. Without a cover, Take a Lantern shows a lantern. The local preview can show the title alone.
+Take a Lantern requires a cover. Choose one that feels like the adventure. Save it as `cover.webp` next to `module.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. Local play still works without a cover.
 
 [Updating an older draft?](MODULE.md#update-an-older-draft) Check the header, opening and picture list before starting a new game.
 

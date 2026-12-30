@@ -28,11 +28,10 @@ export function catalogFolders(engine, selection) {
     if (!hasCatalog()) return [];
     selection = catalogJSON("catalog.json");
   }
-  const folders = join(catalogRoot,engine);
   return selection[engine].map(name => {
-    if (typeof name !== "string" || !/^[a-z0-9][a-z0-9_-]*$/.test(name))
+    if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,39}-thinking$/.test(name))
       throw Error("Invalid catalog folder name");
-    const directory = join(folders,name);
+    const directory = join(catalogRoot,name);
     if (!lstatSync(directory).isDirectory() || realpathSync(directory) !== directory)
       throw Error("Expected a catalog folder: "+directory);
     return directory;

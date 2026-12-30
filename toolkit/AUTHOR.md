@@ -6,7 +6,7 @@ Work in this adventure folder. With a global install, use `aak` directly. With a
 
 For play, go straight to “Choose your Game Master” below. For authoring, run `aak guide --thinking` and read the file at the printed path. Resolve related files beside it. See `MODULE.md` for the header, the notebook, time and media files. Read `RPG.md` for the complete ferry example and `CLASSIC.md` for designing puzzles the Game Master can judge. For pictures, alternate views and clickable objects, follow `ILLUSTRATIONS.md`.
 
-The story file alone is enough to play. Keep the ID the toolkit sets once from the lowercase folder name. Take a Lantern submissions require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. Without it there’s no public menu description. A `cover.webp` is optional.
+The story file alone is enough to play. Keep the ID the toolkit sets once from the lowercase folder name. Take a Lantern submissions require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. Without it there’s no public menu description. Include `cover.webp` for Take a Lantern.
 
 Begin `module.md` with a YAML header between two `---` lines. Use just `id` and `title`, one per line in either order. Leave the ID unquoted. The title can be simple text or double quoted. Avoid nested YAML. The rest is private prose, up to 12,000 characters excluding the header. Headings like “Running the adventure” and “Opening” are optional. Describe the voice, starting situation, visible clues and what to keep hidden. Leave JSON out of the prose.
 

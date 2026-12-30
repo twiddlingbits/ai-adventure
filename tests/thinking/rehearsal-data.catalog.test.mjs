@@ -4,19 +4,19 @@ import { test } from "node:test";
 import { fixtureStory } from "../../game-server/thinking/story-modules.mjs";
 import { validScene } from "../../engine/thinking/session.mjs";
 import { stagePosition } from "../../scripts/thinking/rehearsal.mjs";
-const dragon = catalogJSON("thinking/the-dragons-small-lair/tests/illustrations.json");
-const hollow = catalogJSON("thinking/the-hollow-that-answers/tests/illustrations.json");
-const discovery = catalogJSON("thinking/telling-the-bees/tests/discovery.json");
-const pickup = catalogJSON("thinking/telling-the-bees/tests/pickup.json");
-const smoker = catalogJSON("thinking/telling-the-bees/tests/smoker.json");
-const use = catalogJSON("thinking/telling-the-bees/tests/use.json");
+const dragon = catalogJSON("the-dragons-small-lair-thinking/tests/illustrations.json");
+const hollow = catalogJSON("the-hollow-that-answers-thinking/tests/illustrations.json");
+const discovery = catalogJSON("telling-the-bees-thinking/tests/discovery.json");
+const pickup = catalogJSON("telling-the-bees-thinking/tests/pickup.json");
+const smoker = catalogJSON("telling-the-bees-thinking/tests/smoker.json");
+const use = catalogJSON("telling-the-bees-thinking/tests/use.json");
 
 // Catch stale references before paying to rehearse moves with a model.
 for (const [key, steps] of [["dragon", dragon], ["hollow", hollow]]) {
   test(key + " rehearsals branch from earlier scenes and use real pictures and exits", () => {
     const { art } = fixtureStory(key);
     const folder = key === "dragon" ? "the-dragons-small-lair" : "the-hollow-that-answers";
-    const scene = catalogJSON("thinking/" + folder + "/tests/opening.json");
+    const scene = catalogJSON(folder + "-thinking/tests/opening.json");
     assert.ok(validScene(scene, art.images));
     const pictures = new Map(art.images.map(p => [p.file, p]));
     const positions = new Map([["start", scene.image]]);
@@ -45,7 +45,7 @@ for (const [key, steps] of [["dragon", dragon], ["hollow", hollow]]) {
 
 test("the Bees rehearsals use valid scenes and available illustrations", async () => {
   const { art } = fixtureStory("bees");
-  assert.ok(validScene(catalogJSON("thinking/telling-the-bees/tests/opening.json"), art.images));
+  assert.ok(validScene(catalogJSON("telling-the-bees-thinking/tests/opening.json"), art.images));
   const state = await stagePosition(pickup, art.images);
   assert.deepEqual(state.scene, pickup.scene);
   assert.equal(state.memory, pickup.memory);

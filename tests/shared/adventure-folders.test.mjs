@@ -46,7 +46,7 @@ test("a local menu with only drafts cannot be hidden by an old catalog filter", 
 
 test("the release list only accepts folder names under the corresponding catalog",()=>{
   for (const engine of ["thinking"]) {
-    for (const name of ["../test", "..\\test", "test/draft", "draft/module.md", ".", "", null]) {
+    for (const name of ["../test", "..\\test", "test/draft", "draft/module.md", "../draft-thinking", "draft-classic", "draft", ".", "", null]) {
       assert.throws(()=>catalogFolders(engine,{[engine]:[name]}),/Invalid catalog folder name/);
     }
     const catalog = catalogFolders(engine);
@@ -56,14 +56,10 @@ test("the release list only accepts folder names under the corresponding catalog
 });
 
 test("source folders keep walkthroughs and commands under tests, including off-menu examples",()=>{
-  const sources = [];
-  for (const mode of ["thinking"]) {
-    for (const tier of hasCatalog() ? ["catalog", "test"] : ["test"]) {
-      const root = tier === "catalog" ? join(catalogRoot, mode) : join(projectRoot, "examples", mode);
-      for (const entry of readdirSync(root, {withFileTypes: true})) {
-        if (entry.isDirectory()) sources.push(join(root, entry.name));
-      }
-    }
+  const examples = join(projectRoot, "examples", "thinking");
+  const sources = catalogFolders("thinking");
+  for (const entry of readdirSync(examples, {withFileTypes: true})) {
+    if (entry.isDirectory()) sources.push(join(examples, entry.name));
   }
   for (const dir of sources) {
     const loose = readdirSync(dir).filter(file => file.endsWith(".case.json") || file === "commands.json");
@@ -148,7 +144,7 @@ test("a folder can travel without the menu, unused art, test cases or author not
   const root = workspace(t);
   const draft = join(root,"scratch");
   const out = join(root,"out");
-  cpSync(join(catalogRoot,"thinking/the-dragons-small-lair"),draft,{recursive:true});
+  cpSync(join(catalogRoot,"the-dragons-small-lair-thinking"),draft,{recursive:true});
   for(const dir of ["effects","voices","narration"]) rmSync(join(draft,dir),{recursive:true,force:true});
   const expectedArt = JSON.parse(readFileSync(join(draft,"images","images.json"),"utf8")).images.map(i=>i.file).sort();
   mkdirSync(join(draft,"tests"),{recursive:true});

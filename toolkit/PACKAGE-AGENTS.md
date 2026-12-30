@@ -20,7 +20,7 @@ With a local npm dependency, run `npm exec --offline -- aak --version` from the 
 
 Standalone games need only their story file. Keep the ID that the CLI sets from the lowercase folder name. Thinking starts `module.md` with a YAML header containing only `id` and `title`. Give the GM private prose below it. For older drafts, follow “Update a Thinking adventure” in `toolkit/UPGRADING.md`.
 
-Take a Lantern submissions require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. Keep `id` and `title` in the story file. The cover is optional.
+Take a Lantern submissions require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. Keep `id` and `title` in the story file. Take a Lantern also requires `cover.webp`.
 
 ## Playtest the story
 

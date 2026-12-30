@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import { browserModels } from "../../game-server/thinking/browser-model.mjs";
 import { thinkingServer } from "../../game-server/thinking/http.mjs";
 import { localGames } from "../../game-server/thinking/session-store.mjs";
+import { catalogFolders, localFolders } from "../../game-server/shared/adventure-folder.mjs";
+import { parseModule } from "../../game-server/thinking/folder.mjs";
 import { pairedStories } from "../../game-server/thinking/story-modules.mjs";
 import { gameMaster } from "../../game-server/thinking/game-master.mjs";
 import { pairedCases } from "../shared/cases/paired-stories.mjs";
@@ -347,9 +349,11 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   const cookie=initial.headers.get("set-cookie");
   assert.match(cookie,/HttpOnly; SameSite=Strict/);
   const data=await initial.json();
-  assert.deepEqual(data.stories.map(s=>s.id),["dragon","bees","hollow","bell","post"]);
-  assert.deepEqual(data.catalogIds,{thinking:["dragon","bees","hollow"]});
-  assert.deepEqual(data.stories.map(s=>[s.difficulty,s.duration,s.illustrated]),[
+  const id = folder => parseModule(readFileSync(join(folder, "module.md"), "utf8")).id;
+  assert.deepEqual(data.stories.map(s => s.id), localFolders("thinking").map(id));
+  assert.deepEqual(data.catalogIds, {thinking:catalogFolders("thinking").map(id)});
+  const examples = ["dragon","bees","hollow","bell","post"].map(id => data.stories.find(s => s.id === id));
+  assert.deepEqual(examples.map(s=>[s.difficulty,s.duration,s.illustrated]),[
     ["Easy","5–10 min",true],["Moderate","10–20 min",true],["Hard","20–35 min",true],
     ["Easy","5–10 min",false],["Moderate","10–20 min",false],
   ]);
@@ -375,7 +379,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.doesNotMatch(menu,/classic-shelf|data-engine/i);
   assert.doesNotMatch(await (await fetch(origin+"/main.mjs")).text(),/\/api\/classic|classic-replay/);
   assert.doesNotMatch(menu,/HOW TO PLAY|↗|history\.html|about\.html|analytics\.js/i);
-  for(const file of ["/history.html","/about.html","/game-server/.env","/session-store.mjs","/game-server/thinking/game-master.md","/game-master.md","/shared/../game-server/thinking/game-master.md","/api/classic","/classic.html","/play.sqlite","/catalog/thinking/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
+  for(const file of ["/history.html","/about.html","/game-server/.env","/session-store.mjs","/game-server/thinking/game-master.md","/game-master.md","/shared/../game-server/thinking/game-master.md","/api/classic","/classic.html","/play.sqlite","/catalog/telling-the-bees-thinking/module.md","/dist/adventures/thinking/dragon/module.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });
 

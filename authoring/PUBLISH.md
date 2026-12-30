@@ -43,12 +43,11 @@ Open the address printed in the terminal. It works on that computer. To test wit
 
 This is the simplest way to share a link if you’re happy for your source to be public. [Take a Lantern](https://www.takealantern.com/) provides the browser player, the Game Master and the saves for published games. Neither you nor your players need to provide an API key.
 
-1. [Test the story](PLAY.md#test-a-change). Include a solution, a failed attempt and a recovery in `tests/`. For illustrated scenes, say which picture should change.
-2. Write [a catalog listing](#write-a-catalog-listing) and decide whether to include a cover.
-3. Follow the [catalog submission guide](https://github.com/twiddlingbits/take-a-lantern-catalog#submit-an-adventure). Copy the source, listing, art and tests into one folder under `thinking/`. Add the folder name to the matching list in `catalog.json`.
-4. Run the catalog checks and open a pull request. Include the intended audience, difficulty and what you playtested. For an update, explain what happens to existing saves.
+1. [Playtest the story](PLAY.md#test-a-change) yourself. Ask an AI assistant to play as a player without reading the module or a walkthrough.
+2. Prepare a [listing and cover](#write-a-catalog-listing). Put them in a top-level folder such as `the-last-ferry-thinking/` with `module.md` and the media your game uses. Keep the ID in the module unchanged.
+3. Follow the [submission checklist](https://github.com/twiddlingbits/take-a-lantern-catalog/blob/main/docs/contributing.md#submit-an-adventure) and open a pull request in the Take a Lantern Catalog. Describe what you and the AI tried. Include credits and permissions. Test files are optional.
 
-A reviewer checks the submission. After the catalog change is merged, a separate website release makes it playable. Share the link once you’ve opened it in a fresh browser and tried the first move.
+The maintainers review your game, add it to the menu, test it on the website and publish it in a separate release.
 
 For generated art, check the [prompt history](thinking/ILLUSTRATIONS.md#keep-a-prompt-history) for private material before sharing the source. The catalog accepts `ART-PROMPTS.md` beside the module.
 
@@ -68,7 +67,7 @@ Include exactly these three fields.
 
 Give the player a reason to start without revealing the solution. Use `\n` inside the JSON string for a line break. Pick [Easy, Moderate, Hard or Expert](thinking/README.md#how-hard-should-the-game-be) for the main route. Give a time estimate on one line, up to 40 characters. Leave the ID and title in the story file.
 
-An optional `cover.webp` goes beside the story file. Choose a wide 16∶9 image of up to 4 MiB that leaves surprises for the player.
+Take a Lantern also requires `cover.webp` beside the story file. Choose a wide 16∶9 image of up to 4 MiB that leaves surprises for the player.
 
 The menu shows **Illustrations · Video · Audio** for a game with all three. It lists only the features available during play. A WebP illustration counts toward **Illustrations** and a WebM clip counts toward **Video**. **Audio** covers recordings, sound effects, background audio or live narration enabled by the host. With none of these, the card says **Text only**. Covers and cast lists alone do not count. Leave these labels out of the listing.
 

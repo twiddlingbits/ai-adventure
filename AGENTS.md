@@ -8,7 +8,7 @@ AI Adventure Kit lets authors work with an AI assistant to create text adventure
 
 **Thinking** runs adventures written in `module.md`. Start with [YAML front matter](authoring/thinking/MODULE.md#write-for-the-game-master) containing only the public `id` and `title`. The private prose that follows may use headings. The GM opens the game from the prose, judges each move using the author's directions and keeps a private notebook of what changes. Give the Game Master facts, character motives and consequences to judge the player’s ideas.
 
-Standalone play needs only `module.md`. Keep the ID that `aak create` derives from the folder name. [Take a Lantern submissions](authoring/PUBLISH.md#submit-to-take-a-lantern) require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. The cover is optional.
+Standalone play needs only `module.md`. Keep the ID that `aak create` derives from the folder name. [Take a Lantern submissions](authoring/PUBLISH.md#submit-to-take-a-lantern) require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. Take a Lantern also requires `cover.webp`.
 
 ## Find the right instructions
 

@@ -8,13 +8,13 @@ import { submit } from "../../engine/thinking/session.mjs";
 import { rehearseOpening, stagePosition } from "./rehearsal.mjs";
 import favor from "../../examples/thinking/bell-in-the-fog/tests/favor.json" with { type: "json" };
 import privacy from "../../examples/thinking/the-night-post/tests/privacy.json" with { type: "json" };
-const identity = catalogJSON("thinking/the-hollow-that-answers/tests/identity.json");
-const hollow = catalogJSON("thinking/the-hollow-that-answers/tests/illustrations.json");
-const dragon = catalogJSON("thinking/the-dragons-small-lair/tests/illustrations.json");
-const pickup = catalogJSON("thinking/telling-the-bees/tests/pickup.json");
-const useSteps = catalogJSON("thinking/telling-the-bees/tests/use.json");
-const discovery = catalogJSON("thinking/telling-the-bees/tests/discovery.json");
-const smoker = catalogJSON("thinking/telling-the-bees/tests/smoker.json");
+const identity = catalogJSON("the-hollow-that-answers-thinking/tests/identity.json");
+const hollow = catalogJSON("the-hollow-that-answers-thinking/tests/illustrations.json");
+const dragon = catalogJSON("the-dragons-small-lair-thinking/tests/illustrations.json");
+const pickup = catalogJSON("telling-the-bees-thinking/tests/pickup.json");
+const useSteps = catalogJSON("telling-the-bees-thinking/tests/use.json");
+const discovery = catalogJSON("telling-the-bees-thinking/tests/discovery.json");
+const smoker = catalogJSON("telling-the-bees-thinking/tests/smoker.json");
 
 const [name, only, ...extra] = process.argv.slice(2);
 if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","discovery","use","pickup","dragon","hollow"].includes(only))

@@ -8,6 +8,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 | 06AS | Upgrade guidance and trusted publishing | Complete | [Plan](06as-upgrade/PLAN.md) · [Results](06as-upgrade/RESULTS.md) · [v0.6.1](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.1) |
 | 06AT | One README for GitHub and npm | Complete | [Plan](06at-readme/PLAN.md) · [Results](06at-readme/RESULTS.md) · [v0.6.2](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.2) |
 | 06AU | Guides for authors and hosts | Verified locally | [Plan](06au-guides/PLAN.md) · [Results](06au-guides/RESULTS.md) |
+| 06AW | Top-level catalog folders | In progress | [Plan](06aw-catalog/PLAN.md) |
 | 06AV | One starter per kit | Verified locally | [Plan](06av-starters/PLAN.md) · [Results](06av-starters/RESULTS.md) |
 | 06AQ | Thinking-only toolkit | Complete | [Plan](06aq-thinking-only/PLAN.md) · [Results](06aq-thinking-only/RESULTS.md) · `30bd36c` |
 | 05G | Public guest play | Verified in production | [Plan](05g-public-guests/PLAN.md) · [Results](05g-public-guests/RESULTS.md) |

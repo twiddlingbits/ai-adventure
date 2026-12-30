@@ -51,7 +51,7 @@ You can also install a [GitHub release](https://github.com/twiddlingbits/ai-adve
 
 The starter is [*The Last Ferry*](thinking/RPG.md#a-complete-module). Catch the last ferry and decide whether to help a postman save his mail. [Choose a Game Master and play](PLAY.md) before replacing the sample with your own story.
 
-**One file is enough to play.** Write your story in `module.md`. The toolkit uses your folder name to set the story ID once. Keep that ID even if you rename the folder or change the title. When you’re ready to [submit to Take a Lantern](PUBLISH.md#submit-to-take-a-lantern), add a `listing.json` for the catalog.
+**One file is enough to play.** Write your story in `module.md`. The toolkit uses your folder name to set the story ID once. Keep that ID even if you rename the folder or change the title. When you’re ready to [submit to Take a Lantern](PUBLISH.md#submit-to-take-a-lantern), include `listing.json` and `cover.webp` for the catalog.
 
 ## Test your adventure
 

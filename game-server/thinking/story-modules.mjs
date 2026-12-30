@@ -8,8 +8,8 @@ function folderFor(id) {
   const fixtures = {bell:"bell-in-the-fog",post:"the-night-post",bees:"telling-the-bees",
     hollow:"the-hollow-that-answers",dragon:"the-dragons-small-lair"};
   if (!Object.hasOwn(fixtures,id)) throw Error("Unknown story");
-  const base = id==="bell" || id==="post" ? join(projectRoot, "examples/thinking") : join(catalogRoot,"thinking");
-  return join(base,fixtures[id]);
+  return id==="bell" || id==="post" ? join(projectRoot,"examples/thinking",fixtures[id])
+    : join(catalogRoot,fixtures[id]+"-thinking");
 }
 
 export function loadModule(id) {
