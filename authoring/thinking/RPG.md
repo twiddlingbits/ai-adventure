@@ -1,16 +1,18 @@
 ---
-title: Open-ended RPG
-order: 11
+title: Write an RPG with an AI Game Master
+order: 10
 description: Give the Game Master enough of the world to improvise fair consequences, memorable characters and an ending shaped by the player.
 ---
 
-# Write an open-ended RPG in Thinking
+# Write an RPG with an AI Game Master
 
-Choose this style when you want the Game Master to surprise you, too. You give it a situation, people with reasons to act and a few facts it must respect. It can invent dialogue, judge unfamiliar plans and let the player’s choices change what happens next.
+In *Closing Time*, the player wants to catch the last ferry. A young postman needs both hands and one foot to keep his letters from blowing into the river. Getting aboard is one problem. Deciding whether to stop and help him is another.
+
+Give the AI Game Master a situation, people with reasons to act and a few facts it must respect. It can invent dialogue, judge unfamiliar plans and let the player’s choices change what happens next.
 
 Suppose the last ferry is pulling away and the pier bell has lost its clapper. You pictured the player ringing it with a spoon. They take off a boot and hit it with the heel. **What would the captain hear?** That question gives the Game Master a way to decide.
 
-The [puzzle version](CLASSIC.md) puts a steel guard around the bell. Here the rim is exposed. A hard heel can reach it. If you kept the guard, it would still get in the way. The freedom to improvise comes with a duty to respect the world the player has seen.
+The rim is exposed, so a hard heel can reach it. The [puzzle guide](CLASSIC.md) shows how to give the Game Master enough information to judge ideas like this without giving away the answer.
 
 [Decide how hard the game should be](README.md#how-hard-should-the-game-be) with your writing assistant. Should the challenge be spotting a way to signal the captain, or finding time to help someone else before the ferry slips away?
 
@@ -30,11 +32,11 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 ## Ask your writing assistant
 
-> First ask who will play and how hard I want the game to be. Help me choose where the challenge lies. Ask what the player wants and who else has something at stake. What would each person do if the player did nothing? Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. In the notes for each room, explain which choices belong to the player and where the Game Master can improvise. Describe a puzzle that spans rooms once. Save the playtest and expected consequences in `tests/playtest.md` beside the module.
+> First ask who will play and how hard I want the game to be. Help me choose where the challenge lies. Ask what the player wants and who else has something at stake. What would each person do if the player did nothing? Suggest a solution I might have missed. Ask me why it would work or fail, then turn that reason into a direction the Game Master can use for other ideas. Write a short Thinking module. In the notes for each room, explain which choices belong to the player and where the Game Master can improvise. Describe a puzzle that spans rooms once. Put the trials and expected consequences in `tests/rehearsal.md` beside the module.
 
 ## A complete module
 
-Create a fresh starter with `aak create closing-time --thinking`. Replace its `module.md` with this example. If you use another folder, keep the starter’s [ID](MODULE.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
+Run `aak create closing-time --thinking` to get this adventure in `closing-time/module.md`. If you choose a different folder name, the kit uses it as the [ID](MODULE.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
 
 ````markdown
 ---
@@ -44,34 +46,40 @@ title: "Closing Time"
 
 ## Running the adventure
 
-Run this as a natural RPG simulation. Play the people in the scene
-and judge unexpected plans by what they could actually accomplish.
-Keep the narration brisk and wry. Give the player room to decide
-how much trouble to take for a stranger.
+You are the Game Master. Play Kit and the captain. Judge each
+idea by what the people on the pier and the ferry can see,
+hear and do. Keep the telling brisk and wry. Leave it to the
+player to decide how much trouble to take for a stranger.
 
 ## Opening
 
-Start at the Pier as the last ferry pulls away. The player wants
-to catch it, but their boots are still on dry land. They carry
-nothing and there’s no way aboard yet. Quote the sign above the
-brass bell exactly. It reads “RING FOR SERVICE”. Show the empty hook
-swinging inside the bell, its exposed rim and the open picnic
-hamper on the bench. Leave its contents for later discovery.
+Start at the Pier. Open with “The last ferry pulls away just as
+you reach the end of the pier.” The player wants to catch it.
+They carry nothing and there’s no way aboard yet.
 
-Introduce a young postman with one letter pinned to the pier
-under his shoe. A gust has plucked it from his arms. The other
-envelopes flutter under his chin.
+A gust snatches a letter from Kit, a young postman. He traps it
+under his shoe and tucks the rest of the mail under his chin.
+
+Quote the sign above the brass bell exactly. It reads
+“RING FOR SERVICE”. Show the empty hook inside the bell, the exposed rim
+and the rope dangling beside it. An open picnic hamper sits on
+the bench. Leave its contents for later discovery.
+
+Describe the pier in terms of what the player sees and hears.
+The engine rattles and the wake slaps the pilings.
 
 ## What carries across the water
 
 The captain is late for supper. She listens for the familiar bell.
-The ferry stays within earshot while the player experiments.
+Give the player time to experiment. The captain can hear the
+bell throughout the scene. Keep that fact out of the opening.
 Engine noise drowns voices. From the water she can see a broad
 wave but cannot make out small objects.
 
 Let the player decide how to get the captain's attention. If they
 only ask to signal her, ask what they do. Leave the choice of
 signal to them even when they have a suitable tool in hand.
+If they ask about a plan, answer without carrying it out.
 
 The bell has no clapper. Pulling its rope swings it silently.
 The brass rim is exposed. A hard strike gives a clear note.
@@ -87,7 +95,7 @@ saw. If she suspects a trick, give her a chance to ask about it.
 ## The postman
 
 Kit has never missed a delivery. He knows the captain’s signal
-and can explain it if asked. His hands and one foot are busy.
+and can explain it if asked. Both hands and one foot are busy.
 He needs to get the letters aboard and won’t abandon them.
 He’ll gladly help once someone secures them. He knows what’s
 in the hamper and how to use it. Let him suggest a fair exchange
@@ -97,10 +105,10 @@ under his breath whenever he is nervous.
 ## When the ferry comes alongside
 
 The captain lowers the gangplank and waits. Show it as an exit.
-Her wake rocks the pier. If Kit’s letters are still loose, one
-slides toward a gap in the planks. Show that it’s about to fall
-into the water. Skip the rest of the command, including boarding.
-Wait for a new command.
+The wake rocks the pier. If the mail is safe, let the player
+carry on. Otherwise a letter slides toward a gap in the planks.
+Show that it’s about to fall into the water. Skip the rest of
+the command, including boarding. Wait for a new command.
 
 If the next action leaves the letter exposed, it slips into the
 water and the ink runs, even if the player is boarding.
@@ -115,6 +123,8 @@ player. Give the final moment to the person most affected by
 the player’s choices. Let their words or behavior show why.
 ````
 
+From the `closing-time` folder, run `aak check`. Then [choose a Game Master](../PLAY.md) and start a new game. Try addressing Kit before you touch the bell.
+
 ## Illustrate an improvised solution
 
 Keep the bell’s exposed rim visible. Show the pier with the ferry distant, then alongside. Reuse that arrival picture whether the player rang the bell with a spoon or a boot. [Choose pictures by what changed](ILLUSTRATIONS.md#plan-pictures-that-change) so unexpected solutions still fit.
@@ -122,6 +132,8 @@ Keep the bell’s exposed rim visible. Show the pier with the ferry distant, the
 ## Try three different players
 
 [Check the file](README.md#check-the-file-and-play-it) and start fresh for each attempt. Does the opening show the sign, exposed bell rim and postman’s predicament while leaving your response to you? The Game Master can find its own words.
+
+Try these three approaches from the included `tests/rehearsal.md`. Compare the consequences of each choice, even if the dialogue changes.
 
 | Player | Try this | What to watch for |
 | --- | --- | --- |

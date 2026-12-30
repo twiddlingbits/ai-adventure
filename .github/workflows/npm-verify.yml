@@ -49,9 +49,9 @@ jobs:
           # Exercise npm's inference of the sole executable (aak) from the public package name.
           cd "$(mktemp -d)"
           test "$(npx -y ai-adventure-kit --version)" = "$version"
-          npx -y ai-adventure-kit create river-crossing --thinking
-          grep -F "npx -y ai-adventure-kit@$version" river-crossing/AGENTS.md
-          cd river-crossing
+          npx -y ai-adventure-kit create closing-time --thinking
+          grep -F "npx -y ai-adventure-kit@$version" closing-time/AGENTS.md
+          cd closing-time
           npx -y ai-adventure-kit check
           npx -y ai-adventure-kit test
       - name: Compare the public registry README with the verified archive

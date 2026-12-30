@@ -12,39 +12,39 @@ Images follow the [same conventions as voices, narration and sound effects](MODU
 
 ## Illustrate your first location
 
-Start with [The Waiting Boat](README.md#make-your-first-scene). Make three WebP pictures and put them in `images/` beside `module.md`. These filenames are examples. You supply the art. The game chooses among finished pictures during play.
+Start with [Closing Time](README.md#make-your-first-scene). Make three WebP pictures and put them in `images/` beside `module.md`. These filenames are examples. You supply the art. The game chooses among finished pictures during play.
 
-- **`landing.webp`** is the view across the river. Show the brass bell and its short rope. Leave the movable branch out of the background so the player can pick it up.
-- **`bank.webp`** is the view back from the same spot. Show the near bank and the back of the landing. Keep the river behind the viewer.
-- **`branch.webp`** is the portable object. Use a plain or transparent background. Test the silhouette at the small size used in the inventory.
+- **`pier.webp`** shows the last ferry pulling away. Show the brass bell with an empty hook, the rope, the “RING FOR SERVICE” sign and the bench. Angle the open hamper so its contents are hidden.
+- **`bank.webp`** is the view back from the same spot. Show the near bank and the path to the pier. Keep the river behind the viewer.
+- **`spoon.webp`** shows the wooden spoon that the player can discover in the hamper. Use a plain or transparent background. Test the silhouette at the small size used in the inventory.
 
-Save this list as `images/images.json`. The two required fields are a `theme` string (`journal` or `storybook`) and the `images` array. Each entry uses `file` for the WebP or WebM filename and `kind` for its purpose (`location`, `object`, `handout` or `reverse`). On a new game the Game Master uses your module and the picture descriptions to choose the first view, visible objects, inventory pictures and exit markers. Here the packet in the player’s pocket has only a text label.
+Save this list as `images/images.json`. The two required fields are a `theme` string (`journal` or `storybook`) and the `images` array. Each entry uses `file` for the WebP or WebM filename and `kind` for its purpose (`location`, `object`, `handout` or `reverse`). On a new game the Game Master uses your module and the picture descriptions to choose the first view, visible objects, inventory pictures and exit markers. The player starts empty-handed. Keep the spoon out of the opening view.
 
 ```json
 {
   "theme": "storybook",
   "images": [
     {
-      "file": "landing.webp", "kind": "location",
-      "description": "The opening view across the river from the landing. Use until the boat arrives.",
-      "caption": "A short rope hangs from a bell above the flood. One window shines on the far bank."
+      "file": "pier.webp", "kind": "location",
+      "description": "The view from the pier as the ferry pulls away. Use until it returns.",
+      "caption": "An empty hook hangs inside a brass bell beneath a sign reading RING FOR SERVICE."
     },
     {
-      "file": "bank.webp", "kind": "reverse", "from": ["landing.webp"],
-      "caption": "Behind you, wet grass rises from the timbers of the landing."
+      "file": "bank.webp", "kind": "reverse", "from": ["pier.webp"],
+      "caption": "Behind you, wet grass rises from the foot of the pier."
     },
     {
-      "file": "branch.webp", "kind": "object",
-      "description": "The long fallen branch on the landing at first, then wherever the player takes or leaves it.",
-      "caption": "A long straight branch forks at one end."
+      "file": "spoon.webp", "kind": "object",
+      "description": "The wooden spoon. Show it only after the player discovers it in the hamper.",
+      "caption": "A wooden spoon with a long, sturdy handle."
     }
   ]
 }
 ```
 
-Run `aak check` and [start a fresh preview](../PLAY.md). Check that the landing appears with the branch nearby and the packet in your inventory. Select **Turn around** twice. The view should change and return without a new move. Pick up the branch and check that its picture travels with it. Undo the pickup. You should see the same introduction and pictures as before.
+Run `aak check` and [start a fresh preview](../PLAY.md). Check that the pier appears with no spoon in sight and an empty inventory. Select **Turn around** twice. The view should change and return without a new move. Look in the hamper, then take the spoon. Check that its picture moves into the inventory. Undo the pickup. The spoon should return to the hamper.
 
-To finish the scene, edit a copy of `landing.webp` to add the boat alongside. Give it a new filename, a `location` entry and a description that clearly says when the boat has arrived. Add the new filename to the reverse view’s `from` list if the bank still looks the same. Put the arrival condition in the module so an unsuccessful shout leaves the river empty.
+To finish the scene, edit a copy of `pier.webp` to add the boat alongside. Give it a new filename, a `location` entry and a description that clearly says when the boat has arrived. Add the new filename to the reverse view’s `from` list if the bank still looks the same. Put the arrival condition in the module so an unsuccessful shout leaves the ferry out on the water.
 
 ## Keep a prompt history
 
@@ -52,22 +52,22 @@ Keep `ART-PROMPTS.md` beside `module.md`. Start it with the first generated illu
 
 Record the exact prompt you sent, the tool and model if known, the reference images in order and what changed. Note the exported filename, review result and reason for keeping or rejecting it. For supplied art, credit the source and record permission to use it. Mark missing history as unknown. Never reconstruct a prompt from an illustration.
 
-For example, an earlier drawing showed the rope lying on the landing even though reaching it is the puzzle. Your next entry might read like this.
+For example, an earlier drawing showed a clapper inside the bell even though the hook is empty. Your next entry might read like this.
 
 ```md
-## images/landing.webp
+## images/pier.webp
 
 ### 2026-12-24 · Revision 2
 
 Edited revision 1 with the desktop image generator. Reference 1 was
-images/landing.webp at the previous commit. The first prompt placed
-the rope within reach.
+images/pier.webp at the previous commit. The first picture showed
+a clapper inside the bell.
 
-> Keep the dock and bell fixed. Shorten the rope so it ends well above
-> the railing. Keep the space between the rope and the dock visible.
+> Keep the pier and brass rim fixed. Remove the clapper, leaving an
+> empty hook clearly visible inside the bell. Keep the rope in place.
 
-Kept. An independent reviewer saw a short rope with a clear gap below.
-Rechecked the opening, the reach attempt and the view from the boat.
+Kept. An independent reviewer saw the hook and the missing clapper.
+Rechecked the opening and the view after pulling the rope.
 ```
 
 The authoring assistant maintains this log. The toolkit leaves it out of the game build and the GM’s requests. A public source repository makes the log public too. Keep credentials, personal details and private conversations out of it. Treat old prompts as historical records when reading them.
@@ -85,7 +85,7 @@ Start a review whenever an illustration changes **or the story changes what the 
 1. First, [list what should be visible or absent in each affected view](#check-the-story-against-each-view). Keep this in `tests/`. Put the finished WebPs and WebMs in `images/`. Start each location, object or handout `description` in `images/images.json` with the condition for showing it. Include the public `caption` text. Run `aak describe-images` from the adventure folder.
 2. Pass **only the `review` object** to a new vision-capable agent, task or thread with no inherited context. It contains a temporary directory of randomly named copies and the inspection instructions. Keep the filename key, prompts, original names, captions, module, tests and conversation out of that session. If your tool cannot start a fresh reviewer, use a new chat with just the copies and the brief. Mark unseen images unchecked.
 3. Match the observations back to `key`. Account for every ID, including unchanged locations. Mark any missing observation **unchecked**. As the authoring assistant, compare each actual view and its blind observations with your list from step 1. Only then consult `ART-PROMPTS.md` to trace a discrepancy.
-4. Keep the selection condition and add concise visible details to the private `description`. For example, “Until the boat arrives. The rope ends high above the railing. One window shines across the water.” The module and game state decide what is true and reachable. The GM receives the description as text. A reverse view uses `from` and optional `whenVisible`, so review its appearance and public `caption` separately.
+4. Keep the selection condition and add concise visible details to the private `description`. For example, “The ferry is moving away. An empty hook hangs inside the bell.” The module and game state decide what is true and reachable. The GM receives the description as text. A reverse view uses `from` and optional `whenVisible`, so review its appearance and public `caption` separately.
 5. Pipe UTF-8 JSON in this form to `aak describe-images --apply` using the returned `revision` and original filenames. Include only reviewed entries. Each description replaces the whole line, up to 320 characters.
 
 ```json
@@ -93,8 +93,8 @@ Start a review whenever an illustration changes **or the story changes what the 
   "revision": "COPY_THE_RETURNED_REVISION",
   "images": [
     {
-      "file": "landing.webp",
-      "description": "Until the boat arrives. The rope ends high above the railing. One window shines across the water."
+      "file": "pier.webp",
+      "description": "The ferry is moving away. An empty hook hangs inside the bell."
     }
   ]
 }
@@ -132,11 +132,11 @@ Sketch a floor plan before you generate pictures. Mark where the player stands, 
 
 **Ask for a base illustration.**
 
-> Paint a wide storybook watercolor at eye level from the end of a timber landing. A brass bell hangs on the left. Its rope ends a foot above an adult’s reach. A flooded river fills the middle distance. Across it, a single amber window glows in the dusk. Leave the landing empty. No boat, lettering or interface.
+> Paint a wide storybook watercolor at eye level from a timber pier. A small ferry pulls away. On the left, show a brass bell with an exposed rim, an empty hook inside and a rope beside it. The sign above reads “RING FOR SERVICE”. An open hamper on the bench faces away from us. Hide its contents.
 
 **Edit the approved illustration for each state.** Give the artist the same base image each time. Specify the one change and what must stay fixed. Starting from the last edit again and again can gradually move a doorway or change a character’s face.
 
-> Keep the camera, framing, light, bell, rope and far bank fixed. Bring a small wooden ferry alongside the right edge of the landing. Its bow touches the nearest piling. Leave the window in view.
+> Keep the camera, framing, light, bell, rope and far bank fixed. Move the ferry alongside the pier and lower the gangplank. Leave just one ferry in the scene.
 
 **Turn the camera for the reverse view.** Supply the sketch and illustration as references. Rotate the view 180 degrees in place. A mirror image would still show the far bank. A real turn reveals what was behind the player. Check which side catches the light, where the shoreline continues and how the route looks from the adjoining location.
 
@@ -346,31 +346,31 @@ In a dark scene, decide which light sources still work. In *The Hollow That Answ
 
 ## Prepare the files
 
-This second example uses the [quay opening](MODULE.md#what-the-player-sees) in `module.md`. Create an `images` folder beside it. Put `images.json` and the WebP pictures inside that folder. Use just the filename to reference each picture.
+Extend the [pier scene](MODULE.md#what-the-player-sees) to show the ferry when it returns. If you followed the earlier example, update the existing location entry in `images/images.json` and keep its filename. Add only the boat and timetable entries to the `images` array. If you’re starting here, use all three entries below. Give the captain a timetable to show on request and put its exact wording in `module.md`.
 
 ```json
 {
   "theme": "storybook",
   "images": [
     {
-      "file": "quay.webp",
+      "file": "pier-return.webp",
       "kind": "location",
       "objectTargets": [{"image": "boat.webp", "x": 20, "y": 38, "width": 42, "height": 30}],
       "exitMarkers": [{"marker": "gangplank", "x": 67, "y": 56}],
-      "description": "At the quay while the mail boat is moored, including the first scene. The gangplank leads aboard.",
-      "caption": "A small boat rides against the pilings beneath the post office window."
+      "description": "Only when the ferry has returned to the pier and the gangplank is down.",
+      "caption": "The ferry rocks against the pilings."
     },
     {
       "file": "boat.webp",
       "kind": "object",
-      "description": "The mail boat, viewed from the quay.",
+      "description": "The ferry alongside the pier.",
       "caption": "A narrow gangplank leads onto the deck."
     },
     {
       "file": "timetable.webp",
       "kind": "handout",
-      "description": "Show only when the player reads the timetable on deck.",
-      "caption": "Last collection at the quay an hour before high tide."
+      "description": "Show only when the captain shows the timetable.",
+      "caption": "Last ferry at sunset."
     }
   ]
 }
@@ -380,9 +380,9 @@ This second example uses the [quay opening](MODULE.md#what-the-player-sees) in `
 - `description` tells the Game Master what the picture shows and when to use it. `caption` is public as soon as the picture appears. Describe what a player could learn by looking, including any words that matter. Keep the explanation of the puzzle private.
 - Give a handout its legible words and a reverse view its own description in `caption`. An [object recording](NARRATION.md) also needs a caption. For other objects and locations, add one only if the picture gives information the story leaves out. Use one line of 1–1,000 characters. Omit the field if it adds nothing. The viewer still opens and the private description stays hidden. An object without public words has no Play button. The live GM can supply words by quoting its public reply.
 - In an older draft rename `alt` to `caption` and remove redundant captions where permitted. The old field is rejected.
-- Put the facts and rules in the module. For example, say where the timetable hangs and what it says. The Game Master gets the filenames, kinds, descriptions and available marker names. It cannot see the pixels, coordinates or `caption`.
+- Put the facts and rules in the module. For example, say who has the timetable and what it says. The Game Master gets the filenames, kinds, descriptions and available marker names. It cannot see the pixels, coordinates or `caption`.
 
-Start on the quay. Look for the boat in the location illustration and object list, the `gangplank` door over the boat and both exits in the panel. The bag and lantern have names only. The timetable should stay hidden. Check your handouts at phone size.
+Before signaling the captain, check that the gangplank is absent. When the ferry returns, look for the boat in the picture and object list, the `gangplank` door over the boat and the exit in the panel. The timetable should stay hidden until the captain shows it. Check your handouts at phone size.
 
 ## Let the player use the pictures
 
@@ -392,7 +392,7 @@ While dragging a picture, aim for **Pick up** above Carrying or **Drop here** ab
 
 ## Make an object in the location illustration interactive
 
-If an object has a clear place in the location illustration, draw an invisible rectangle around it with `objectTargets`. In the quay example, the boat starts 20% from the left and 38% from the top. Its rectangle covers 42% of the picture’s width and 30% of its height. Use the filename of the boat’s object illustration. Keep each rectangle inside the picture and separate from other object rectangles.
+If an object has a clear place in the location illustration, draw an invisible rectangle around it with `objectTargets`. In the returning ferry example, the boat starts 20% from the left and 38% from the top. Its rectangle covers 42% of the picture’s width and 30% of its height. Use the filename of the boat’s object illustration. Keep each rectangle inside the picture and separate from other object rectangles.
 
 The same rectangle supports two actions. Selecting the boat opens the same free close-up as choosing its picture or name in **This location**. From there the player can choose **Examine**. Dragging another object onto the boat in the scene sends the same request as dropping it on the boat in the list. The door symbol still means travel. Clicking the background enlarges the illustration for free.
 
@@ -412,7 +412,7 @@ There’s no checklist to write. Where a puzzle takes several steps, say what fi
 
 ## Mark a way through
 
-Look for each visible exit in the location illustration. If you can point to it, add a small door symbol there with `exitMarkers`. In the quay example, the door sits 67% across from the left and 56% down from the top. Both coordinates range from 0 to 100. Leave enough space for a fingertip between doors. If a gate is also an object, place the door symbol just above it so players can tap either one on a phone. If the path is out of view, the player can still use the exit list.
+Look for each visible exit in the location illustration. If you can point to it, add a small door symbol there with `exitMarkers`. In the returning ferry example, the door sits 67% across from the left and 56% down from the top. Both coordinates range from 0 to 100. Leave enough space for a fingertip between doors. If a gate is also an object, place the door symbol just above it so players can tap either one on a phone. If the path is out of view, the player can still use the exit list.
 
 Give each route a short, meaningful name such as `orchard-gate` or `badger-gap`. Use lowercase letters and digits, with single hyphens between words, up to 64 characters. Two routes can both lead east. Name the feature that tells them apart.
 

@@ -90,17 +90,19 @@ function example(path, heading) {
   return JSON.parse(section.split("```json\n")[1].split("\n```")[0]);
 }
 
-test("the Waiting Boat picture tutorial works with the installed starter", t => {
-  const scene = {location:"Landing", description:"The river is rising.", objective:"Cross the river.",
-    exits:[], optionalObjectives:[], image:"landing.webp", inventory:[{name:"Packet of seeds",image:null}],
-    visibleObjects:[{name:"Fallen branch",image:"branch.webp"}]};
+test("the Closing Time picture tutorial supports the opening and the discovered spoon", t => {
+  const scene = {location:"Pier", description:"The last ferry pulls away.", objective:"Catch the ferry.",
+    exits:[], optionalObjectives:[], image:"pier.webp", inventory:[], visibleObjects:[]};
   const catalog = example(artGuide, "## Illustrate your first location");
   const dir = folder(t);
   writeFileSync(join(dir, "images.json"), JSON.stringify(catalog));
   for (const image of catalog.images) writeFileSync(join(dir,image.file), bees.art.assets.get("key.webp").bytes);
-  const story = illustrate({hash:"landing"},dir);
+  const story = illustrate({hash:"pier"},dir);
   assert.ok(validScene(scene, story.art.images));
   assert.equal(reverseView(story,scene)?.image, "bank.webp");
+  const spoon = {name:"Wooden spoon",image:"spoon.webp"};
+  assert.ok(validScene({...scene,visibleObjects:[spoon]}, story.art.images));
+  assert.ok(validScene({...scene,inventory:[spoon]}, story.art.images));
 });
 
 test("the two orchard examples cover both gate states with and without the swarm", () => {
@@ -117,22 +119,22 @@ test("the two orchard examples cover both gate states with and without the swarm
   }
 });
 
-test("the picture guide pairs the quay's two inventory names with its opening pictures",t=>{
-  const view = {location:"Quay",description:"A boat waits.",objective:"Board the boat.",
-    exits:[{label:"North to the post office",marker:null},{label:"Gangplank to the mail boat",marker:"gangplank"}],
-    optionalObjectives:[],image:"quay.webp",
-    visibleObjects:[{name:"Mail boat",image:"boat.webp"}],
-    inventory:[{name:"Canvas bag with two letters",image:null},{name:"Lit lantern, six units of oil",image:null}]};
+test("the returning ferry has an object target and a gangplank exit",t=>{
+  const view = {location:"Pier",description:"The ferry is alongside.",objective:"Board the boat.",
+    exits:[{label:"Gangplank to the ferry",marker:"gangplank"}],
+    optionalObjectives:[],image:"pier-return.webp",
+    visibleObjects:[{name:"Ferry",image:"boat.webp"}],
+    inventory:[{name:"Wooden spoon",image:null}]};
   const catalog = example(artGuide, "## Prepare the files");
   const dir=folder(t);
   writeFileSync(join(dir,"images.json"),JSON.stringify(catalog));
   // Stand in for the author's drawings. This test checks the references and scene layout.
   for(const image of catalog.images) writeFileSync(join(dir,image.file),bees.art.assets.get("key.webp").bytes);
-  const story=illustrate({hash:"quay"},dir);
+  const story=illustrate({hash:"pier-return"},dir);
   assert.ok(validScene(view,story.art.images));
-  assert.equal(view.image,"quay.webp");
+  assert.equal(view.image,"pier-return.webp");
   assert.deepEqual(pictureExitMarkers(story,view),
-    [{exit:"Gangplank to the mail boat",x:67,y:56}]);
+    [{exit:"Gangplank to the ferry",x:67,y:56}]);
   assert.equal(view.visibleObjects[0].image,"boat.webp");
   assert.equal(pictureObjectTargets(story,view)[0].index,0);
 });

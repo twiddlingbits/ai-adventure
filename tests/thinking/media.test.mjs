@@ -128,10 +128,10 @@ test("one GM request gets the four lists, one private observation records the ch
     assert.equal(dynamic.cast.narrator,"Guide");
     assert.equal(dynamic.ambience,null);
     assert.doesNotMatch(input[1].content[0].text,/fallback|readings|bank.webp|\x22caption\x22/);
-    const scene={location:"Landing",description:"The river.",objective:"Cross.",exits:[],inventory:[],
-      optionalObjectives:[],image:"landing.webp",visibleObjects:[{name:"Branch",image:"branch.webp"}]};
+    const scene={location:"Pier",description:"The river.",objective:"Cross.",exits:[],inventory:[],
+      optionalObjectives:[],image:"pier.webp",visibleObjects:[{name:"Wooden spoon",image:"spoon.webp"}]};
     const value={reply:"Wait here. Last crossing of the night.",scene,edits:[],outcome:"playing",handout:null,newlySolved:[],
-      performance:{reply:[{speaker:"Ferryman",cue:"warmly"},{file:"last-crossing.mp3"}],images:[{file:"branch.webp",cue:"softly"}]},
+      performance:{reply:[{speaker:"Kit",cue:"warmly"},{file:"last-crossing.mp3"}],images:[{file:"spoon.webp",cue:"softly"}]},
       effects:{ambience:"river.mp3"},playtest:{issues:[],entertainment:[],challenge:[]}};
     return Response.json({status:"completed",output:[{type:"message",role:"assistant",
       content:[{type:"output_text",text:JSON.stringify(value)}]}]});
@@ -147,16 +147,16 @@ test("one GM request gets the four lists, one private observation records the ch
   assert.equal(calls,1);
   const view=await response.json();
   assert.ok(view.game.effects.ambience);
-  assert.equal(view.game.scene.image,"landing.webp");
+  assert.equal(view.game.scene.image,"pier.webp");
   assert.equal(view.game.voice,true);
   for(const [kind,data] of Object.entries(lists))
     for (const {description} of data[kind]) if(description) assert.ok(!JSON.stringify(view).includes(description));
-  assert.doesNotMatch(JSON.stringify(view),/last-crossing\.mp3|river\.mp3|bell\.mp3|Ferryman|warmly/);
+  assert.doesNotMatch(JSON.stringify(view),/last-crossing\.mp3|river\.mp3|bell\.mp3|Kit|warmly/);
   assert.equal(observations.length,1);
   const [turn]=observations;
-  assert.equal(turn.images.scene,"landing.webp");
-  assert.equal(turn.voices.reply[0].speaker,"Ferryman");
-  assert.deepEqual(turn.voices.images,[{file:"branch.webp",speaker:"narrator",cue:"softly"}]);
+  assert.equal(turn.images.scene,"pier.webp");
+  assert.equal(turn.voices.reply[0].speaker,"Kit");
+  assert.deepEqual(turn.voices.images,[{file:"spoon.webp",speaker:"narrator",cue:"softly"}]);
   assert.deepEqual(turn.narration.reply,[{file:"last-crossing.mp3",offset:11}]);
   assert.equal(turn.effects.ambience,"river.mp3");
 });

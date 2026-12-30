@@ -32,24 +32,22 @@ Here’s one way to organize a module. Use the parts that help you tell the stor
 - **Opening** gives the player a reason to act. Where are they? What can they see? What do they have with them?
 - **Running the adventure** gives the Game Master a feel for the tone and the few things the story depends on.
 - **Locations** get their own headings. Describe the scene, ways out, objects, characters and what changes on a return visit. A ledge above a cave floor might deserve a separate entry even though both are in the same room.
-- **Puzzles** explain the trick and the clues that make it fair. Describe the route you had in mind and why it works. In an open-ended RPG the Game Master may find other convincing routes.
+- **Puzzles** explain the trick and the clues that make it fair. Describe the route you had in mind and why it works. Give the Game Master enough facts to [judge other approaches](CLASSIC.md).
 - **Endings** explain what resolves the story and what becomes of the people in it.
 
 ## What the player sees
 
 On a new game, the Game Master reads the full prose and any picture list. It writes an introduction in the voice you describe and fills in the player’s panel. Give it a sense of the place, a reason to act and the clues a newcomer should notice. You can draft a passage to suggest the tone. Quote any words that must survive a retelling, such as an inscription.
 
-Here’s one way to open a delivery adventure.
+In the [starter adventure](RPG.md#a-complete-module), the ferry pulls away as the player reaches the pier. The module describes the bell, the sign and Kit’s struggle with his letters. It gives the Game Master other facts to use later, such as what the captain can hear.
 
-> Begin on the quay in the brisk voice of a harbor pilot. A mail boat nudges the pilings beneath the post office window. The player must deliver two letters before high tide. They carry both in a canvas bag and have a lit lantern with six units of oil. They can go north to the post office or cross the gangplank to the boat. Save the timetable for someone who goes aboard and reads it.
-
-Check the panel. Does it show the quay, the boat, both exits, the bag with its letters, the lit lantern and the delivery goal? Keep optional goals hidden until the player learns about them. The built-in player turns each known exit into a button. Include visible obstacles, so the player can tell when a door is locked.
+Check the panel. Does it show the pier, the bell and the goal of catching the ferry? The player starts empty-handed. The gangplank should appear as an exit only when the ferry returns. Keep optional goals hidden until the player learns about them. The built-in player turns each known exit into a button. Include visible obstacles, so the player can tell when a door is locked.
 
 **Seeing something and reaching it are separate questions.** The hoard glitters far below the ledge. A purse left among those coins is out of reach. A purse the player carried up is still in their hand. Play the climb both ways and check the pictures and inventory. Come back down and see what’s still there.
 
 The Game Master starts with an empty notebook and can record details it establishes in the introduction. The player has yet to act. No time passes, no puzzle is solved and no handout appears. The game saves this opening separately from the moves. Resume brings it back unchanged. Undoing the first change restores it, including the initial notes. A fresh game may tell it differently.
 
-During play, the Game Master sees the last two exchanges and keeps notes on lasting changes. It also sees the introduction on the first two moves. Check that the panel and the story agree after a move. If the player leaves the bag on the boat, both letters should go with it.
+During play, the Game Master sees the last two exchanges and keeps notes on lasting changes. It also sees the introduction on the first two moves. Check that the panel and the story agree after a move. If the player gives Kit the spoon, it should leave their inventory.
 
 The GM has an 8,000-character notebook. For complicated moves it can try edits on a private draft and calculate quantities before it answers. For instance, it can check how many ferry trips the remaining fuel permits, record the new fuel level, then update the passenger list. Describe the rules in prose. The GM chooses whether to use these tools, up to three calls combined. It saves the final result once. Test that Undo restores all the quantities together.
 
@@ -57,7 +55,9 @@ The GM has an 8,000-character notebook. For complicated moves it can try edits o
 
 Acting, looking around, waiting and making a failed attempt each cost one step. Answering a question from known facts or asking for clarification costs none. The player can read the panel for free.
 
-A single command can take several steps. Suppose you’ve put down the bag and blown out the lantern. You type “pick up the bag, cross the gangplank and light the lantern.” If the crossing is blocked, you’re still on the quay holding the bag. The lantern stays unlit. The Game Master skips the rest of the command and waits for your next move.
+A single command can take several steps. Try “take the spoon, ring the bell with it and board.” If the wake puts a letter in danger, the player gets a chance to react before boarding. The Game Master skips the rest of the command and waits for your next move.
+
+A journey can hold 100 moves. The opening uses none. A question that the Game Master answers from known facts uses one move even though no time passes in the story. Leave room for exploration and mistakes. A local OpenAI preview also has a separate [API call budget](../PLAY.md).
 
 For a timed puzzle, describe **when the danger begins, what the player notices and what happens if they linger**. In *The Dragon’s Small Lair*, the player has two heartbeats on the ledge. After the first the dragon’s nostrils flare. After the second it looks up and breathes fire across the ledge.
 
@@ -78,7 +78,7 @@ Each JSON file holds one object. Its named list is an array of objects. Most fie
 
 Keep each prepared WebP, [silent WebM video](ILLUSTRATIONS.md#direct-a-looping-video) or MP3 beside its list. Use its exact filename in `file`. Before the extension use 1–59 lowercase letters, digits or hyphens, starting with a letter or digit. Avoid reserved device names. Use regular files without links. A voice has a `name` because it can perform many readings. Its finished pre-recorded narration goes in `narration/`. Keep account IDs, keys, auditions and private bindings out of all four lists.
 
-For example, when the landing bell rings, the GM might show the boat arriving, have the ferryman call out and play a single bell strike over the water. The module can suggest the mood in a sentence. No script of triggers is required. A player who cannot see or hear the scene should still have the evidence needed to act.
+For example, when the pier bell rings, the GM might show the boat arriving, have Kit call out and play a single bell strike over the water. The module can suggest the mood in a sentence. No script of triggers is required. A player who cannot see or hear the scene should still have the evidence needed to act.
 
 Run `aak check` and build into a fresh folder. Play through the moment and Undo it. Compare the player’s experience with `images`, `voices`, `narration` and `effects` in the same [private playtest history](../PLAYTEST.md#read-the-playtest-history).
 

@@ -6,7 +6,7 @@ description: Prepare sound effects and instrumental music for the Game Master to
 
 # Sound effects in Thinking
 
-What can the player hear at the landing in [The Waiting Boat](README.md#make-your-first-scene)? Water lapping against the pilings is **ambience**, a sound that repeats. A single strike of the bell is an **event**, a sound that plays once. The module decides whether the player can reach the bell. A clip in the collection never makes it ring by itself.
+What can the player hear on the pier in [Closing Time](README.md#make-your-first-scene)? Water lapping against the pilings is **ambience**, a sound that repeats. A single strike of the bell is an **event**, a sound that plays once. The Game Master uses the module to decide whether the strike is loud enough. A clip in the collection never makes it ring by itself.
 
 Use the same [media conventions](MODULE.md#images-voices-narration-and-sound-effects) as for images, voices and narration. Let the Game Master choose what fits the moment. You can suggest a mood in `module.md` or leave it to the GM. Silence is fine.
 
@@ -31,8 +31,8 @@ Listen to each MP3. Try a loop several times to catch a click or an abrupt music
 ```json
 {
   "effects": [
-    { "file": "river.mp3", "kind": "ambience", "description": "Quiet water around the landing and boat." },
-    { "file": "bell.mp3", "kind": "event", "description": "One clear strike of the landing bell." }
+    { "file": "river.mp3", "kind": "ambience", "description": "Quiet water around the pier and boat." },
+    { "file": "bell.mp3", "kind": "event", "description": "One clear strike of the pier bell." }
   ]
 }
 ```
@@ -61,7 +61,7 @@ The GM can choose **one event per reply**. Try visiting a bend and a ledge in se
 
 ## Carry a loop across scenes
 
-Music and environmental sound share one background. For example, replace the river entry with `{"file":"crossing.mp3","kind":"ambience","description":"Quiet strings on the landing and aboard the boat."}`. The generator used to make it stays out of the file. You can simply tell the GM in `module.md` that the same music follows the player from the landing to the boat and ends on the far bank.
+Music and environmental sound share one background. For example, replace the river entry with `{"file":"crossing.mp3","kind":"ambience","description":"Quiet strings on the pier and aboard the boat."}`. The generator used to make it stays out of the file. You can simply tell the GM in `module.md` that the same music follows the player from the pier to the boat and fades as the story ends.
 
 The GM selects the same `ambience` filename at both locations. The player keeps the loop running at its current position. Staying in one location needs no repeat choice. A new filename switches tracks. Entering a different location without a selection stops the loop. The GM can also set `ambience` to `null` for immediate silence. There is no scene group to maintain.
 

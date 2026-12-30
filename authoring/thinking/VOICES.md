@@ -6,7 +6,7 @@ description: Choose a narrator and characters, hear auditions and prepare record
 
 # Cast a Thinking adventure
 
-If you want spoken narration, you can choose the voices or leave casting to the Game Master. You can skip this chapter entirely for a game without speech. If a detail matters, a line such as “The ferryman tells even the worst news with the cheerful calm of a weather announcer” gives the GM a useful lead.
+If you want spoken narration, you can choose the voices or leave casting to the Game Master. You can skip this chapter entirely for a game without speech. If a detail matters, a line such as “Kit tells even the worst news with the cheerful calm of a weather announcer” gives the GM a useful lead.
 
 Follow the [same conventions as images, narration and sound effects](MODULE.md#images-voices-narration-and-sound-effects). A performer has a name because you can use it in many recordings. The GM uses the private description to choose a voice. The audience hears the words of the story.
 
@@ -24,7 +24,7 @@ Ask your writing assistant to read the module and offer three ways to work. It c
 | Pre-recorded narration | Finished audio supplied with the adventure. A player needs no speech key to hear it. |
 | Live narration | Audio made during play. Replaying a cached copy still uses that live performance. |
 
-The same voice can do both kinds of narration. Keep the narrator recognizable while giving the GM room to change pace, mood and emphasis. When the ferryman interrupts, switch to him and then back to the narrator. The GM can remember casting choices in the notebook.
+The same voice can do both kinds of narration. Keep the narrator recognizable while giving the GM room to change pace, mood and emphasis. When Kit interrupts, switch to him and then back to the narrator. The GM can remember casting choices in the notebook.
 
 ## Try it without choosing a cast
 
@@ -51,7 +51,7 @@ For a particular cast, put `voices/voices.json` in your adventure folder. The re
   "narrator": "Guide",
   "voices": [
     { "name": "Guide", "description": "Warm and measured, with a soft rasp.", "fallback": "Darian" },
-    { "name": "Ferryman", "description": "Cheerful baritone with brisk, clipped phrasing.", "fallback": "Eldrin" }
+    { "name": "Kit", "description": "Young postman with brisk, clipped phrasing.", "fallback": "Eldrin" }
   ]
 }
 ```
@@ -65,8 +65,8 @@ Use the same private `ELEVENLABS_API_KEY` on your laptop for narration, voice ma
 ```sh
 aak voices --search "baritone"
 aak voices --search "baritone" --shared
-aak voices --name Ferryman --bind VOICE_ID
-aak voices --name Ferryman --bind VOICE_ID --owner OWNER_ID --add
+aak voices --name Kit --bind VOICE_ID
+aak voices --name Kit --bind VOICE_ID --owner OWNER_ID --add
 aak voices --sync
 ```
 
@@ -75,9 +75,9 @@ Choose the binding command that fits. Use the IDs returned by search. A shared r
 For Voice Design, use `--text` for a separate one-line prompt of 20 to 1,000 characters. Describe only how the performer should sound. The GM’s `description` stays in the adventure. An audition sends the prompt and sample passage to ElevenLabs. Saving the selected voice sends its generated ID, the voice name and the same prompt. Keep story secrets and personal information out of those fields.
 
 ```sh
-aak voices --name Ferryman --audition --text "Cheerful baritone with brisk, clipped phrasing and a gentle rasp"
-aak voices --name Ferryman --audition --text "Cheerful baritone with brisk, clipped phrasing and a gentle rasp" --generate
-aak voices --name Ferryman --select 2 --save
+aak voices --name Kit --audition --text "Young postman with brisk, clipped phrasing and a gentle rasp"
+aak voices --name Kit --audition --text "Young postman with brisk, clipped phrasing and a gentle rasp" --generate
+aak voices --name Kit --select 2 --save
 ```
 
 The first command previews the job. The second spends credits and prints the paths of three private samples. Supply `--sample` with 100 to 1,000 public characters for a custom reading. The third saves the selected voice to the workspace and connects it to this role. The private record keeps the prompt, sample text, model and seed. You can try `--seed` for another audition. A different account may need a new audition and binding. Compare the actual performances before approving a match.

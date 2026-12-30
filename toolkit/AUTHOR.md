@@ -4,7 +4,7 @@ Work in this adventure folder. With a global install, use `aak` directly. With a
 
 ## Find the right guide
 
-For play, go straight to “Choose your Game Master” below. For authoring, run `aak guide --thinking` and read the file at the printed path. Resolve related files beside it. See `MODULE.md` for the header, the notebook, time and media files. Choose `CLASSIC.md` for puzzles with authored solutions or `RPG.md` for open-ended play. For pictures, alternate views and clickable objects, follow `ILLUSTRATIONS.md`.
+For play, go straight to “Choose your Game Master” below. For authoring, run `aak guide --thinking` and read the file at the printed path. Resolve related files beside it. See `MODULE.md` for the header, the notebook, time and media files. Read `RPG.md` for the complete ferry example and `CLASSIC.md` for designing puzzles the Game Master can judge. For pictures, alternate views and clickable objects, follow `ILLUSTRATIONS.md`.
 
 The story file alone is enough to play. Keep the ID the toolkit sets once from the lowercase folder name. Take a Lantern submissions require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. Without it there’s no public menu description. A `cover.webp` is optional.
 
@@ -52,7 +52,7 @@ Starting a Thinking game asks the Game Master for an introduction before the fir
    - For a final Thinking reply and any request with `format: "json"`, use `{"id":"REQUEST_ID","json":{}}` with the full required response inside `json`. Include notebook edits when needed.
    - For Thinking with `phase: "start"`, there is no player command or prior scene. Use the module and any supplied media lists to write the introduction in the author’s voice. Preserve the clues and keep secrets hidden. Return the usual `reply`, a complete `scene`, `outcome: "playing"` and `edits` for the empty notebook (`[]` if none). For illustrated games choose the matching pictures and markers, with `handout: null` and `newlySolved: []`. Leave the first action to the player. No time passes.
 
-4. Immediately call `gm next --wait` again. A tool result or correction may require another reply, even during the introduction. Never reuse an ID. Keep private rules, requests and notebook text out of chat. The player sees your narration in the browser.
+4. Immediately call `aak gm next --wait` again. A tool result or correction may require another reply, even during the introduction. Never reuse an ID. Keep private rules, requests and notebook text out of chat. The player sees your narration in the browser.
 
 ## Playtesting
 

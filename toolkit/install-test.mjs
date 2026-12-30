@@ -51,11 +51,11 @@ async function preview(cwd, story, paid, playtest = false) {
     }
     const starting = request({ id: randomUUID(), action: "start", revision: (await request()).revision, story });
     starting.catch(() => {});
-    await answer({ json: { reply: "A light shines across the river.", edits: [], outcome: "playing",
-      scene: { location: "Landing", description: "A brass bell hangs above a fallen branch.",
-        objective: "Cross the river.", exits: [], inventory: ["Sunflower seeds"], optionalObjectives: [] } } }, "start");
+    await answer({ json: { reply: "The last ferry pulls away just as you reach the end of the pier.", edits: [], outcome: "playing",
+      scene: { location: "Pier", description: "Kit pins a letter to the planks with his shoe.",
+        objective: "Catch the last ferry.", exits: [], inventory: [], optionalObjectives: [] } } }, "start");
     const start = await starting;
-    assert.equal(start.game.opening, "A light shines across the river.");
+    assert.equal(start.game.opening, "The last ferry pulls away just as you reach the end of the pier.");
     assert.deepEqual(start.game.history, []);
     const result = request({ id: randomUUID(), action: "move", revision: start.revision, text: "look" });
     result.catch(() => {});
@@ -84,7 +84,7 @@ async function preview(cwd, story, paid, playtest = false) {
     assert.equal(reports.length, playtest ? 1 : 0);
     if (playtest) {
       const raw = readFileSync(join(directory,reports[0]),"utf8");
-      assert.doesNotMatch(raw, /river glints|Sunflower seeds/);
+      assert.doesNotMatch(raw, /river glints|Kit pins a letter/);
       const rows = raw.trim().split("\n").map(line=>JSON.parse(line));
       assert.deepEqual(rows.map(r=>[r.phase,r.turn,r.playtest.entertainment[0]]),
         [["start",0,"private test suggestion"],["move",1,"private test suggestion"]]);
@@ -262,10 +262,13 @@ try {
   assert.ok(!existsSync(join(mixed, ".ai-adventure")));
   assert.ok(!existsSync(join(root, "dist")));
 
-  const story = "river-crossing";
+  const story = "closing-time";
   const cwd = join(root, story);
   assert.match(run(root, "create", story), /\n  aak check\b/);
-  assert.match(readFileSync(join(cwd, "module.md"), "utf8"), /^id: river-crossing$/m);
+  const starter = readFileSync(join(cwd, "module.md"), "utf8").replaceAll("\r\n", "\n").trimEnd();
+  assert.match(starter, /^id: closing-time$/m);
+  const tutorial = readFileSync(join(pkg, "authoring/thinking/RPG.md"), "utf8").replaceAll("\r\n", "\n");
+  assert.ok(tutorial.includes("````markdown\n" + starter + "\n````"), "Ship the same adventure in the guide and CLI");
   assert.ok(existsSync(join(cwd, "tests/rehearsal.md")));
   assert.ok(!existsSync(join(cwd, "adventure.json")));
   const guide = readFileSync(join(cwd, "AGENTS.md"), "utf8");
@@ -278,7 +281,7 @@ try {
   assert.match(guide,/ART-PROMPTS\.md/);
   assert.match(guide,/describe-images/);
   assert.match(guide,/PLAYTEST\.md/);
-  assert.match(run(cwd, "check"), /Valid thinking adventure river-crossing/);
+  assert.match(run(cwd, "check"), /Valid thinking adventure closing-time/);
   assert.match(guide,/pre-recorded narration/i);
   assert.match(guide,/EFFECTS\.md/);
   assert.match(run(cwd,"prepare-effect","--file","coin.mp3","--kind","event","--text","One coin on stone","--duration","1"),/--generate/);

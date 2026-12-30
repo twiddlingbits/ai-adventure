@@ -4,8 +4,6 @@ order: 13
 description: Test the story from a player’s point of view, collect private GM observations and decide what to change.
 ---
 
-Try a near miss, the actual discovery, then a return visit. Compare each handout with the event heard on that move. Check a quiet room and a return journey for gaps in continuous music. Count any taps that carry a clue and repeat with sound off. A selection in the log proves what the GM requested. Listen separately to verify timing, audibility and the mix.
-
 # Playtesting your adventure
 
 You know where the key is. A new player may spend ten minutes trying to lift the door off its hinges. Ask what made them try. A beautifully drawn loose hinge might be the best clue in the room, even if you meant it as decoration.
@@ -149,6 +147,8 @@ Add `--voice` to the playtest command for [live narration](thinking/VOICES.md). 
 Try one reply twice, a character returning after a move, then Undo. Listen in the actual player. The diagnostics omit the script, credentials and provider IDs. Treat the file as private even so.
 
 ### Check sound effects
+
+Try a near miss, the actual discovery, then a return visit. Compare each handout with the event heard on that move. Check a quiet room and a return journey for gaps in continuous music. Count any taps that carry a clue and repeat with sound off. A selection in the log proves what the GM requested. Listen separately to verify timing, audibility and the mix.
 
 With [prepared effects](thinking/EFFECTS.md), look for `effects` beside `images` and `voices` in the same private file. The game turn records the selected `ambience` and `event` even when the player has sound off. A `listen` line records a request for a clip, with its exact MP3 filename, status and timing under `effects`. Follow `parent` to the turn. An uninterrupted loop needs no new request. A served clip can still be blocked or muted by the browser.
 

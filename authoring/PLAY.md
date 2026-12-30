@@ -25,7 +25,9 @@ For assistant play, you can paste this into the coding tool you already use.
 
 The assistant needs terminal access and an active session. Its usual usage limits apply. The server cannot start a chat for you. With OpenAI, the server sends the moves and game context directly to the API. Each preview allows up to 100 API calls. A move can take several calls.
 
-**Start the Game Master before you begin a Thinking game.** Each new game needs a request for the introduction and scene, even before you type a move. A Thinking opening or move normally uses one model request. Up to three optional tool calls and one correction can raise that to five. Each OpenAI request counts toward your limit. Resuming a saved game reuses the opening.
+**Start the Game Master before you begin a Thinking game.** Each new game needs a request for the introduction and scene, even before you type a move. A Thinking opening or move normally uses one model request. Up to three optional tool calls and one correction can raise that to five. Each OpenAI request counts toward your preview budget. For example, an opening that takes one request and a move that takes two leave 97 calls. Resuming a saved game reuses the opening.
+
+A separate [journey limit](thinking/MODULE.md#how-time-passes) counts moves. That same opening and move use just one of the journey’s 100 moves.
 
 Both previews keep progress in memory until you stop the server with Ctrl+C. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
 
@@ -33,9 +35,9 @@ Both previews keep progress in memory until you stop the server with Ctrl+C. Kee
 
 Read [Playtesting your adventure](PLAYTEST.md) to plan a session, collect private Game Master notes in Thinking and check what changed.
 
-Run `aak check` to catch file problems, then `aak test`. Leave the preview running only while you play. After an edit, restart it and begin a fresh game.
+Run `aak check` to catch file problems. `aak test` performs the same checks and reminds you to rehearse. Neither command reads or runs the scenarios in `tests/`. After an edit, restart the preview and begin a fresh game.
 
-`aak test` checks the adventure files. Rehearse each scenario in `tests/` yourself or with an independent player. In *The Waiting Boat*, check that the introduction leaves the bell rope out of reach. Shout across the river, then try to ring the bell. Does the ferryman react to the right sound? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
+Rehearse each scenario yourself or with an independent player. In [*Closing Time*](thinking/RPG.md#a-complete-module), check that the introduction shows the empty hook inside the bell. Pull the rope, then strike the rim with something hard. Which attempt brings the captain back? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
 
 ## Share your adventure
 
@@ -46,7 +48,7 @@ Run `aak check` to catch file problems, then `aak test`. Leave the preview runni
 Engine contributors use Node.js 24 and run `npm ci` at the repository root. You and your coding assistant can then use these commands without a model key.
 
 ```sh
-npm run build:adventure -- examples/thinking/bell-in-the-fog
+npm run build:adventure -- toolkit/templates/thinking
 ```
 
-The build checks the module and its files. Use the [Thinking guide](thinking/README.md) to rehearse your sample moves and compare what happens with your notes. Choose the assistant loop or paid OpenAI play described above. Keep the expected results out of the prompt.
+This builds *Closing Time* from the same files the kit gives a new author. Use the [Thinking guide](thinking/README.md) to rehearse your sample moves and compare what happens with your notes. Choose the assistant loop or paid OpenAI play described above. Keep the expected results out of the prompt.

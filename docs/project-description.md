@@ -30,7 +30,7 @@ For example, if a player leaves a lantern burning in a cave, the Game Master can
 
 ## How players interact
 
-Players can type commands throughout the game. In illustrated scenes they can also click and drag. For example, clicking a marked exit takes the player to another location.
+Players can type commands throughout the game. In illustrated scenes they can also click and drag. For example, clicking a marked exit asks the Game Master to try that route. A locked gate can still block the way.
 
 ## Take a Lantern
 

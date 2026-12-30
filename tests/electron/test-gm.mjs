@@ -2,9 +2,9 @@
 export async function testGM(raw) {
   const { phase } = JSON.parse(JSON.parse(raw).input[2].content);
   const result = phase === "start" ? {
-    reply: "A light shines across the river.", edits: [], outcome: "playing",
-    scene: { location: "Landing", description: "A brass bell hangs above a fallen branch.",
-      objective: "Cross the river.", exits: [], inventory: ["Sunflower seeds"], optionalObjectives: [] },
+    reply: "The last ferry pulls away just as you reach the end of the pier.", edits: [], outcome: "playing",
+    scene: { location: "Pier", description: "Kit pins a letter to the planks with his shoe.",
+      objective: "Catch the last ferry.", exits: [], inventory: [], optionalObjectives: [] },
   } : {
     reply: "The river glints.", edits: [], outcome: "playing", scene: null,
   };

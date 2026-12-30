@@ -1,26 +1,32 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { PassThrough, Readable } from "node:stream";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classicFerry, rpgFerry } from "./cases/guide-modules.mjs";
+import { rpgFerry } from "./cases/guide-modules.mjs";
 import { stress } from "./cases/notebook-stress.mjs";
 import cases from "../../examples/thinking/bell-in-the-fog/tests/normal.json" with { type: "json" };
 import { fixtureStory, validateModule } from "../../game-server/thinking/story-modules.mjs";
 import { playTerminal } from "../../scripts/thinking/play.mjs";
 import { rehearseOpening, stagePosition } from "../../scripts/thinking/rehearsal.mjs";
 
-for (const [style, module] of [["classic", classicFerry], ["RPG", rpgFerry]]) {
-  test("the " + style + " guide gives the Game Master a prose ferry adventure", () => {
-    assert.equal(validateModule(module), module);
-    assert.match(module, /pier/i);
-    assert.match(module, /RING FOR SERVICE/);
-    assert.match(module, style === "classic" ? /guard/i : /postman/i);
-    assert.doesNotMatch(module, /```json/);
-  });
-}
+test("the RPG guide supplies the playable ferry module", () => {
+  assert.equal(validateModule(rpgFerry), rpgFerry);
+  assert.match(rpgFerry, /pier/i);
+  assert.match(rpgFerry, /RING FOR SERVICE/);
+  assert.match(rpgFerry, /postman/i);
+  assert.doesNotMatch(rpgFerry, /```json/);
+});
+
+test("the puzzle guide uses the same ferry scene without a second module", () => {
+  const page = readFileSync(new URL("../../authoring/thinking/CLASSIC.md", import.meta.url), "utf8");
+  assert.ok(page.includes("(RPG.md#a-complete-module)"));
+  assert.doesNotMatch(page, /^````markdown/m);
+  assert.match(rpgFerry, /exposed rim/);
+  assert.match(rpgFerry, /wooden spoon/);
+});
 
 test("a module is private prose regardless of its headings or formatting", () => {
   for (const source of [

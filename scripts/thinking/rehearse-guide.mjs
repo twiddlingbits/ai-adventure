@@ -1,6 +1,6 @@
 import { catalogJSON } from "../../game-server/shared/adventure-folder.mjs";
 // Paid, local rehearsal. Uses only synthetic commands. Keep output private.
-import { classicFerry, rpgFerry } from "../../tests/thinking/cases/guide-modules.mjs";
+import { rpgFerry } from "../../tests/thinking/cases/guide-modules.mjs";
 import { pairedModel } from "../../game-server/thinking/browser-model.mjs";
 import { fixtureStory, loadModule } from "../../game-server/thinking/story-modules.mjs";
 import assert from "node:assert/strict";
@@ -21,8 +21,8 @@ if (!["astra","terra"].includes(name) || extra.length || ![undefined,"smoker","d
   throw Error("Choose astra or terra, optionally followed by smoker, discovery, use, pickup, dragon or hollow");
 const heel = "I take off my boot and strike the bell sharply with the hard heel.";
 const runs = [
-  ["classic-style", classicFerry, [heel, "Look inside the hamper.", "Take the wooden spoon.", "Ring the bell.", "Strike the bell with the spoon handle.", "Board the ferry."]],
-  ["simulation", rpgFerry, [heel, "Catch the sliding letter and hand it back to the postman.", "Board the ferry."]],
+  ["ferry-spoon", rpgFerry, ["Pull the rope.", "Look inside the hamper.", "Take the wooden spoon.", "Strike the rim of the bell with the spoon.", "Board the ferry."]],
+  ["ferry-heel", rpgFerry, [heel, "Catch the sliding letter and hand it back to the postman.", "Board the ferry."]],
   ["identity", loadModule("hollow"), identity.moves],
   ["favor", loadModule("bell"), favor.moves],
   ["privacy", loadModule("post"), privacy.moves],

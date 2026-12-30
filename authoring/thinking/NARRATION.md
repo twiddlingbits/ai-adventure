@@ -6,7 +6,7 @@ description: Give the Game Master approved MP3s to weave into a reply or play fo
 
 # Mix recorded and live narration
 
-**Pre-recorded narration** comes with the adventure. **Live narration** is generated as you play. Both are optional, and you can mix them. For instance, record the ferryman’s call once and let the GM improvise what happens before and after it.
+**Pre-recorded narration** comes with the adventure. **Live narration** is generated as you play. Both are optional, and you can mix them. For instance, record Kit’s warning once and let the GM improvise what happens before and after it.
 
 You don’t need a speech key to play recordings. For live speech, [set up a provider](VOICES.md#try-it-without-choosing-a-cast) on the host.
 
@@ -18,7 +18,7 @@ For example, let a bridge fall with a crash, then loop the drifting dust. Check 
 
 ## List the recordings
 
-Put `narration/narration.json` and the approved MP3s together in the adventure folder. Follow the [media conventions](MODULE.md#images-voices-narration-and-sound-effects). This example uses the Ferryman from the cast guide.
+Put `narration/narration.json` and the approved MP3s together in the adventure folder. Follow the [media conventions](MODULE.md#images-voices-narration-and-sound-effects). This example uses Kit from the cast guide.
 
 ```json
 {
@@ -26,9 +26,9 @@ Put `narration/narration.json` and the approved MP3s together in the adventure f
     {
       "file": "last-crossing.mp3",
       "kind": "dialogue",
-      "description": "The ferryman calls to anyone still on the landing before his final trip.",
+      "description": "Kit reminds the player that this is the last ferry.",
       "text": "Last crossing of the night.",
-      "voice": "Ferryman",
+      "voice": "Kit",
       "cue": "warmly"
     }
   ]
@@ -45,7 +45,7 @@ Put `narration/narration.json` and the approved MP3s together in the adventure f
 | `cue` | Optional acting direction for preparation, such as `softly`, `warmly`, `whispers` or `serious`. It cannot change a finished recording. |
 | `image` | Required only for an object or handout. Give the exact image filename. Its public `caption` supplies the script. Use one recording per image. |
 
-For a picture with `caption` set to “I kept your seat.”, the whole recording entry can be `{"file":"note.mp3","kind":"handout","image":"note.webp","voice":"Ferryman"}`. The player can listen once the picture is available. The image already determines the words and when the recording applies. The loader rejects `text` and `description` on image recordings. The arrival reply covers the location.
+For a picture with `caption` set to “I kept your seat.”, the whole recording entry can be `{"file":"note.mp3","kind":"handout","image":"note.webp","voice":"Kit"}`. The player can listen once the picture is available. The image already determines the words and when the recording applies. The loader rejects `text` and `description` on image recordings. The arrival reply covers the location.
 
 ## How the GM chooses
 
@@ -53,7 +53,7 @@ The GM sees the available passages and dialogue in its usual briefing. It can us
 
 ```json
 {
-  "reply": "He cups his hands. Last crossing of the night. The bell rings.",
+  "reply": "Kit nods at the ferry. Last crossing of the night. The bell rings.",
   "performance": {
     "reply": [
       { "cue": "softly" },

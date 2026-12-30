@@ -52,13 +52,53 @@ In Thinking, have `send` ready before a new game starts. The first request uses 
 
 ## Save progress
 
-The default in-memory store lasts for the life of the handler. Give each player a private writable directory for persistent PGlite saves. Close the store with `await store.close()` on exit. See the [complete Electron test](https://github.com/twiddlingbits/ai-adventure-kit/tree/main/tests/electron) for registration, window security and reopening saves.
+An embedded desktop profile keeps one save per story. A hosted browser guest has one active Thinking journey. Starting another replaces that guest’s previous journey. [Check save compatibility](UPGRADING.md#check-compatibility-first) before updating a story.
+
+The default in-memory store for a local game lasts for the life of the handler. Give each player a private writable directory for persistent PGlite saves. Close the store with `await store.close()` on exit. See the [complete Electron test](https://github.com/twiddlingbits/ai-adventure-kit/tree/main/tests/electron) for registration, window security and reopening saves.
 
 ## Host a website
 
-On a website, check the requesting origin, supply the reviewed catalog and enforce spending limits on the server. Apply `postgresMigrations` in order before opening a hosted store. Mount `createThinkingHandler` at `/api/thinking`. The website can render the Markdown under `authoring/` beside the installed package manifest.
+Serve the [browser player](#build-a-browser-player) and the game API on the same HTTPS origin. The example below handles the API and public cover art. Your web framework serves the player and passes Fetch `Request` objects for `/api/thinking` and `/covers/*` to this function.
 
-Load each approved folder with `readThinkingFolder` from `ai-adventure-kit` and pass the resulting `stories` array to `createThinkingHandler`. The handler builds public cards from each story’s ID, title, optional `listing.json` and cover. Keep the private module, media descriptions and playtest data on the server.
+Save this as `host.mjs` alongside the `closing-time` folder. Set `GAME_ORIGIN` to your site’s HTTPS origin and `OPENAI_API_KEY` in the server environment. This example uses one process and a shared limit of 100 paid model requests. Starting a game can incur charges.
+
+```js
+import { readThinkingFolder } from "ai-adventure-kit";
+import { createThinkingHandler, memoryStore } from "ai-adventure-kit/game-server";
+
+const origin = new URL(process.env.GAME_ORIGIN).origin;
+const apiKey = process.env.OPENAI_API_KEY;
+if (!apiKey) throw new Error("Set OPENAI_API_KEY on the server");
+
+const story = readThinkingFolder("closing-time");
+const store = memoryStore();
+const play = createThinkingHandler({
+  stories: [story],
+  store,
+  apiKey,
+  reserve: () => store.reserveCall(100)
+});
+
+export default function handle(request) {
+  const url = new URL(request.url);
+  if (url.origin !== origin ||
+      (request.method === "POST" && request.headers.get("origin") !== origin)) {
+    return new Response(null, { status: 403 });
+  }
+  if (url.pathname === "/api/thinking") return play(request);
+  if (request.method === "GET" && story.coverBytes &&
+      url.pathname === "/covers/" + story.cover) {
+    return new Response(story.coverBytes, {
+      headers: { "Content-Type": "image/webp" }
+    });
+  }
+  return new Response(null, { status: 404 });
+}
+```
+
+Start the host from the folder containing `closing-time`. Forward the response headers, including `Set-Cookie`, to the browser. A first GET to `/api/thinking` should return the story picker data without calling the model. If you supplied a cover, check that it loads. Keep the story folder, private media descriptions and playtest records outside the public directory.
+
+Create the handler once per process. Every outbound model request, including tool follow-ups and corrections, uses one reservation. Replaying an already accepted request reuses its result. Restarting this example clears the saves and resets the budget. For production, use shared storage and an atomic spending limit across all workers. Apply `postgresMigrations` in order before opening a hosted PostgreSQL store.
 
 ## Add live narration
 

@@ -8,6 +8,10 @@ Back up your source folder and try the upgrade on a copy. Follow the sections th
 
 This release runs Thinking adventures written in `module.md`. If your app uses a different story format, keep it on its compatible toolkit version while you plan the move. There is no automatic conversion of stories or saves. For a site with several games, verify every game, link and saved journey on a private copy before changing the production dependency.
 
+**Check a save before publishing.** The game looks up a saved journey by story ID and a fingerprint of the adventure. Changing the prose, cast, playable media or their manifests can make a save incompatible. Changing only the title, listing or cover preserves the fingerprint.
+
+On a private copy, play one move with the old version. Note the room and inventory. Start the new version with the same store and player identity, then resume. Check the room, inventory and next move. If a restart is necessary, tell players before switching versions.
+
 **Classic games.** The former Classic engine and its exports are no longer included. [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit) supports JSON rules and TypeScript games. Keep a working copy of your original game and saves while you port it. Installing either kit does not convert an older Classic story or its saves.
 
 ## Switch a Thinking project from ai-adventure

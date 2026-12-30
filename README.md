@@ -2,7 +2,7 @@
 
 **AI Adventure Kit** is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.
 
-You write a [plain-English adventure](authoring/thinking/README.md) in `module.md`, much like a tabletop RPG module. The AI Game Master uses it to describe the world, play the characters and decide what happens on each turn. The harness gives the Game Master tools to run your game, including a private notebook to track changes and a calculator to work out results.
+You write a [plain-English adventure](authoring/thinking/README.md) in `module.md`, much like a tabletop RPG module. Players describe what they want to try in their own words. The AI Game Master uses your module to describe the world, play the characters and decide what happens on each turn. The harness gives the Game Master tools to run your game, including a private notebook to track changes and a calculator to work out results.
 
 You decide how much design help you want from a desktop AI assistant. You can make every creative decision yourself and use the assistant like a modern compiler. It assembles your files, connects scenes to your artwork and recordings, and checks that the game runs. If you want help designing the game, ask it to suggest puzzles, develop characters or playtest your ideas.
 
@@ -12,9 +12,9 @@ To design a classic-style text adventure with rules written in either TypeScript
 
 ## Play a sample with one prompt
 
-[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try the included river-crossing adventure, *The Waiting Boat*. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
+[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try [*Closing Time*](authoring/thinking/RPG.md#a-complete-module), the adventure included with the kit. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
 
-> Install ai-adventure-kit from npm. Use the included example, The Waiting Boat, to create a game in a folder named river-crossing. Follow its AGENTS.md to run the game and be my Game Master.
+> Install ai-adventure-kit from npm. Create the included example, Closing Time, in a folder named closing-time. Follow its AGENTS.md to run the game and be my Game Master.
 
 Your assistant uses its existing session. No separate API key is needed. Keep the assistant running while you play.
 
@@ -22,12 +22,12 @@ Your assistant uses its existing session. No separate API key is needed. Keep th
 
 ## Setup instructions for the desktop AI assistant
 
-Use a fresh folder name if `river-crossing` already exists. If you already installed the CLI globally, skip the install. For a project dependency, [use the local CLI](#use-the-toolkit-in-an-existing-project). Stop if a command fails.
+Use a fresh folder name if `closing-time` already exists. If `aak --version` reports 0.6.3 or newer, skip the global install. Earlier versions create a different sample. For a project dependency, [use the local CLI](#use-the-toolkit-in-an-existing-project). Stop if a command fails.
 
 ```sh
 npm install --global ai-adventure-kit
-aak create river-crossing --thinking
-cd river-crossing
+aak create closing-time --thinking
+cd closing-time
 aak check
 aak test
 aak play --assistant
@@ -39,11 +39,11 @@ Read the generated `AGENTS.md`. Leave the preview running and open its local URL
 
 ## Write your own adventure
 
-Edit `module.md` in your [copy of The Waiting Boat](authoring/thinking/README.md) and restart the game to try your changes. You can [design a puzzle with a set solution](authoring/thinking/CLASSIC.md) or [write an open-ended RPG](authoring/thinking/RPG.md). To add artwork, start by [illustrating the opening](authoring/thinking/ILLUSTRATIONS.md).
+Change one fact in `closing-time/module.md` and restart the preview. Does the captain respond differently? Learn how to [write a scene for the Game Master](authoring/thinking/README.md) and [design a puzzle the Game Master can judge](authoring/thinking/CLASSIC.md). To add artwork, start by [illustrating the opening](authoring/thinking/ILLUSTRATIONS.md).
 
 More Thinking guides · [Video](authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) · [Recorded narration](authoring/thinking/NARRATION.md) · [Live voices](authoring/thinking/VOICES.md) · [Sound effects and music](authoring/thinking/EFFECTS.md)
 
-After edits, run `aak check` and `aak test`, then play through the story. Keep scenarios in `tests/`. Add `--playtest` to a Thinking play command for [private GM feedback](authoring/PLAYTEST.md). Keep `.ai-adventure/` private.
+Run `aak check` after editing. `aak test` runs the same file checks and adds a reminder to rehearse. Neither command plays through the scenarios in `tests/`. Try them yourself or ask another player. Add `--playtest` to either play command for [private GM feedback](authoring/PLAYTEST.md). Keep `.ai-adventure/` private.
 
 ## Publish your adventure
 

@@ -1,5 +1,7 @@
 # 065 · Keep one adventure format in AI Adventure
 
+> The original decision uses the former command name. Follow the [current `aak` setup](../../README.md#setup-instructions-for-the-desktop-ai-assistant) for new projects.
+
 ## Context
 
 An author of a traditional puzzle can specify its solution in prose. An author of an open-ended RPG can invite the Game Master to invent alternatives. Both use the same module, notebook, player and server. Maintaining a separate rule language here gave authors two incompatible sets of setup, testing and integration instructions.
