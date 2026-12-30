@@ -1,4 +1,4 @@
-import { el, storyCard, publicCards, journeyAction, classicReplayToken, storyAddress, thinkingLink, resumeFromPicker } from "../shared/story-card.js";
+import { el, storyCard, publicCards, journeyAction, storyAddress, thinkingLink, resumeFromPicker } from "../shared/story-card.js";
 import { revealEnding, voiceControls } from "./voice.mjs";
 import { postAction, openingProblem } from "./requests.mjs";
 import { mobilePlayer, routeButtons, useCaptionPosition } from "./mobile.mjs";
@@ -6,8 +6,6 @@ import { illustrationPlayer, itemSlots, videoThumbnail, replayPosition } from ".
 // The loopback server serves native modules. Vite bundles the guest site.
 const hosted = import.meta.env?.PROD;
 const preview = import.meta.env?.MODE === 'toolkit';
-// Only single-engine previews specify an engine. A combined menu loads both independently.
-const singleEngine = document.documentElement.dataset.engine;
 const storyLinks = document.documentElement.hasAttribute('data-story-links');
 let linkedPage = storyLinks && location.pathname === '/thinking.html';
 let linkedItem;
@@ -76,10 +74,10 @@ master.addEventListener('change', () => {
   selectedModel = master.value; rememberModel(selectedModel);
 });
 const libraryFilter = hosted ? null : $('#library-filter');
-let catalogIds, classicStories;
-function visibleStories(stories,engine) {
+let catalogIds;
+function visibleStories(stories) {
   if (!libraryFilter || !catalogIds || libraryFilter.value === 'all') return stories;
-  return stories.filter(item=>catalogIds[engine].includes(item.id) === (libraryFilter.value === 'catalog'));
+  return stories.filter(item=>catalogIds.thinking.includes(item.id) === (libraryFilter.value === 'catalog'));
 }
 libraryFilter?.addEventListener('change', () => {
   sessionStorage.setItem('library-filter',libraryFilter.value);
@@ -89,12 +87,12 @@ function renderCatalog() {
   // Keep the single retry button (and its request) alive across card rebuilds.
   catalog.before(retryArea);
   const list = $('#catalog-list'); list.replaceChildren();
-  const stories = linkedItem ? [linkedItem] : visibleStories(state.stories,'thinking');
+  const stories = linkedItem ? [linkedItem] : visibleStories(state.stories);
   const retryStory = pending?.action === 'start' ? pending.story : failedOpening;
   $('#thinking-shelf').hidden = !stories.length;
   for (const item of stories) {
     const resume = journeyAction(item, state.game) === 'resume';
-    const card = storyCard(item,'Thinking',resume,resume ? showStory : () => requestStart(item.id));
+    const card = storyCard(item,resume,resume ? showStory : () => requestStart(item.id));
     if (resume) {
       const fresh = el('button','card-secondary','START A NEW JOURNEY');
       fresh.type = 'button';
@@ -108,29 +106,25 @@ function renderCatalog() {
     }
     list.append(card);
   }
-  if (classicStories) renderClassic();
 }
 
-// The Classic server supplies its own saved journeys. Selecting one opens its
-// client without touching the active Thinking session or its model preference.
 if (hosted && !preview) {
   $('.fast-mode small').textContent = '2× site cost';
 }
 
-function showUnavailable(engine, retry) {
-  const shelf = $('#' + engine + '-shelf');
-  const title = engine === 'classic' ? 'Classic' : 'Thinking';
+function showUnavailable() {
+  const shelf = $('#thinking-shelf');
   const notice = el('div','shelf-problem');
   notice.setAttribute('data-nosnippet', '');
-  const message = el('span','',title + ' adventures are temporarily unavailable.');
+  const message = el('span','','Thinking adventures are temporarily unavailable.');
   message.setAttribute('role','status');
   const button = el('button','','Try again');
   button.type = 'button';
-  button.setAttribute('aria-label','Try loading ' + title + ' adventures again');
+  button.setAttribute('aria-label','Try loading Thinking adventures again');
   button.addEventListener('click', async () => {
     button.disabled = true;
     button.textContent = 'Trying…';
-    await retry();
+    await load();
     shelf.querySelector('.shelf-problem button')?.focus();
   });
   notice.append(message,button);
@@ -139,60 +133,6 @@ function showUnavailable(engine, retry) {
   shelf.querySelector('h2').after(notice);
 }
 
-async function loadClassic() {
-  const shelf = $('#classic-shelf'), list = $('#classic-list');
-  classicStories = undefined;
-  shelf.hidden = false;
-  try {
-    const response = await fetch('/api/classic',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'catalog'}),signal:AbortSignal.timeout(15000)});
-    if (hosted && !preview && response.status === 401 && (await response.json()).error === 'A private tester invitation is required.') {
-      const link = el('a','site-link','Enter the private Classic preview');
-      link.href = '/classic.html?preview';
-      shelf.querySelector('.shelf-problem')?.remove();
-      list.replaceChildren(link);
-      return;
-    }
-    if (!response.ok) throw Error('Classic unavailable');
-    const {stories} = await response.json();
-    shelf.querySelector('.shelf-problem')?.remove();
-    classicStories = stories;
-    renderClassic();
-  } catch {
-    showUnavailable('classic', loadClassic);
-    if (list.querySelector('button, a')) list.replaceChildren();
-    if (hosted && !preview) {
-      try { await publicCards('classic', list); } catch { /* Keep the retry control. */ }
-    }
-  }
-}
-// Back can restore an old snapshot of the menu after Classic has saved a move.
-window.addEventListener('pageshow', event => {
-  if (!event.persisted || catalog.hidden || linkedPage || singleEngine === 'thinking') return;
-  $('#classic-list').replaceChildren();
-  void loadClassic();
-});
-function renderClassic() {
-  const stories = visibleStories(classicStories,'classic');
-  $('#classic-shelf').hidden = !stories.length;
-  $('#classic-list').replaceChildren(...stories.map(item => {
-    const action = journeyAction(item);
-    const resume = action === 'resume';
-    return storyCard(item,'Classic',resume,()=>{
-      if (state && (busy || pending)) return;
-      const open = () => {
-        const replay = classicReplayToken(item);
-        if (replay) sessionStorage.setItem('classic-replay',replay);
-        else sessionStorage.removeItem('classic-replay');
-        sessionStorage.setItem('thinking-home','1');
-        location.assign(hosted ? storyAddress('classic', item.id) : '/classic?story=' + encodeURIComponent(item.id));
-      };
-      if (action === 'replay') {
-        confirmReplacement('This will replace your completed Classic journey in ' + item.title + ' and its transcript.', open);
-      } else open();
-    });
-  }));
-}
 const masterBar = $('.master-bar');
 const mobile = mobilePlayer();
 function measureMasterBar() {
@@ -851,7 +791,7 @@ function render() {
   }
   catalog.hidden = inStory && !!state.game; story.hidden = !inStory || !state.game;
   if (storyLinks && !story.hidden) {
-    const address = storyAddress('thinking', state.game.story);
+    const address = storyAddress(state.game.story);
     if (location.pathname + location.search + location.hash !== address) history.replaceState(null, '', address);
   }
   const title = story.hidden ? linkedItem?.title : $('#illustrated-title').textContent;
@@ -933,7 +873,6 @@ function resetCatalog() {
     linkedItem = undefined;
     catalog.classList.remove('linked-story');
     catalog.querySelector('.all-stories').remove();
-    if (singleEngine !== 'thinking') void loadClassic();
   }
   inStory = false; more = false;
 }
@@ -988,7 +927,7 @@ async function load({message = ''} = {}) {
       }
       linkedItem = link.item;
       inStory = link.resume;
-      history.replaceState(null, '', storyAddress('thinking', linkedItem.id));
+      history.replaceState(null, '', storyAddress(linkedItem.id));
     } else if (location.hash === '#adventures') {
       sessionStorage.setItem('thinking-home','1');
       history.replaceState(null,'','/');
@@ -1006,9 +945,9 @@ async function load({message = ''} = {}) {
       return;
     }
     status.textContent = '';
-    showUnavailable('thinking', () => load());
+    showUnavailable();
     if (hosted && !preview && !state && !linkedPage) {
-      try { await publicCards('thinking', $('#catalog-list')); }
+      try { await publicCards($('#catalog-list')); }
       catch { /* Leave the retry button available. */ }
     }
   }
@@ -1135,12 +1074,4 @@ $('#ending-more').addEventListener('click', () => {
 });
 $('#confirm-start').addEventListener('click', () => confirmDialog.close('start'));
 document.querySelectorAll('.close-dialog').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
-if (singleEngine !== 'thinking' && !linkedPage) {
-  if (sessionStorage.getItem('classic-start-error')) {
-    sessionStorage.removeItem('classic-start-error');
-    status.textContent = 'That Classic adventure couldn’t open. Choose a story to try again.';
-  }
-  void loadClassic();
-}
-if (singleEngine === 'classic') $('#thinking-shelf').hidden = true;
-else void load({message:status.textContent});
+void load({message:status.textContent});

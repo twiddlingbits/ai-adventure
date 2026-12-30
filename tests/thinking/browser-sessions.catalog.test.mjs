@@ -348,7 +348,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.match(cookie,/HttpOnly; SameSite=Strict/);
   const data=await initial.json();
   assert.deepEqual(data.stories.map(s=>s.id),["dragon","bees","hollow","bell","post"]);
-  assert.deepEqual(data.catalogIds.thinking,["dragon","bees","hollow"]);
+  assert.deepEqual(data.catalogIds,{thinking:["dragon","bees","hollow"]});
   assert.deepEqual(data.stories.map(s=>[s.difficulty,s.duration,s.illustrated]),[
     ["Easy","5–10 min",true],["Moderate","10–20 min",true],["Hard","20–35 min",true],
     ["Easy","5–10 min",false],["Moderate","10–20 min",false],
@@ -371,8 +371,11 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
     assert.equal((await fetch(origin+file)).status,200);
   const menu=await (await fetch(origin+"/")).text();
   assert.match(menu,/AI Adventure/);
+  assert.match(menu,/id="thinking-shelf"/);
+  assert.doesNotMatch(menu,/classic-shelf|data-engine/i);
+  assert.doesNotMatch(await (await fetch(origin+"/main.mjs")).text(),/\/api\/classic|classic-replay/);
   assert.doesNotMatch(menu,/HOW TO PLAY|↗|history\.html|about\.html|analytics\.js/i);
-  for(const file of ["/history.html","/about.html","/game-server/.env","/session-store.mjs","/game-server/thinking/game-master.md","/game-master.md","/shared/../game-server/thinking/game-master.md","/api/classic","/play.sqlite","/catalog/thinking/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
+  for(const file of ["/history.html","/about.html","/game-server/.env","/session-store.mjs","/game-server/thinking/game-master.md","/game-master.md","/shared/../game-server/thinking/game-master.md","/api/classic","/classic.html","/play.sqlite","/catalog/thinking/telling-the-bees/module.md","/dist/adventures/thinking/dragon/module.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });
 

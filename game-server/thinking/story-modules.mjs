@@ -26,7 +26,7 @@ export function fixtureStory(id,withPictures = true) {
   return readThinkingFolder(folderFor(id),withPictures);
 }
 
-// Comparisons with Classic intentionally use just the text.
+// Keep the paired rehearsal fixtures text-only, independent of the illustrated browser versions.
 export function pairedStories() {
   return ["hollow","bees"].map(id => fixtureStory(id,false));
 }

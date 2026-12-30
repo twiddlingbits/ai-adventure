@@ -44,7 +44,7 @@ function project(t) {
   ].map(row=>({...row,description:secret}));
   images.push({file:"back.webp",kind:"reverse",caption:"Gulls.",from:["dock.webp"]});
   writeFileSync(join(root,"images/images.json"), JSON.stringify({theme:"journal",images}));
-  const bytes = readFileSync(new URL("../../authoring/classic/templates/cover.webp",import.meta.url));
+  const bytes = readFileSync(new URL("../shared/fixtures/cover.webp",import.meta.url));
   for (const {file} of images) writeFileSync(join(root,"images",file),bytes);
   return root;
 }

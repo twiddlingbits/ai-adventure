@@ -28,7 +28,7 @@ function fixture(t) {
     write(path(kind),data);
     for(const {file} of data[kind]) if(file)
       writeFileSync(join(dir,kind,file),kind==="images" ?
-        readFileSync(new URL("../../authoring/classic/templates/cover.webp",import.meta.url)) : "ID3:fixture");
+        readFileSync(new URL("../shared/fixtures/cover.webp",import.meta.url)) : "ID3:fixture");
   }
   return {dir,out,write,lists};
 }

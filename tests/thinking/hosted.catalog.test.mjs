@@ -83,7 +83,7 @@ test("hosted Thinking exposes only public facts and each guest's own current dis
   assert.equal(read.game.history[0].handout,page);
   assert.doesNotMatch(JSON.stringify(read),/PRIVATE NOTE|Private directions|assets|fake-offline-test-key/);
   const resumed = await (await get(cookie,"",handler())).json();
-  assert.ok(!("classicCovers" in resumed));
+  assert.deepEqual(resumed.stories,first.stories);
   assert.equal(resumed.stories[0].cover, bees.cover);
   assert.equal(resumed.stories[0].description, bees.description);
   assert.equal(resumed.stories[0].illustrated, true);

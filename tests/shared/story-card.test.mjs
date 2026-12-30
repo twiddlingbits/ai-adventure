@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classicReplayToken, journeyAction, publicCards, storyCard, storyAddress, thinkingLink, resumeFromPicker } from "../../player/shared/story-card.js";
+import { journeyAction, publicCards, storyCard, storyAddress, thinkingLink, resumeFromPicker } from "../../player/shared/story-card.js";
 import { browserActions } from "../../game-server/thinking/session-actions.mjs";
 
-test("public addresses distinguish engines and contain only the encoded adventure ID", () => {
-  for (const engine of ["classic", "thinking"]) {
-    assert.equal(storyAddress(engine, "the-hollow"), "/" + engine + ".html?story=the-hollow");
-    assert.equal(storyAddress(engine, "a&reset=1"), "/" + engine + ".html?story=a%26reset%3D1");
-  }
+test("public addresses contain only the encoded adventure ID", () => {
+  assert.equal(storyAddress("the-hollow"), "/thinking.html?story=the-hollow");
+  assert.equal(storyAddress("a&reset=1"), "/thinking.html?story=a%26reset%3D1");
 });
 
 test("the home address always shows the catalog, even in a fresh tab with a saved game", () => {
@@ -71,7 +69,7 @@ test("cards list stills, video and audio independently without exposing the mani
     assert.equal(item.illustrated,expected.includes("Illustrations"));
     assert.equal(item.video,expected.includes("Video"));
     assert.equal(item.sound,expected.includes("Audio"));
-    const card = storyCard(item,"Thinking",false,null);
+    const card = storyCard(item,false,null);
     const copy = card.children.find(el => el.className === "card-copy");
     assert.equal(copy.children.find(el => el.className === "card-estimates").textContent, expected);
   }
@@ -83,23 +81,6 @@ test("Thinking offers a fresh start only for a victory in this story", () => {
   assert.equal(journeyAction(story, {story: "bees", outcome: "won"}), "begin");
   for (const outcome of ["playing", "lost", "won"]) {
     assert.equal(journeyAction(story, {story: story.id, outcome}), outcome === "won" ? "replay" : "resume");
-  }
-});
-
-test("Classic replays require the same story, run, revision and victory", () => {
-  const saved = {won: true, runId: "run", revision: 23};
-  const story = {id: "cave", saved};
-  const replay = classicReplayToken(story);
-  assert.ok(replay);
-  assert.equal(journeyAction(story), "replay");
-  assert.equal(journeyAction({id: "cave"}), "begin");
-  assert.notEqual(classicReplayToken({...story, id: "another"}), replay);
-  for (const change of [{runId: "another"}, {revision: 24}])
-    assert.notEqual(classicReplayToken({...story, saved: {...saved, ...change}}), replay);
-  for (const flags of [{}, {lost: true}, {quit: true}]) {
-    const other = {...story, saved: {...saved, won: false, ...flags}};
-    assert.equal(journeyAction(other), "resume");
-    assert.equal(classicReplayToken(other), null);
   }
 });
 
@@ -118,46 +99,46 @@ function mockDocument(t) {
 test("a standalone card needs no listing and a cover alone does not mean illustrated", t => {
   mockDocument(t);
   const item = {id:"cave", title:"Cave"};
-  const card = storyCard(item, "Classic", false, null);
+  const card = storyCard(item, false, null);
   const copy = card.children.find(el => el.className === "card-copy");
-  assert.deepEqual(copy.children.map(el => el.textContent), ["A Classic adventure", "Cave"]);
-  const listed = storyCard({...item, description:"Find the cave.", cover:"classic-cave.webp",
-    difficulty:"Hard",duration:"20 min", illustrated:false}, "Classic", false, null);
-  assert.equal(listed.children[0].src, "/covers/classic-cave.webp");
+  assert.deepEqual(copy.children.map(el => el.textContent), ["A Thinking adventure", "Cave"]);
+  const listed = storyCard({...item, description:"Find the cave.", cover:"thinking-cave.webp",
+    difficulty:"Hard",duration:"20 min", illustrated:false}, false, null);
+  assert.equal(listed.children[0].src, "/covers/thinking-cave.webp");
   const details = listed.children.find(el => el.className === "card-copy").children;
   assert.equal(details.find(el => el.className === "card-description").textContent, "Find the cave.");
   assert.equal(details.find(el => el.className === "card-estimates").textContent, "Hard · 20 min · Text only");
 });
 
-test("offline cards keep matching IDs separate and a late fallback cannot replace a successful retry", async t => {
+test("offline cards show only public listings and cannot replace a successful retry", async t => {
   mockDocument(t);
   const item = {id:"same", title:"The Cave"};
-  const data = { classic:[{...item, cover:"classic-same.webp"}], thinking:[{...item, cover:"thinking-same.webp"}] };
+  const data = { thinking:[{...item, cover:"thinking-same.webp"}] };
   const fetch = t.mock.method(globalThis, "fetch", async url => {
     assert.equal(url, "/catalog.json");
     return Response.json(data);
   });
   const list = { childElementCount:0, replaceChildren(card) { this.card = card; this.childElementCount = 1; } };
-  await publicCards("classic", list);
-  assert.equal(list.card.children[0].src, "/covers/classic-same.webp");
+  await publicCards(list);
+  assert.equal(list.card.children[0].src, "/covers/thinking-same.webp");
   assert.ok(!list.card.children[1].children.some(node => node.tag === "button"));
-  await publicCards("classic", list);
+  await publicCards(list);
   assert.equal(fetch.mock.callCount(), 1);
   list.childElementCount = 0;
-  const pending = publicCards("thinking", list);
-  const live = storyCard(data.thinking[0], "Thinking", false, () => {});
+  const pending = publicCards(list);
+  const live = storyCard(data.thinking[0], false, () => {});
   list.replaceChildren(live);
   await pending;
   assert.equal(list.card, live);
   assert.equal(list.card.children[0].children[0].src, "/covers/thinking-same.webp");
 });
 
-test("both shelves connect covers to their own primary action without a second keyboard stop", t => {
+test("each cover activates its own primary action without a second keyboard stop", t => {
   mockDocument(t);
   for (const resume of [true,false]) {
     const ids = new Set();
-    for (const mode of ["Thinking","Classic"]) {
-      const card = storyCard({id:"cave",title:"Cave",cover:"cave.webp"},mode,resume,() => {});
+    for (const id of ["cave","river"]) {
+      const card = storyCard({id,title:id,cover:id + ".webp"},resume,() => {});
       const [cover,copy] = card.children;
       const button = copy.children.find(child => child.className === "primary");
       assert.equal(cover.tag,"label");
@@ -172,15 +153,15 @@ test("both shelves connect covers to their own primary action without a second k
 
 test("a won card offers only Begin, with no saved location or automatic replay", t => {
   mockDocument(t);
-  const saved = Object.freeze({won: true, location: "Final room"});
-  const item = Object.freeze({id: "cave", title: "Cave", saved});
+  const game = Object.freeze({story: "cave", outcome: "won"});
+  const item = Object.freeze({id: "cave", title: "Cave"});
   let clicks = 0;
-  const card = storyCard(item, "Classic", journeyAction(item) === "resume", () => clicks++);
+  const card = storyCard(item, journeyAction(item, game) === "resume", () => clicks++);
   const copy = card.children.find(el => el.className === "card-copy");
   assert.ok(!copy.children.some(el => el.className === "card-note"));
   const buttons = copy.children.filter(el => el.tag === "button");
   assert.deepEqual(buttons.map(button => button.textContent), ["Begin the story"]);
-  assert.equal(buttons[0]["aria-label"], "Begin Cave · Classic");
+  assert.equal(buttons[0]["aria-label"], "Begin Cave · Thinking");
   assert.equal(clicks, 0);
   buttons[0].click();
   assert.equal(clicks, 1);

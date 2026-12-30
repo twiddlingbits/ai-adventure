@@ -24,7 +24,7 @@ function draft(t) {
     {file:"raft.webp",kind:"object",description:"When tied up.",caption:"A raft."},
     {file:"chart.webp",kind:"handout",description:"On inspection.",caption:"The coast."}
   ];
-  const art = readFileSync(new URL("../../authoring/classic/templates/cover.webp",import.meta.url));
+  const art = readFileSync(new URL("../shared/fixtures/cover.webp",import.meta.url));
   for (const image of images) writeFileSync(join(dir,image.file),art);
   writeFileSync(file,JSON.stringify({theme:"journal",images},null,2)+"\n");
   const revision = readThinkingFolder(root).hash;

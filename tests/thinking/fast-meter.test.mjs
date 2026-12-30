@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {DatabaseSync} from "node:sqlite";
 import test from "node:test";
-import {localModel, thinkingModel} from "../../game-server/providers/local-model.mjs";
+import {thinkingModel} from "../../game-server/providers/local-model.mjs";
 import {verifiedTransport} from "../../game-server/providers/meter.mjs";
 import {browserModels} from "../../game-server/thinking/browser-model.mjs";
 import {localGames} from "../../game-server/thinking/session-store.mjs";
@@ -54,11 +54,6 @@ function ledger(t) {
     db,
     open(model,trial) {
       const meter = thinkingModel(env,model,trial);
-      handles.push(meter);
-      return meter;
-    },
-    classic() {
-      const meter = localModel(env,terra,directory);
       handles.push(meter);
       return meter;
     },
@@ -166,9 +161,9 @@ test("04G has a separate shared $3 cap and rejects a Fast hold that will not fit
 });
 
 test("Fast is gated to the two Thinking trials and denied requests spend nothing",async t=>{
-  const {open,classic} = ledger(t);
+  const {open} = ledger(t);
   const send = t.mock.method(globalThis,"fetch",async ()=>assert.fail("Disallowed request reached transport"));
-  for (const meter of [classic(),open(terra,"04B"),open(terra,"04C"),open(terra,"04D")]) {
+  for (const meter of [open(terra,"04B"),open(terra,"04C"),open(terra,"04D")]) {
     const before = meter.total();
     await assert.rejects(meter.transport()(body(terra,"fast")), {category:"invalid_reply"});
     assert.equal(meter.total(),before);

@@ -24,35 +24,15 @@ const assets = new Map([
 ]);
 
 export function thinkingServer(directory,provider,stories = browserStories()) {
-  const app = thinkingApp(directory,provider,stories);
-  const server = createServer(app.handle);
-  server.once("close",app.close);
-  return server;
-}
-
-// The combined local preview mounts these same routes alongside the Classic client.
-export function thinkingApp(directory,provider,stories = browserStories(),classic) {
   const games = localGames(directory,stories,provider);
   const audio = !!provider.speech || stories.some(s=>s.narration || s.effects);
-  // Classify by engine and identity. Local drafts can have the same title.
-  const selected = (engine,file,ids) => {
-    const catalog = new Set(catalogFolders(engine).map(dir=>{
-      const text = sourceFile(dir,file).toString("utf8");
-      return (engine === "thinking" ? parseModule(text) : JSON.parse(text)).id;
-    }));
-    return ids.filter(id=>catalog.has(id));
-  };
-  const thinkingIds = stories.map(story=>story.id);
-  const classicIds = (classic ?? []).map(({adventure})=>adventure.id);
-  const published = {
-    thinking: selected("thinking","module.md",thinkingIds),
-    classic: selected("classic","adventure.json",classicIds),
-  };
-  const hasTests = published.thinking.length < thinkingIds.length || published.classic.length < classicIds.length;
-  const hasPublished = published.thinking.length + published.classic.length > 0;
-  const catalogIds = hasTests && hasPublished ? published : undefined;
+  // Only offer the local filter when both published and test stories are present.
+  const catalog = new Set(catalogFolders("thinking").map(dir=>
+    parseModule(sourceFile(dir,"module.md").toString("utf8")).id));
+  const published = stories.map(story=>story.id).filter(id=>catalog.has(id));
+  const catalogIds = published.length && published.length < stories.length ? {thinking:published} : undefined;
   const covers = new Map();
-  for (const {cover,coverBytes} of [...stories,...(classic ?? [])]) {
+  for (const {cover,coverBytes} of stories) {
     if (cover && coverBytes) covers.set("/covers/"+cover,coverBytes);
   }
   async function handle(req,res) {
@@ -74,8 +54,6 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
         const [file,type] = assets.get(path);
         const content = readFileSync(new URL(file,import.meta.url));
         res.setHeader("Content-Type",type.startsWith("text/") ? type+"; charset=utf-8" : type);
-        if (path === "/" && !classic)
-          return res.end(content.toString().replace("<html ", '<html data-engine="thinking" '));
         return res.end(content);
       }
       const name = "thinking_"+req.socket.localPort;
@@ -123,7 +101,7 @@ export function thinkingApp(directory,provider,stories = browserStories(),classi
       if (!res.headersSent) send(500,{error:"unknown"});
     }
   }
-  const matches = path => assets.has(path.split("?")[0]) || path.startsWith("/api/thinking") || path.startsWith("/covers/") ||
-    path.startsWith("/adventures/") || path.startsWith("/examples/") || path.startsWith("/dist/adventures/");
-  return {handle,matches,close:()=>games.close()};
+  const server = createServer(handle);
+  server.once("close",()=>games.close());
+  return server;
 }
