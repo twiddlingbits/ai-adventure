@@ -1,4 +1,4 @@
-# AI Adventure requirements
+# AI Adventure Kit requirements
 
 **Let people solve a story in their own words.** A player should be able to try an idea, understand why it worked or failed and count on the consequences still being true later. The author chooses how much the Game Master can improvise.
 

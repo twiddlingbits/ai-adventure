@@ -1,4 +1,4 @@
-# AI Adventure
+# AI Adventure Kit
 
 **Build a world worth exploring and let players try their own ideas.** Keep puzzles fair, discoveries earned and consequences consistent. Give authors control of what matters to their story.
 
