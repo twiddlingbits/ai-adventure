@@ -4,7 +4,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
-| 06AQ | Thinking-only toolkit | In progress | [Plan](06aq-thinking-only/PLAN.md) |
+| 06AQ | Thinking-only toolkit | Complete | [Plan](06aq-thinking-only/PLAN.md) · [Results](06aq-thinking-only/RESULTS.md) · `30bd36c` |
 | 05G | Public guest play | Verified in production | [Plan](05g-public-guests/PLAN.md) · [Results](05g-public-guests/RESULTS.md) |
 | 04A | Thinking experiment | Complete locally. Research only | [Plan](04a-thinking-experiment/PLAN.md) · [Study](04a-thinking-experiment/STUDY.md) · [Results](04a-thinking-experiment/RESULTS.md) · `ac1cf89` |
 | 04B | One-response notebook edits | Complete locally | [Plan](04b-incremental-notebook/PLAN.md) · [Results](04b-incremental-notebook/RESULTS.md) · `95db9ce` |
