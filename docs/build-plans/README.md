@@ -4,7 +4,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
-| 06AX | Complete games in the catalog | In progress | [Plan](06ax-game-sources/PLAN.md) |
+| 06AX | Complete games in the catalog | Verified | [Plan](06ax-game-sources/PLAN.md) · [Results](06ax-game-sources/RESULTS.md) |
 | 06AR | AI Adventure Kit and aak | Complete | [Plan](06ar-kit/PLAN.md) · [Results](06ar-kit/RESULTS.md) · [v0.6.0](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.0) |
 | 06AS | Upgrade guidance and trusted publishing | Complete | [Plan](06as-upgrade/PLAN.md) · [Results](06as-upgrade/RESULTS.md) · [v0.6.1](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.1) |
 | 06AT | One README for GitHub and npm | Complete | [Plan](06at-readme/PLAN.md) · [Results](06at-readme/RESULTS.md) · [v0.6.2](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.2) |
