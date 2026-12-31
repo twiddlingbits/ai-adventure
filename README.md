@@ -79,7 +79,7 @@ Run `npx aak guide` to find the local authoring guide. In a development build, r
 
 The [app integration guide](toolkit/APPS.md) covers imports, browser templates, game handlers, storage and Electron. [Upgrade an existing game](toolkit/UPGRADING.md) for changes to the package name, story files and media.
 
-## Contribute to the kit
+## Contribute to AI Adventure Kit
 
 Use the [checkout guide](docs/local-development.md) to build and test the engine, player and examples. Read the [architecture](docs/architecture/README.md) and [development workflow](docs/development.md) before submitting a change.
 
