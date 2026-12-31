@@ -14,7 +14,7 @@ To design a classic-style text adventure with rules written in either TypeScript
 
 ## Play a sample with one prompt
 
-[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try [*The Last Ferry*](authoring/thinking/RPG.md#a-complete-module), the adventure included with the kit. The last ferry is pulling away. Can you get the captain’s attention? Will you stop to help a postman save his letters?
+[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try [*The Last Ferry*](authoring/thinking/RPG.md#a-complete-module), the adventure included with AI Adventure Kit. The last ferry is pulling away. Can you get the captain’s attention? Will you stop to help a postman save his letters?
 
 The guides use this same adventure throughout. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
 
@@ -57,7 +57,7 @@ Run these commands inside your game folder.
 | `npx aak test` | Run the file checks and remind you to rehearse the scenarios in `tests/`. |
 | `npx aak guide` | Print the path to the installed authoring guide. |
 | `npx aak --help` | List commands and options. |
-| `npx aak --version` | Show the installed kit version. |
+| `npx aak --version` | Show the installed version of AI Adventure Kit. |
 
 In a new project, `npm start` runs the terminal player and `npm run serve` starts the browser preview. You can also use `npm run check` and `npm test`.
 
