@@ -16,7 +16,7 @@ To design a classic-style text adventure with rules written in either TypeScript
 
 The guides use this same adventure throughout. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
 
-> Install ai-adventure-kit from npm. Create the included example, The Last Ferry, in a folder named the-last-ferry. Follow its AGENTS.md to run the game and be my Game Master.
+> Run npx -y ai-adventure-kit create the-last-ferry. Follow AGENTS.md in the new folder. Open the game in my browser and be my Game Master.
 
 Your assistant uses its existing session. No separate API key is needed. Keep the assistant running while you play.
 
@@ -24,30 +24,44 @@ After you play, open `the-last-ferry/tests/rehearsal.md` for a checklist of thin
 
 [Write an adventure](authoring/README.md) · [Review a playtest](authoring/PLAYTEST.md) · [Share your game](authoring/PUBLISH.md)
 
-## Setup instructions for the desktop AI assistant
+## Create a game from the terminal
 
-Use a fresh folder name if `the-last-ferry` already exists. For a project dependency, [use the local CLI](#use-the-toolkit-in-an-existing-project). Stop if a command fails.
+Use Node.js 24 or newer. Choose a new folder name if `the-last-ferry` already exists. If your assistant created the game, open that folder and skip the first two commands.
 
 ```sh
-npm install --global ai-adventure-kit
-aak create the-last-ferry --thinking
+npx -y ai-adventure-kit create the-last-ferry
 cd the-last-ferry
-aak check
-aak test
-aak play --assistant
+npx aak play
 ```
 
-Read the generated `AGENTS.md`. Leave the preview running and open its local URL. In a second terminal in the same folder, start `aak gm next --wait` immediately. Answer with `aak gm reply` and repeat until the player stops. Answer the opening before waiting for a move. Keep private notes and solutions out of chat. Ctrl+C ends the temporary game.
+The new folder contains your editable game, tests, instructions for your assistant and a local installation of AI Adventure Kit. The project keeps the version that created it.
 
-**Prefer the OpenAI API?** Put `OPENAI_API_KEY` in a private `.env` beside the story and run `aak play --openai` instead. The opening and moves send story context to OpenAI and incur charges. Keep keys out of Git and chat. [Compare both ways to play](authoring/PLAY.md).
+**Keep your assistant connected.** Open the address printed by the preview. Ask your assistant to follow `AGENTS.md` and be your Game Master. It needs a second terminal in this folder to answer the opening and each move. Ctrl+C ends the preview.
+
+**Prefer the OpenAI API?** Put `OPENAI_API_KEY` in a private `.env` beside the story and run `npx aak play --openai`. The opening and moves send story context to OpenAI and incur charges. Keep keys out of Git and chat. [Compare both ways to play](authoring/PLAY.md).
+
+## Command reference
+
+Run these commands inside your game folder.
+
+| Command | What it does |
+| --- | --- |
+| `npx aak play` | Start a browser preview with your assistant as Game Master. |
+| `npx aak check` | Validate the module and its media references. |
+| `npx aak test` | Run the file checks and remind you to rehearse the scenarios in `tests/`. |
+| `npx aak guide` | Print the path to the installed authoring guide. |
+| `npx aak --help` | List commands and options. |
+| `npx aak --version` | Show the installed kit version. |
+
+The generated project also supports `npm start`, `npm run check` and `npm test` for the first three commands.
 
 ## Write your own adventure
 
-Change one fact in `the-last-ferry/module.md` and restart the preview. Does the captain respond differently? Learn how to [write a scene for the Game Master](authoring/thinking/README.md) and [design a puzzle the Game Master can judge](authoring/thinking/CLASSIC.md). To add artwork, start by [illustrating the opening](authoring/thinking/ILLUSTRATIONS.md).
+Change one fact in `module.md` and restart the preview. Does the captain respond differently? Learn how to [write a scene for the Game Master](authoring/thinking/README.md) and [design a puzzle the Game Master can judge](authoring/thinking/CLASSIC.md). To add artwork, start by [illustrating the opening](authoring/thinking/ILLUSTRATIONS.md).
 
 More Thinking guides · [Video](authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) · [Recorded narration](authoring/thinking/NARRATION.md) · [Live voices](authoring/thinking/VOICES.md) · [Sound effects and music](authoring/thinking/EFFECTS.md)
 
-Run `aak check` after editing. `aak test` runs the same file checks and adds a reminder to rehearse. Neither command plays through the scenarios in `tests/`. Try them yourself or ask another player. Add `--playtest` to either play command for [private GM feedback](authoring/PLAYTEST.md). Keep `.ai-adventure/` private.
+Play through your scenarios yourself or ask another player. Add `--playtest` to either play command for [private GM feedback](authoring/PLAYTEST.md). Keep `.ai-adventure/` private.
 
 ## Publish your adventure
 
@@ -57,9 +71,9 @@ To submit your adventure for free publication on [Take a Lantern](https://www.ta
 
 Run `npm install ai-adventure-kit`. Your project instructions stay untouched. You can add this to your project’s `AGENTS.md`, adjusting the path for a shared installation.
 
-> For AI Adventure Kit, read `node_modules/ai-adventure-kit/AGENTS.md` and the story’s own instructions. Use `npm exec --offline -- aak` to run the installed CLI.
+> For AI Adventure Kit, read `node_modules/ai-adventure-kit/AGENTS.md` and the story’s own instructions. Use `npx aak` to run the installed CLI.
 
-Run `npm exec --offline -- aak guide --thinking`. With a global install, use `aak guide --thinking` directly. In a development build, read the matching files under `authoring/` and `toolkit/` in the installation. Web links follow the published release.
+Run `npx aak guide` to find the local authoring guide. In a development build, read the matching files under `authoring/` and `toolkit/` in the installation. Web links follow the published release.
 
 ## Use the package in an app
 

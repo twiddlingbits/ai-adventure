@@ -83,20 +83,20 @@ For example, imagine a lighthouse with two shutters and a boat waiting for a sig
 
 Test the same facts with different words. Compare a typed command with clicking an exit or dragging an object. Try to use something left in another room. Wait at a dangerous spot. Return after several unrelated moves. Check the story, pictures, available actions and inventory together. Try Undo from both a victory and a defeat.
 
-Use `aak test` to check the files. Play the scenarios separately with a Game Master. Try different ways of asking for the same action.
+Use `npx aak test` to check the files. Play the scenarios separately with a Game Master. Try different ways of asking for the same action.
 
 ## Ask the Thinking Game Master for observations
 
 From the adventure folder, choose one local preview.
 
 ```sh
-aak play --assistant --playtest
+npx aak play --assistant --playtest
 ```
 
 Keep the [assistant GM loop](PLAY.md#choose-your-game-master) running. Or use your own OpenAI key in the draft’s private `.env` file.
 
 ```sh
-aak play --openai --playtest
+npx aak play --openai --playtest
 ```
 
 The OpenAI option costs money. Feedback shares the opening or move request and adds tokens. The usual limit of 100 API calls per preview still applies.

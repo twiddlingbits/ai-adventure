@@ -25,7 +25,9 @@ Use the [package boundary](architecture/README.md#where-code-belongs) to decide 
 
 ## One teaching adventure
 
-Use the [Thinking starter](../toolkit/templates/thinking/module.md) for the README, first play, authoring lessons and rehearsal. An author should be able to work through the guides in the folder created by `aak create`. Keep one complete worked module in the [RPG guide](../authoring/thinking/RPG.md#a-complete-module). The installed package test checks it against the draft. Use excerpts from that same story elsewhere.
+Use the [Thinking starter](../toolkit/templates/thinking/module.md) for the README, first play, authoring lessons and rehearsal. Start with `npx -y ai-adventure-kit create the-last-ferry`. Use `npx aak` from the new folder throughout the guides. Keep one complete worked module in the [RPG guide](../authoring/thinking/RPG.md#a-complete-module). The installed package test checks it against the draft. Use excerpts from that same story elsewhere.
+
+Keep the starter prompt in the authoring guide in sync with the README. Take a Lantern reads that prompt and the manual setup from the installed guide. Verify the packed CLI against the temporary registry in `npm run toolkit:test` so the draft installs the candidate itself before publication.
 
 When the starter cannot show a feature, use a small self-contained example. Test runnable snippets from the printed text. Keep published adventures as optional references for advanced topics such as video and narration. Keep other test games and their scenarios in [the source repository](../examples/thinking/).
 

@@ -6,15 +6,15 @@ Before writing a public description, README introduction, listing, article or an
 
 ## Choose the task
 
-- **Try the sample.** Follow “Setup instructions for the desktop AI assistant” in the package README (`README.md`). If this package is already installed locally, use the local CLI described below and skip the global install.
-- **Start a story.** Read `authoring/README.md`. Create a new adventure with `aak create <folder>`. The optional `--thinking` flag selects the same starter. Change into the folder and read its generated `AGENTS.md` before continuing.
+- **Try the sample.** Follow “Create a game from the terminal” in the package README (`README.md`).
+- **Start a story.** Read `authoring/README.md`. Create a new adventure with `npx -y ai-adventure-kit create <folder>`. Change into the folder and read its generated `AGENTS.md` before continuing.
 - **Edit a story.** Use its own `AGENTS.md` if present. For `module.md`, start with Thinking (`authoring/thinking/README.md`) and consult `authoring/thinking/MODULE.md` for the file format and timing. Use the complete ferry example in `authoring/thinking/RPG.md` for characters and consequences. See `authoring/thinking/CLASSIC.md` for clues and judging unexpected solutions. For artwork and turning around, use `authoring/thinking/ILLUSTRATIONS.md`. See `authoring/PLAY.md` for testing and `authoring/PUBLISH.md` for local, catalog, hosted and app distribution.
 - **Play or test.** Follow the adventure’s `AGENTS.md`. If absent or from an older release, read the draft instructions (`toolkit/AUTHOR.md`) too. Keep expected answers out of the Game Master’s context. Use assistant mode unless the user chooses paid API calls. Start the assistant loop before a new Thinking game so it can answer the opening request.
 - **Build an app.** Read `toolkit/APPS.md`. For an upgrade, see `toolkit/UPGRADING.md`. Check the public exports in `package.json` before importing. Keep private story data and provider keys on the server.
 
 ## Run the installed CLI
 
-With a local npm dependency, run `npm exec --offline -- aak --version` from the consuming project. Use the same prefix for commands such as `npm exec --offline -- aak guide --thinking`. With a global install, use `aak` directly. Run story commands in the adventure folder. Use the guides shipped here for this version.
+From the adventure folder, run `npx aak --version` to check the local installation. Run `npx aak guide` to find the matching authoring guide. On a fresh checkout, install the locked dependencies with `npm ci` first.
 
 ## Prepare a story
 
@@ -34,8 +34,8 @@ Always report GM feedback after playtesting. Compare matching runs in `.ai-adven
 - **Cast a Thinking adventure.** Follow `authoring/thinking/VOICES.md` and `authoring/thinking/NARRATION.md`. Select recorded passages by `file` in `performance.reply` alongside live directions. Cast from the module, offer auditions when helpful or follow the author’s direction. Keep the narrator distinct from characters and use expressive acting directions. Pre-recorded narration ships with the game. Live narration is made during play. Keep keys, private voice choices and playtest records out of the build.
 - **Prepare sound effects.** Follow `authoring/thinking/EFFECTS.md`. Preview each request and respect the author’s budget. Use one private ElevenLabs key per environment. Approve clips before building. Let the GM choose from them while keeping clues in the text.
 
-For Thinking video, check “Prerequisites” in `authoring/thinking/ILLUSTRATIONS.md`. Use the author’s clip or preview a Veo job within their budget. Use FFmpeg directly or an editor for frame extraction and cuts. Run `aak video prepare` for the silent WebM and optional event MP3. Review both in play.
+For Thinking video, check “Prerequisites” in `authoring/thinking/ILLUSTRATIONS.md`. Use the author’s clip or preview a Veo job within their budget. Use FFmpeg directly or an editor for frame extraction and cuts. Run `npx aak video prepare` for the silent WebM and optional event MP3. Review both in play.
 
 After a story or art change, follow “Check the story against each view” in `authoring/thinking/ILLUSTRATIONS.md`. Include unchanged backgrounds in blind review. Separately compare the expected details with the actual location art for each relevant state. An icon alone cannot pass this check. Report missing, unexpected and unchecked details.
 
-For generated art, follow “Keep a prompt history” in `authoring/thinking/ILLUSTRATIONS.md`. Append each prompt and revision to the adventure’s `ART-PROMPTS.md`. After export, give only the `review` object from `aak describe-images` to an independent visual reviewer without inherited context. Follow the guide for comparison and corrections.
+For generated art, follow “Keep a prompt history” in `authoring/thinking/ILLUSTRATIONS.md`. Append each prompt and revision to the adventure’s `ART-PROMPTS.md`. After export, give only the `review` object from `npx aak describe-images` to an independent visual reviewer without inherited context. Follow the guide for comparison and corrections.

@@ -73,11 +73,11 @@ Give files in spoken order. Each selects the next matching passage. A missing ch
 Supply your own finished files or follow [the speech setup](VOICES.md#try-it-without-choosing-a-cast) and prepare them from the list. Choose the cast before recording. Use the estimate to keep generation within your budget.
 
 ```sh
-aak prepare-voice --file last-crossing.mp3
-aak prepare-voice --file last-crossing.mp3 --generate
-aak prepare-voice --file last-crossing.mp3 --export
-aak check
-aak build
+npx aak prepare-voice --file last-crossing.mp3
+npx aak prepare-voice --file last-crossing.mp3 --generate
+npx aak prepare-voice --file last-crossing.mp3 --export
+npx aak check
+npx aak build
 ```
 
 Omit `--file` for the whole list. Generation sends the selected words and cues to ElevenLabs, even for passages a player has yet to discover. Export copies prepared audio from the private cache to the named files. Existing MP3s count as finished. If you change the script, image caption, cue or voice, move the old MP3 outside the adventure and prepare a replacement. Listen to every file before sharing. Validation cannot tell what someone actually said in a recording.

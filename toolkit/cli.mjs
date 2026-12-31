@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
@@ -8,9 +9,12 @@ import { openAITransport } from "../game-server/providers/openai.ts";
 import { sourceFile } from "../game-server/shared/adventure-folder.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+// The build moves the toolkit manifest to the root of the published package.
+const manifest = new URL("./package.json", import.meta.url);
+const { version } = JSON.parse(readFileSync(existsSync(manifest) ? manifest : join(root, "package.json"), "utf8"));
 const help = `AI Adventure Kit
-  aak create <folder> [--thinking]
-  aak guide [--thinking]
+  aak create <folder>
+  aak guide
   aak check [folder]
   aak describe-images [folder] [--apply]   Blind review, then apply JSON on stdin
   aak video --help   Generate, extend, resume or prepare video illustrations
@@ -40,24 +44,36 @@ function create(dir) {
     throw Error("Choose a short lowercase folder name such as lost-city.");
   const template = join(root, "toolkit/templates/thinking");
   const module = sourceFile(template, "module.md").toString("utf8");
-  mkdirSync(dir);
+  try {
+    mkdirSync(dir);
+  } catch (error) {
+    if (error.code === "EEXIST") throw Error("Choose a new folder. " + dir + " already exists.");
+    throw error;
+  }
   writeFileSync(join(dir, "module.md"), module.replace(/^id: .+$/m, "id: " + id));
   cpSync(join(template, "tests"), join(dir, "tests"), { recursive: true });
   writeFileSync(join(dir, ".gitignore"), ".env*\n.ai-adventure/\n*.operation.json\nnode_modules/\ndist/\n");
-  // A one-shot npx install does not put aak on the next shell's PATH.
-  const viaNpm = process.env.npm_command === "exec";
-  const oneShot = viaNpm && /[\\/]_npx[\\/]/.test(root);
-  const cli = oneShot ? "npx -y ai-adventure-kit@" + JSON.parse(readFileSync(join(root, "package.json"))).version
-    : viaNpm ? "npm exec --offline -- aak" : "aak";
-  const guide = readFileSync(join(root, "toolkit/AUTHOR.md"), "utf8");
-  const prefix = "This draft was created with npx. Use `" + cli + "` in place of `aak` " +
-    "for all commands below, including gm next and gm reply.";
-  writeFileSync(join(dir, "AGENTS.md"), oneShot ? guide.replace(/\r?\n\r?\n/, "\n\n" + prefix + "\n\n") : guide);
-  console.log("Created thinking draft in " + dir + "\n" +
-    "Run these commands in that folder.\n  " + cli + " check\n  " + cli + " test\n" +
-    "  " + cli + " play --assistant   Your coding assistant runs gm next and gm reply. No key needed.\n" +
-    "  " + cli + " play --openai      Paid calls using OPENAI_API_KEY in a private .env file.\n" +
-    "Read AGENTS.md for the two play options.");
+  cpSync(join(root, "toolkit/AUTHOR.md"), join(dir, "AGENTS.md"));
+  const project = {
+    name: id, private: true, type: "module",
+    scripts: { start: "aak play", check: "aak check", test: "aak test" },
+    dependencies: { "ai-adventure-kit": version }
+  };
+  writeFileSync(join(dir, "package.json"), JSON.stringify(project, null, 2) + "\n");
+  try {
+    execSync("npm install --prefix . --no-global --workspaces=false --ignore-scripts --no-audit --no-fund --package-lock --bin-links",
+      { cwd: dir, stdio: "inherit", windowsHide: true });
+    // A lockfile-only install also exits successfully, but leaves no local command.
+    const installed = join(dir, "node_modules/ai-adventure-kit/package.json");
+    if (!existsSync(join(dir, "package-lock.json")) || !existsSync(join(dir, "node_modules/.bin/aak")) ||
+        JSON.parse(readFileSync(installed, "utf8")).version !== version)
+      throw Error("Missing local installation.");
+  } catch {
+    throw Error("The game files are in " + dir + ". Local installation failed. Run npm install there with dry-run and package-lock-only off.");
+  }
+  console.log("Created The Last Ferry in " + dir + "\nRun these commands in that folder.\n" +
+    "  npx aak check\n  npx aak test\n  npx aak play\n" +
+    "Your coding assistant must stay connected as Game Master. Follow AGENTS.md in the new folder.");
 }
 
 async function preview(dir, options) {
@@ -91,7 +107,7 @@ async function preview(dir, options) {
     throw error;
   }
   console.log(server.url, options.openai ? "OpenAI · paid · limit 100 API requests per session" :
-    "Assistant GM. Ask your assistant to follow AGENTS.md and run aak gm next --wait here.");
+    "Assistant GM. Ask your assistant to follow AGENTS.md and run npx aak gm next --wait here.");
   const stop = async () => {
     bridge?.close();
     await server.close();
@@ -101,7 +117,7 @@ async function preview(dir, options) {
 
 async function main([command, ...args]) {
   if (!command || command === "--help" || command === "help") return console.log(help);
-  if (command === "--version") return console.log(JSON.parse(readFileSync(join(root, "package.json"))).version);
+  if (command === "--version") return console.log(version);
   if (command === "video") {
     const { videoCommand } = await import("./video.mjs");
     return console.log(await videoCommand(args));
@@ -111,7 +127,7 @@ async function main([command, ...args]) {
     return assistantCommand(process.cwd(), args);
   }
   const boolean = {type:"boolean"}, string = {type:"string"};
-  const flags = { create:{thinking:boolean}, guide:{thinking:boolean}, check:{}, test:{}, build:{out:string},
+  const flags = { create:{}, guide:{}, check:{}, test:{}, build:{out:string},
     "describe-images":{apply:boolean},
     voices:{search:string,shared:boolean,page:string,sync:boolean,name:string,bind:string,owner:string,add:boolean,
       audition:boolean,text:string,sample:string,seed:string,generate:boolean,select:string,save:boolean},

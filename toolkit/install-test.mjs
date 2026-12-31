@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import { Worker } from "node:worker_threads";
 import manifest from "./package.json" with { type: "json" };
 
 const root = mkdtempSync(join(tmpdir(), "AI Adventure Kit install "));
@@ -99,6 +100,7 @@ async function preview(cwd, story, paid, playtest = false) {
   }
 }
 
+let registry;
 try {
   writeFileSync(join(root, "package.json"), '{"private":true}');
   const instructions = join(root, "AGENTS.md");
@@ -108,6 +110,19 @@ try {
   assert.ok(existsSync(join(root, "node_modules/.bin/aak")));
   // A Linux release archive can be verified from a Windows checkout with CRLF.
   const readGuide = file => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  // Exercise the public create command without publishing a candidate or
+  // letting an older package with the same version slip into the draft.
+  const readJSON = file => JSON.parse(readFileSync(file, "utf8"));
+  const dependency = join(root, "node_modules/re2js");
+  const [re2] = JSON.parse(execFileSync(process.execPath, [process.env.npm_execpath,
+    "pack", "--ignore-scripts", "--offline", "--json", dependency], options));
+  registry = new Worker(new URL("../tests/shared/starter-registry.mjs", import.meta.url), {workerData: [
+    { manifest: readJSON(join(pkg, "package.json")), archive },
+    { manifest: readJSON(join(dependency, "package.json")), archive: join(root, re2.filename) }
+  ]});
+  const [origin] = await once(registry, "message");
+  Object.assign(options.env, {npm_config_registry: origin, npm_config_cache: join(root, "npm-cache"),
+    npm_config_offline: "false", npm_config_fetch_retries: "0", npm_config_update_notifier: "false"});
   const template = "toolkit/templates/thinking";
   const files = readdirSync(pkg, { recursive: true }).join("\n").replaceAll("\\","/");
   const storyFiles = files.split("\n").filter(file =>
@@ -116,21 +131,32 @@ try {
   for (const file of storyFiles)
     assert.equal(readGuide(join(pkg, file)), readGuide(new URL("../" + file, import.meta.url)));
   function checkDraft(folder, id) {
+    const project = readJSON(join(folder, "package.json"));
+    assert.equal(project.private, true);
+    assert.equal(project.name, id);
+    assert.equal(project.dependencies[manifest.name], manifest.version);
+    const installed = readJSON(join(folder, "package-lock.json")).packages["node_modules/" + manifest.name];
+    assert.equal(installed.version, manifest.version);
+    assert.equal(new URL(installed.resolved).origin, origin);
+    assert.ok(existsSync(join(folder, "node_modules/.bin/aak")));
+    assert.deepEqual(readFileSync(join(folder, "node_modules", manifest.name, manifest.bin.aak)), readFileSync(bin));
     assert.equal(readGuide(join(folder, "module.md")),
       readGuide(join(pkg, template, "module.md")).replace(/^id: .+$/m, "id: " + id));
     assert.equal(readGuide(join(folder, "tests/rehearsal.md")), readGuide(join(pkg, template, "tests/rehearsal.md")));
+    assert.doesNotMatch(readGuide(join(folder, "AGENTS.md")), /--thinking\b/);
   }
   // Exercise a real npm exec cache install, outside the local project's tree.
   const empty = mkdtempSync(join(tmpdir(), "AI Adventure Kit one shot "));
   try {
     writeFileSync(join(empty, "package.json"), '{"private":true}');
-    const created = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--offline", "--yes",
-      "--package=" + archive, "--", "aak", "create", "sample", "--thinking"], {...options,cwd:empty});
-    const prefix = "npx -y ai-adventure-kit@" + manifest.version;
-    for (const command of ["check", "test", "play --assistant", "play --openai"])
-      assert.ok(created.includes(prefix + " " + command), created);
-    assert.ok(readFileSync(join(empty, "sample", "AGENTS.md"), "utf8").includes(prefix));
+    const created = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--yes",
+      "--", manifest.name, "create", "sample"], {...options,cwd:empty});
+    for (const command of ["check", "test", "play"])
+      assert.ok(created.includes("npx aak " + command), created);
     checkDraft(join(empty, "sample"), "sample");
+    for (const args of [["exec", "--", "aak", "check"], ["run", "check"], ["test"]])
+      assert.match(execFileSync(process.execPath, [process.env.npm_execpath, "--offline", ...args],
+        {...options, cwd:join(empty, "sample")}), /Valid thinking adventure sample/);
   } finally {
     rmSync(empty, {recursive:true, force:true, maxRetries:3});
   }
@@ -163,6 +189,9 @@ try {
   }
   const overview = readFileSync(join(pkg, "README.md"), "utf8");
   assert.match(overview, /node_modules\/ai-adventure-kit\/AGENTS\.md/);
+  const prompt = readGuide(join(pkg, "authoring/README.md")).match(/^Run npx -y ai-adventure-kit create .+$/m)?.[0];
+  assert.ok(prompt && overview.includes("> " + prompt));
+  assert.match(overview.replaceAll("\r\n", "\n"), /\nnpx -y ai-adventure-kit create the-last-ferry\ncd the-last-ferry\nnpx aak play\n/);
   assert.doesNotMatch(overview, /raw\.githubusercontent|\]\((?!https:\/\/|#)/);
   const tag = "https://github.com/twiddlingbits/ai-adventure-kit/blob/v" + manifest.version + "/";
   const shared = readGuide(new URL("../README.md", import.meta.url));
@@ -243,18 +272,27 @@ try {
   assert.ok(!existsSync(join(root,"rain.mp4")) && !existsSync(join(root,"rain.operation.json")));
   assert.ok(existsSync(join(pkg,"toolkit/video-media.mjs")));
   assert.ok(!existsSync(join(root,"node_modules/google-auth-library")));
-  assert.doesNotMatch(run(root, "--help"), /--classic|adventure\.json/);
-  for (const flags of [[], ["--thinking"]]) {
-    const printed = realpathSync(run(root, "guide", ...flags).trim());
-    assert.equal(printed, realpathSync(join(pkg, "authoring/thinking/README.md")));
-  }
+  assert.doesNotMatch(run(root, "--help"), /--classic|--thinking|adventure\.json/);
+  assert.equal(realpathSync(run(root, "guide").trim()), realpathSync(join(pkg, "authoring/thinking/README.md")));
+  for (const file of ["README.md", "AGENTS.md", "authoring/README.md", "authoring/thinking/RPG.md"])
+    assert.doesNotMatch(readGuide(join(pkg, file)), /--thinking\b/, file);
   function rejected(cwd, args, expected) {
     const result = spawnSync(process.execPath, [bin, ...args], { ...options, cwd, timeout: 5000 });
     assert.equal(result.status, 1, args.join(" "));
     assert.match(result.stderr, expected);
   }
-  rejected(root, ["create", "unsupported", "--classic"], /--classic/);
-  rejected(root, ["guide", "--classic"], /--classic/);
+  for (const flag of ["--classic", "--thinking"]) {
+    rejected(root, ["create", "unsupported", flag], new RegExp(flag));
+    rejected(root, ["guide", flag], new RegExp(flag));
+  }
+  rejected(root, ["create", "Bad-Name"], /lowercase/);
+  const failed = spawnSync(process.execPath, [bin, "create", "incomplete"], {
+    ...options, env: { ...options.env, npm_config_package_lock_only: "true" }
+  });
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /Run npm install/);
+  assert.doesNotMatch(failed.stdout, /npx aak play/);
+  assert.ok(existsSync(join(root, "incomplete", "module.md")));
   assert.ok(!existsSync(join(root, "unsupported")));
   const legacy = join(root, "unsupported");
   mkdirSync(legacy);
@@ -262,9 +300,9 @@ try {
   rejected(legacy, ["check"], /module\.md/);
   rejected(legacy, ["play", "--assistant"], /module\.md/);
   assert.deepEqual(readdirSync(legacy), ["adventure.json"]);
-  const local = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--offline", "--",
-    "aak", "create", "other-draft", "--thinking"], options);
-  assert.ok(local.includes("npm exec --offline -- aak play --assistant"));
+  const local = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--",
+    "aak", "create", "other-draft"], options);
+  assert.ok(local.includes("npx aak play"));
   assert.ok(!local.includes("npx -y"));
   assert.match(run(root, "check", "other-draft"), /Valid thinking adventure other-draft/);
   const mixed = join(root, "other-draft");
@@ -276,7 +314,8 @@ try {
 
   const story = "the-last-ferry";
   const cwd = join(root, story);
-  assert.match(run(root, "create", story), /\n  aak check\b/);
+  assert.match(run(root, "create", story), /\n  npx aak check\b/);
+  rejected(root, ["create", story], /already exists/);
   checkDraft(cwd, story);
   const starter = readGuide(join(cwd, "module.md")).trimEnd();
   assert.match(starter, /^id: the-last-ferry$/m);
@@ -296,7 +335,8 @@ try {
   assert.match(readFileSync(join(cwd,".gitignore"),"utf8"),/\*\.operation\.json/);
   assert.equal(readFileSync(instructions, "utf8"), "# Existing project instructions");
   assert.match(guide, /aak guide/);
-  assert.match(guide, /play --assistant/);
+  assert.match(guide, /npx aak play`/);
+  assert.match(guide, /npx aak gm next --wait/);
   assert.match(guide, /play --openai/);
   assert.match(guide,/ART-PROMPTS\.md/);
   assert.match(guide,/describe-images/);
@@ -326,7 +366,7 @@ try {
   run(cwd, "build");
   const output = join(root, "dist", "thinking", story);
   assert.ok(existsSync(join(output, "module.md")));
-  assert.doesNotMatch(readdirSync(output).join(" "), /tests|AGENTS|ART-PROMPTS|\.env|\.ai-adventure/);
+  assert.doesNotMatch(readdirSync(output).join(" "), /node_modules|package(-lock)?\.json|tests|AGENTS|ART-PROMPTS|\.env|\.ai-adventure/);
   const dir = join(cwd, "images");
   mkdirSync(dir);
   const file = "dock.webp";
@@ -347,5 +387,6 @@ try {
   run(cwd,"check");
   console.log("Thinking installed authoring, build, assistant turn and paid preview startup passed.");
 } finally {
+  await registry?.terminate();
   rmSync(root, { recursive: true, force: true, maxRetries: 3 });
 }

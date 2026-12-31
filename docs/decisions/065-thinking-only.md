@@ -1,6 +1,6 @@
 # 065 · Keep one adventure format in AI Adventure
 
-> The original decision uses the former command name. Follow the [current `aak` setup](../../README.md#setup-instructions-for-the-desktop-ai-assistant) for new projects.
+> This record describes the original command. The current CLI uses `aak create <folder>` and `aak guide` without an engine flag. Follow the [current `aak` setup](../../README.md#create-a-game-from-the-terminal) for new projects.
 
 ## Context
 

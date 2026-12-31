@@ -49,11 +49,13 @@ jobs:
           # Exercise npm's inference of the sole executable (aak) from the public package name.
           cd "$(mktemp -d)"
           test "$(npx -y ai-adventure-kit --version)" = "$version"
-          npx -y ai-adventure-kit create the-last-ferry --thinking
-          grep -F "npx -y ai-adventure-kit@$version" the-last-ferry/AGENTS.md
+          npx -y ai-adventure-kit create the-last-ferry
           cd the-last-ferry
-          npx -y ai-adventure-kit check
-          npx -y ai-adventure-kit test
+          grep -F "npx aak gm next" AGENTS.md
+          test "$(jq -r '.packages["node_modules/ai-adventure-kit"].version' package-lock.json)" = "$version"
+          test "$(npx --no aak --version)" = "$version"
+          npx --no aak check
+          npx --no aak test
       - name: Compare the public registry README with the verified archive
         run: |
           tar -xOf dist/ai-adventure-kit-*.tgz package/README.md > dist/README.md

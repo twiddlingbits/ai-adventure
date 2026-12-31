@@ -14,8 +14,8 @@ Run one of these commands in the adventure folder, then open the address printed
 
 | Game Master | Command | Setup |
 | --- | --- | --- |
-| Your coding assistant (default) | `aak play --assistant` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer requests from a second terminal in this folder. |
-| OpenAI API | `aak play --openai` | Create a private `.env` next to `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
+| Your coding assistant (default) | `npx aak play` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer requests from a second terminal in this folder. |
+| OpenAI API | `npx aak play --openai` | Create a private `.env` next to `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
 
 For optional Thinking audio, use Play beside a reply or handout or inside the item close-up. The arrival reply covers the room. [Pre-recorded narration](thinking/NARRATION.md) works without a speech key. A reply that mixes recorded and live lines needs live speech enabled. For paid live narration and automatic playback choices, see [Cast a Thinking adventure](thinking/VOICES.md).
 
@@ -35,7 +35,7 @@ Both previews keep progress in memory until you stop the server with Ctrl+C. Kee
 
 Read [Playtesting your adventure](PLAYTEST.md) to plan a session, collect private Game Master notes in Thinking and check what changed.
 
-Run `aak check` to catch file problems. `aak test` performs the same checks and reminds you to rehearse. Neither command reads or runs the scenarios in `tests/`. After an edit, restart the preview and begin a fresh game.
+Run `npx aak check` to catch file problems. `npx aak test` performs the same checks and reminds you to rehearse. Neither command reads or runs the scenarios in `tests/`. After an edit, restart the preview and begin a fresh game.
 
 Rehearse each scenario yourself or with an independent player. In [*The Last Ferry*](thinking/RPG.md#a-complete-module), check that the introduction shows the empty hook inside the bell. Pull the rope, then strike the rim with something hard. Which attempt brings the captain back? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
 

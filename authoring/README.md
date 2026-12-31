@@ -24,7 +24,7 @@ Save your adventure in `module.md`. Its [short header](thinking/MODULE.md#write-
 **Getting started**
 
 ```text
-Run npx -y ai-adventure-kit create the-last-ferry --thinking
+Run npx -y ai-adventure-kit create the-last-ferry. Follow AGENTS.md in the new folder. Open the game in my browser and be my Game Master.
 ```
 
 [Module reference](thinking/MODULE.md) · [Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Write an RPG with an AI Game Master](thinking/RPG.md) · [Design a puzzle](thinking/CLASSIC.md)
@@ -33,21 +33,20 @@ When you create or revise art, [keep a prompt history](thinking/ILLUSTRATIONS.md
 
 ## Playtest your own adventure
 
-Ask your assistant to open the new folder, read `AGENTS.md` and help you change the sample. If you used the prompt above, your assistant can run each `aak` command below with `npx -y ai-adventure-kit` in place of `aak`. Here’s a brief for the Thinking starter.
+If your assistant created the game, open the new folder and skip the setup commands. After playing, try this prompt.
 
 > Help me adapt The Last Ferry. What would change if fog hid the pier from the captain? Let me try one playable scene before we expand it. Ask how hard the puzzle should be. Plan the opening picture and what changes when the ferry arrives. Follow the generated AGENTS.md and be my Game Master without an API key.
 
-To install the toolkit globally and create the starter yourself, run these commands in a terminal. Choose a new folder name if `the-last-ferry` already exists.
+To set up the game yourself, use Node.js 24 or newer. Start in the folder where you keep your adventures. Choose a new folder name if `the-last-ferry` already exists.
 
 ```sh
-npm install --global ai-adventure-kit
-aak create the-last-ferry --thinking
+npx -y ai-adventure-kit create the-last-ferry
 cd the-last-ferry
-aak check
-aak test
+npx aak check
+npx aak test
 ```
 
-You can also install a [GitHub release](https://github.com/twiddlingbits/ai-adventure-kit/releases) by passing its `.tgz` URL to `npm install --global`.
+The new folder contains `module.md`, `tests/`, `AGENTS.md` and a private npm project. It installs the version of AI Adventure Kit that created it. If installation fails, run `npm install` inside the new folder to retry. After cloning the project, use `npm ci` to restore the same versions.
 
 The starter is [*The Last Ferry*](thinking/RPG.md#a-complete-module). Catch the last ferry and decide whether to help a postman save his mail. [Choose a Game Master and play](PLAY.md) before replacing the sample with your own story.
 
@@ -59,10 +58,10 @@ The starter is [*The Last Ferry*](thinking/RPG.md#a-complete-module). Catch the 
 
 Add `--playtest` to either play command to keep a [private history](PLAYTEST.md#read-the-playtest-history) in `.ai-adventure/playtests/`. Ask your assistant to compare the latest runs and always report the GM’s ideas separately from what it observed, including any gaps in feedback.
 
-Keep a `tests/` folder beside your story file. Write down a solution, a failed approach and a way to recover. Run `aak check` in the adventure folder to validate the files. `aak test` runs the same checks and reminds you to rehearse. Play through the scenarios yourself or with a tester and compare the results with your notes.
+Keep a `tests/` folder beside your story file. Write down a solution, a failed approach and a way to recover. Run `npx aak check` in the adventure folder to validate the files. `npx aak test` runs the same checks and reminds you to rehearse. Play through the scenarios yourself or with a tester and compare the results with your notes.
 
 [Play and test your adventure](PLAY.md) covers both Game Master options. [Publishing your adventure](PUBLISH.md) compares local play, Take a Lantern, your own website, Electron and mobile apps. [Working on the engine itself?](PLAY.md#in-an-engine-checkout) Use the repository commands there.
 
 ## For your AI assistant
 
-Start in the adventure folder. Read its `AGENTS.md`, then run `aak guide --thinking` for `module.md`. Read the file at the printed path and follow its relative links. Preserve the author’s work. Agree on the first playable change, check it and report what you actually tried. Keep solutions out of the player’s opening and test answers out of the Game Master’s instructions.
+Start in the adventure folder. Read its `AGENTS.md`, then run `npx aak guide` for `module.md`. Read the file at the printed path and follow its relative links. Preserve the author’s work. Agree on the first playable change, check it and report what you actually tried. Keep solutions out of the player’s opening and test answers out of the Game Master’s instructions.

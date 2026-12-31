@@ -32,10 +32,10 @@ Keep the manifests on the server and confirm distribution rights for each clip. 
 
 ## Run it on your computer
 
-From the adventure folder, run `aak check` and `aak test`. Then choose [how to play](PLAY.md#choose-your-game-master).
+From the adventure folder, run `npx aak check` and `npx aak test`. Then choose [how to play](PLAY.md#choose-your-game-master).
 
-- With `aak play --assistant`, ask your coding assistant to follow the folder’s `AGENTS.md`. It answers requests while its session stays active. No API key is needed.
-- With `aak play --openai`, put your own key in a private `.env` in the adventure folder. Your API account pays for play.
+- With `npx aak play --assistant`, ask your coding assistant to follow the folder’s `AGENTS.md`. It answers requests while its session stays active. No API key is needed.
+- With `npx aak play --openai`, put your own key in a private `.env` in the adventure folder. Your API account pays for play.
 
 Open the address printed in the terminal. It works on that computer. To test with a friend, let them take the keyboard and watch where they hesitate. The preview’s saves disappear when it stops.
 
@@ -44,7 +44,7 @@ Open the address printed in the terminal. It works on that computer. To test wit
 This is the simplest way to share a link if you’re happy for your source to be public. [Take a Lantern](https://www.takealantern.com/) provides the browser player, the Game Master and the saves for published games. Neither you nor your players need to provide an API key.
 
 1. [Playtest the story](PLAY.md#test-a-change) yourself. Ask an AI assistant to play as a player without reading the module or a walkthrough.
-2. Prepare a [listing and cover](#write-a-catalog-listing). Put them in a top-level folder such as `the-last-ferry-thinking/` with `module.md` and the media your game uses. Keep the ID in the module unchanged.
+2. Prepare a [listing and cover](#write-a-catalog-listing). Put them in a top-level folder such as `the-last-ferry-thinking/` with `module.md` and the media your game uses. Keep the ID in the module unchanged. Leave `node_modules/`, `package.json`, `package-lock.json`, `AGENTS.md` and private files in your project.
 3. Follow the [submission checklist](https://github.com/twiddlingbits/take-a-lantern-catalog/blob/main/docs/contributing.md#submit-an-adventure) and open a pull request in the Take a Lantern Catalog. Describe what you and the AI tried. Include credits and permissions. Test files are optional.
 
 The maintainers review your game, add it to the menu, test it on the website and publish it in a separate release.
@@ -79,7 +79,7 @@ Budget for hosting and model calls separately. Check [Turn Zero’s current allo
 
 For a private group, give each friend access to your site and set a spending limit before sending the invitation. A Thinking opening or move usually takes one Game Master request. Three optional tool calls and one correction can bring the total to five. Plan for three parts.
 
-1. **Build the game.** In your adventure folder run `aak build`. By default the playable files go into `dist/thinking/<id>/` beside the source folder. They include private Game Master instructions. Keep them out of the public web directory.
+1. **Build the game.** In your adventure folder run `npx aak build`. By default the playable files go into `dist/thinking/<id>/` beside the source folder. They include private Game Master instructions. Keep them out of the public web directory.
 2. **Connect the player.** Install the published toolkit as an application dependency. Bundle the matching browser player and page template. In the backend, connect `createThinkingHandler` to `/api/thinking`. The bundled player calls this path on the same origin as the page. If the backend runs elsewhere, forward the API path through your website. The browser sends moves and displays the result. Your backend loads the game and calls the model.
 3. **Keep saves and keys private.** Give each player a separate save. For persistent hosted games, apply `postgresMigrations` in order and connect the PostgreSQL store. Keep the model key in your host’s secret store. Check who can play, validate the requesting origin and limit requests and spending on the server.
 

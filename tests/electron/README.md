@@ -4,7 +4,7 @@ This is a Windows integration test of the [public npm package](https://www.npmjs
 
 ## What goes in a desktop game?
 
-1. In the author's source folder, run `aak check`, `aak test` and `aak build`. Use the printed output folder. The build contains the module and any listing. Keep the supplied art with the game.
+1. In the author's source folder, run `npx aak check`, `npx aak test` and `npx aak build`. Use the printed output folder. The build contains the module and any listing. Keep the supplied art with the game.
 2. Create an Electron app with the toolkit as a production dependency. Install it with `npm install ai-adventure-kit @electric-sql/pglite`. Use an Electron release with Node.js 24 or newer. Copy just the built folder into your app, for example under `games/thinking/lighthouse/`. Leave the source folder, private notes and `.env` behind.
 3. Register the secure `adventure` scheme before Electron is ready. In the main process, open `pgliteStore` under the user data directory and pass it and your model transport to `createLocalGame`. Register that function with `session.protocol.handle` and load `adventure://game/` in a sandboxed window. Unregister it and close the store before exiting. See [main.mjs](main.mjs) for a working example. The hidden window, automatic clicks, and logging are test code.
 4. Package the app for your platform. This test uses Electron's [unpacked resources/app layout](https://www.electronjs.org/docs/latest/tutorial/application-distribution). A signed installer is a separate distribution step.

@@ -1,6 +1,6 @@
 # Use AI Adventure Kit in an app
 
-Run `npm install ai-adventure-kit` in your app. From a story folder inside your project, run `npm exec --offline -- aak build`. The default output is a sibling `dist/thinking/<id>/` directory. Use `--out <folder>` for another output root outside the source.
+Run `npm install ai-adventure-kit` in your app. From a story folder inside your project, run `npx aak build`. The default output is a sibling `dist/thinking/<id>/` directory. Use `--out <folder>` for another output root outside the source.
 
 Choose the entry point that fits your project.
 

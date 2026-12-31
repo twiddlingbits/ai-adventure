@@ -36,7 +36,7 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 ## A complete module
 
-Run `aak create the-last-ferry --thinking` to get this adventure in `the-last-ferry/module.md`. If you choose a different folder name, the kit uses it as the [ID](MODULE.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
+[Create the starter](../#playtest-your-own-adventure) to get this adventure in `the-last-ferry/module.md`. If you choose a different folder name, the kit uses it as the [ID](MODULE.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
 
 ````markdown
 ---
@@ -123,7 +123,7 @@ player. Give the final moment to the person most affected by
 the player’s choices. Let their words or behavior show why.
 ````
 
-From the `the-last-ferry` folder, run `aak check`. Then [choose a Game Master](../PLAY.md) and start a new game. Try addressing Kit before you touch the bell.
+From the `the-last-ferry` folder, run `npx aak check`. Then [choose a Game Master](../PLAY.md) and start a new game. Try addressing Kit before you touch the bell.
 
 ## Illustrate an improvised solution
 
