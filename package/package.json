@@ -14,6 +14,7 @@
     ".": "./api/index.mjs",
     "./engine": "./api/engine.js",
     "./helpers": "./api/helpers.js",
+    "./player/terminal": "./api/terminal.mjs",
     "./game-server": "./game-server/index.js",
     "./pglite": "./game-server/storage/pglite.js",
     "./postgres": "./game-server/storage/postgres.js",

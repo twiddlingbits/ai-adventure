@@ -105,14 +105,8 @@ async function play(dir, options, browser) {
   try {
     const speech = options.voice ? (await import("./voice.mjs")).openSpeech(dir,options["allow-voice-design"]) : undefined;
     if (!browser) {
-      const { playTerminal } = await import("../player/terminal/host.mjs");
-      const stop = new AbortController();
-      const provider = {assistant:!options.openai,send:(body,signal) =>
-        send(body,AbortSignal.any([signal,stop.signal]))};
-      const close = () => { stop.abort(); bridge?.close(); };
-      try {
-        return await playTerminal(dir,{...options,tools,provider,speech,close});
-      } finally { close(); }
+      const { runTerminal } = await import("../player/terminal/host.mjs");
+      return await runTerminal(dir,{...options,tools,speech},send,bridge);
     }
     const { startPreviewServer } = await import("../game-server/preview-server.mjs");
     server = await startPreviewServer(dir, { send, port, assistant: !options.openai, playtest:options.playtest, speech });

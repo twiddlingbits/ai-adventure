@@ -8,11 +8,13 @@ You decide how much design help you want from a desktop AI assistant. You can ma
 
 The [npm package](https://www.npmjs.com/package/ai-adventure-kit) includes the Thinking engine, terminal and browser players, a game server, command-line tools, a sample adventure and author guides. Run games locally, build them into your own app or website, or explore the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog).
 
+You can also [publish a lightweight ANSI terminal game on npm](authoring/PUBLISH.md#publish-a-terminal-game-on-npm). Players launch it from a modern shell with one `npx` command and use their coding assistant as the AI Game Master.
+
 To design a classic-style text adventure with rules written in either TypeScript or JSON, try our sister project, [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit).
 
 ## Play a sample with one prompt
 
-[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try [*The Last Ferry*](authoring/RPG.md#a-complete-module), the adventure included with the kit. The last ferry is pulling away. Can you get the captain’s attention? Will you stop to help a postman save his letters?
+[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try [*The Last Ferry*](authoring/RPG.md#a-complete-module), the adventure included with AI Adventure Kit. The last ferry is pulling away. Can you get the captain’s attention? Will you stop to help a postman save his letters?
 
 The guides use this same adventure throughout. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
 
@@ -55,7 +57,7 @@ Run these commands inside your game folder.
 | `npx aak test` | Run the file checks and remind you to rehearse the scenarios in `tests/`. |
 | `npx aak guide` | Print the path to the installed authoring guide. |
 | `npx aak --help` | List commands and options. |
-| `npx aak --version` | Show the installed kit version. |
+| `npx aak --version` | Show the installed version of AI Adventure Kit. |
 
 In a new project, `npm start` runs the terminal player and `npm run serve` starts the browser preview. You can also use `npm run check` and `npm test`.
 

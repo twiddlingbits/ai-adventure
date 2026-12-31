@@ -4,6 +4,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
+| 06BB | Terminal adventures distributed on npm | Verified locally | [Plan](06bb-terminal-games/PLAN.md) · [Results](06bb-terminal-games/RESULTS.md) |
 | 06BA | Single-engine repository layout | Verified locally | [Plan](06ba-repository-layout/PLAN.md) · [Results](06ba-repository-layout/RESULTS.md) |
 | 06AZ | Shared terminal hosts and public game sessions | Verified locally | [Plan](06az-hosts/PLAN.md) · [Results](06az-hosts/RESULTS.md) |
 | 06AY | Consistent starter commands | Verified locally | [Plan](06ay-starter-commands/PLAN.md) · [Results](06ay-starter-commands/RESULTS.md) · `b1de5ef` |

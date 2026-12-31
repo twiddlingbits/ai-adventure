@@ -15,6 +15,7 @@
     "api/index.mjs",
     "api/engine.ts",
     "api/helpers.ts",
+    "api/terminal.mjs",
     "game-server/index.ts",
     "game-server/storage/postgres.ts",
     "game-server/storage/pglite.ts",

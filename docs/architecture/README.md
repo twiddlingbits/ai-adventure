@@ -13,6 +13,8 @@ The [Thinking game flow](thinking.md) follows a move from the player’s words t
 
 The [engine](../../engine/) validates notebook edits and manages the playthrough. The [Game Master](../../game-master/game-master.mjs) interprets the player’s words. Both run behind a [public session interface](../../session/types.ts). A trusted host can use [`createSession`](../../package/APPS.md#build-your-own-player) directly without a server. It chooses how to display the title, scene, reply parts and optional media. It also chooses when to confirm an action, persist a save or restore one. See [how the hosts share a contract](../decisions/066-host-contract.md).
 
+A [published terminal adventure](../../authoring/PUBLISH.md#publish-a-terminal-game-on-npm) starts the same terminal host as `aak play`. The `ai-adventure-kit/player/terminal` entry point locates the installed module, chooses the display and keeps assistant requests and optional histories in the player’s home directory. Only the launcher needs the npm package name. The host receives the provider, a startup message and a writable directory. The engine sees the usual adventure and session.
+
 `aak play` runs in the terminal. `aak serve` starts a loopback HTTP listener for browser previews. A desktop app using the browser player can call `createLocalGame` and route `adventure://game` requests to it inside the main process. Both browser options use the same Thinking handler as hosted play. An embedded game owns one save per story ID in its own storage profile. Hosted play isolates visitors using cookies. Choose an in-memory store, local PGlite or hosted PostgreSQL. PGlite and PostgreSQL share the SQL and migrations.
 
 Hosts can turn the package’s Markdown guides into static pages. The engine checks the source Markdown locally.
@@ -23,7 +25,7 @@ Hosts can turn the package’s Markdown guides into static pages. The engine che
 
 | Area | Responsibility |
 | --- | --- |
-| [api/](../../api/) | Public package entry points. The root loads and builds adventures, `/engine` creates sessions and exposes types, and `/helpers` formats public replies. |
+| [api/](../../api/) | Public package entry points. The root loads and builds adventures, `/engine` creates sessions and exposes types, `/helpers` formats public replies, and `/player/terminal` starts a packaged adventure. |
 | [adventure/](../../adventure/) | Read modules, listings and media manifests. Validate and build adventures. |
 | [engine/](../../engine/) | Validate turns and notebook edits and maintain game state. |
 | [game-master/](../../game-master/) | Keep prompts, model tools and response handling together. |

@@ -58,7 +58,8 @@ function reports(projectDir) {
 
 export function playtestHistory(projectDir, sourceDir = projectDir) {
   const directory = reports(projectDir);
-  const git = revision(sourceDir);
+  // An installed game can sit inside an unrelated checkout owned by the player.
+  const git = sourceDir === null ? {commit:null,dirty:null} : revision(sourceDir);
   const toolkit = aboutEngine().version;
   const runs = new Map();
 

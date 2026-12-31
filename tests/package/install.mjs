@@ -20,30 +20,84 @@ const archive = fileURLToPath(new URL("../../dist/ai-adventure-kit-" + manifest.
 const options = { env: { ...process.env, AI_ADVENTURE_CATALOG: join(root,"not-present") }, cwd: root, windowsHide: true, encoding: "utf8", timeout: 60_000 };
 const run = (cwd, ...args) => execFileSync(process.execPath, [bin, ...args], { ...options, cwd });
 
-async function terminal(cwd, ...flags) {
-  const child = spawn(process.execPath,[bin,"play",...flags],
-    {cwd,windowsHide:true,stdio:["pipe","pipe","pipe"]});
-  const done = once(child,"exit",{signal:AbortSignal.timeout(30000)});
+function terminal(cwd, ...flags) {
+  return exerciseTerminal(cwd,[bin,"play",...flags],[bin,"gm"],options.env);
+}
+
+async function exerciseTerminal(cwd, play, gm, env) {
+  const assistant = (args,input) => JSON.parse(execFileSync(process.execPath,[...gm,...args],
+    {...options,cwd,env,input,stdio:"pipe"}));
+  const child = spawn(process.execPath,play,
+    {cwd,env,windowsHide:true,stdio:["pipe","pipe","pipe"]});
+  // npm may still be starting the installed command when the assistant begins waiting.
+  const done = once(child,"exit",{signal:AbortSignal.timeout(120000)});
   let output = "", warnings = "";
   child.stdout.setEncoding("utf8").on("data",data=>output+=data);
   child.stderr.setEncoding("utf8").on("data",data=>warnings+=data);
   child.stdin.end("look\n:save\n:scene\n:restore\n:quit\n");
   try {
     for (const phase of ["start","move"]) {
-      const next = JSON.parse(run(cwd,"gm","next","--wait"));
+      const next = assistant(["next","--wait"]);
       assert.equal(JSON.parse(next.input[2].content).phase,phase);
       const start=phase==="start";
       const json={reply:start ? "A ferry sails." : "You spot a gull.",edits:[],outcome:"playing",
         scene:start ? {location:"Pier",description:"A light flickers.",objective:"Catch the ferry.",
           exits:[],inventory:[],optionalObjectives:[]} : null};
+      if (play.includes("--playtest")) json.playtest={issues:[],entertainment:[],challenge:[]};
       const input=JSON.stringify({id:next.id,json});
-      assert.ok(JSON.parse(execFileSync(process.execPath,[bin,"gm","reply"],{...options,cwd,input})).accepted);
+      assert.ok(assistant(["reply"],input).accepted);
     }
     assert.equal((await done)[0],0,warnings);
     assert.match(output,/The Last Ferry[^]*A ferry sails\.[^]*You spot a gull\.[^]*Checkpoint restored/);
     assert.doesNotMatch(output+warnings,/http:|\x1b|ffmpeg|ffplay/i);
-    assert.equal(JSON.parse(run(cwd,"gm","next")),null);
+    assert.equal(assistant(["next"]),null);
+    return warnings;
   } finally { child.kill(); }
+}
+
+async function packagedTerminal(source) {
+  const guide=readFileSync(join(pkg,"authoring/PUBLISH.md"),"utf8").replaceAll("\r","");
+  const lesson=guide.split("## Publish a terminal game on npm\n")[1].split("\n## ")[0];
+  const game=JSON.parse(lesson.split("```json\n")[1].split("```")[0]);
+  const launch=lesson.split("```js\n")[1].split("```")[0];
+  const edition=join(root,"terminal game"), player=join(root,"game player"), home=join(root,"private home");
+  for (const dir of [edition,player,home]) mkdirSync(dir);
+  const npm=(cwd,...args)=>execFileSync(process.execPath,[process.env.npm_execpath,...args],{...options,cwd});
+  writeFileSync(join(edition,"package.json"),JSON.stringify(game));
+  writeFileSync(join(edition,"play.mjs"),launch);
+  copyFileSync(join(source,"module.md"),join(edition,"module.md"));
+  writeFileSync(join(edition,".env"),"NOT_FOR_PUBLICATION=1");
+  writeFileSync(join(edition,"private.log"),"private");
+  npm(edition,"install","--save-exact","--no-audit","--no-fund",manifest.name);
+  const [packed]=JSON.parse(npm(edition,"pack","--json","--ignore-scripts"));
+  assert.deepEqual(packed.files.map(f=>f.path).sort(),["module.md","package.json","play.mjs"]);
+  writeFileSync(join(player,"package.json"),'{"private":true}');
+  npm(player,"install","--ignore-scripts","--no-audit","--no-fund",join(edition,packed.filename));
+  const before=readdirSync(player,{recursive:true});
+  const env={...options.env,HOME:home,USERPROFILE:home};
+  const command=[process.env.npm_execpath,"exec","--offline","--","the-last-ferry"];
+  const attempt=(...args)=>execFileSync(process.execPath,[...command,...args],
+    {...options,cwd:player,env,stdio:"pipe"});
+  assert.throws(()=>attempt("--openai"),/Unknown option/);
+  assert.throws(()=>attempt("--plain","--ansi"),/Choose either/);
+  // Check the public GM command, then use its installed bin directly for the per-turn
+  // exchanges. Avoid starting a fresh npm process for every request and reply.
+  assert.equal(JSON.parse(attempt("gm","next")),null);
+  const gm=[join(player,"node_modules",game.name,game.bin["the-last-ferry"]),"gm"];
+  const warnings=await exerciseTerminal(player,command,gm,env);
+  assert.match(warnings,/npx @your-name\/the-last-ferry gm next --wait/);
+  assert.doesNotMatch(warnings,/aak gm|AGENTS\.md/);
+  const scratch=join(home,".ai-adventure-kit","games",game.name,".ai-adventure");
+  assert.deepEqual(readdirSync(scratch),[".gitignore"]);
+  await exerciseTerminal(player,[...command,"--plain","--playtest"],gm,env);
+  const logs=join(scratch,"playtests");
+  const files=readdirSync(logs).filter(f=>f.endsWith(".jsonl"));
+  // A restore begins a new history without claiming the previous run's moves.
+  assert.equal(files.length,2);
+  const histories=files.map(f=>readFileSync(join(logs,f),"utf8").trim().split("\n").map(row=>JSON.parse(row)));
+  assert.deepEqual(histories.map(rows=>rows.map(r=>r.phase).join(",")).sort(),["restore","start,move"]);
+  for (const rows of histories) assert.deepEqual(rows[0].run.git,{commit:null,dirty:null});
+  assert.deepEqual(readdirSync(player,{recursive:true}),before);
 }
 
 async function preview(cwd, story, paid, playtest = false) {
@@ -156,6 +210,7 @@ try {
   assert.deepEqual(storyFiles.sort(), [template + "/module.md", template + "/tests/rehearsal.md"]);
   for (const file of storyFiles)
     assert.equal(readGuide(join(pkg, file)), readGuide(new URL("../../" + file, import.meta.url)));
+  await packagedTerminal(join(pkg,template));
   function checkDraft(folder, id) {
     const project = readJSON(join(folder, "package.json"));
     assert.equal(project.private, true);
