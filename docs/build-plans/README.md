@@ -4,7 +4,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
-| 06BA | Single-engine repository layout | In progress | [Plan](06ba-repository-layout/PLAN.md) |
+| 06BA | Single-engine repository layout | Verified locally | [Plan](06ba-repository-layout/PLAN.md) · [Results](06ba-repository-layout/RESULTS.md) |
 | 06AZ | Shared terminal hosts and public game sessions | Verified locally | [Plan](06az-hosts/PLAN.md) · [Results](06az-hosts/RESULTS.md) |
 | 06AY | Consistent starter commands | Verified locally | [Plan](06ay-starter-commands/PLAN.md) · [Results](06ay-starter-commands/RESULTS.md) · `b1de5ef` |
 | 06AX | Complete games in the catalog | Verified | [Plan](06ax-game-sources/PLAN.md) · [Results](06ax-game-sources/RESULTS.md) |
