@@ -81,7 +81,7 @@ Run `npx aak guide` to find the local authoring guide. In a development build, r
 
 ## Use the package in an app
 
-The [app integration guide](toolkit/APPS.md) covers imports, browser templates, game handlers, storage and Electron. [Upgrade an existing game](toolkit/UPGRADING.md) for changes to the package name, story files and media.
+To build your own player, import `createSession` from `ai-adventure-kit/engine` and `formatReply` from `ai-adventure-kit/helpers`. The [app integration guide](toolkit/APPS.md) covers imports, browser templates, game handlers, storage and Electron. See [Upgrade an existing game](toolkit/UPGRADING.md) for import changes in 0.9.
 
 ## Contribute to AI Adventure Kit
 

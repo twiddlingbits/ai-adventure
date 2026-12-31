@@ -13,6 +13,8 @@
   "include": [
     "toolkit/cli.mjs",
     "toolkit/index.mjs",
+    "toolkit/engine.ts",
+    "player/terminal/format.ts",
     "game-server/index.ts",
     "game-server/storage/postgres.ts",
     "game-server/storage/pglite.ts",

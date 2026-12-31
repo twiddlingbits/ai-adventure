@@ -4,6 +4,8 @@ A player should be able to play the same adventure in a desktop app, a browser, 
 
 ## What the engines share
 
+Both packages use `/engine` for the public session API and its TypeScript types. The package root covers authoring and loading. Browser-safe `/helpers` supplies presentation functions and, in Classic, the optional parser. A host can choose its own input and presentation without loading a second copy of either engine.
+
 Both packages export `aboutEngine()`, `createSession()` and plain-text formatting helpers. The host can await synchronous or asynchronous operations. It reads the title before it starts the adventure, draws a current view, and appends ordered reply parts after an action. Drawing a new frame never spends a turn. Playing a sound is a separate request. The [app guide](../../toolkit/APPS.md#build-your-own-player) describes the calls and [public types](../../game-server/thinking/host-interface.ts).
 
 Classic accepts resolved actions. A host may use its own parser, the supplied parser or buttons for specific actions. A location part can be an automatic arrival or the answer to an explicit command. Keep replies to LOOK and other intentional repetition. Thinking accepts prose. Its Game Master interprets the player's intent, so the host passes along the player's words. Terminal controls have a separate prefix. Each engine keeps its own rules for undo, ending a game and saving private state.

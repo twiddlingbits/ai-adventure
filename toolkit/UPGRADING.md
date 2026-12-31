@@ -6,6 +6,20 @@ Back up your source folder and try the upgrade on a copy. Follow the sections th
 
 ## Check compatibility first
 
+### Update host imports for 0.9
+
+If you use the CLI, your game files and commands stay the same as in 0.8. If you built your own player, update these imports.
+
+| Import | New path |
+| --- | --- |
+| `aboutEngine`, `createSession`, session types such as `GameSession` and `PlayerView` | `ai-adventure-kit/engine` |
+| The functions and types previously exported from `ai-adventure-kit/thinking` | `ai-adventure-kit/engine` |
+| `formatPart`, `formatReply` | `ai-adventure-kit/helpers` |
+
+The low-level `Outcome` type is now `NotebookOutcome` (`playing`, `won`, `lost`). The player-facing `Outcome` type uses `victory` and `defeat`. Keep `readThinkingFolder` at the package root. The browser player still uses `ai-adventure-kit/player/thinking`. See [Build your own player](APPS.md#build-your-own-player) for a complete example.
+
+### Update older projects
+
 `npx aak play` now runs in the terminal. For a browser preview, change `play` to `serve` in scripts and your draft’s `AGENTS.md`. For example, use `npx aak serve --port 3000`. Only `serve` takes `--port`. Both commands accept `--assistant` (the default) and `--openai`. In new projects, `npm start` plays in the terminal and `npm run serve` starts the browser preview.
 
 Remove `--thinking` from scripts and older drafts’ `AGENTS.md` files. Use `npx -y ai-adventure-kit create <folder>` and `npx aak guide`. Both commands now reject the old flag.
@@ -47,4 +61,4 @@ Use only those two fields, one per line in either order. Leave the ID unquoted. 
 
 Version 0.4 replaces `startPreview` with `startPreviewServer`. Use the public exports in the [app integration guide](APPS.md) in place of raw source paths.
 
-If you use `ai-adventure-kit/thinking` directly, replace `fresh(scene, images)` with `await start(respond, images)`. Your `respond` function now handles both `start` and `move`. Return the accepted notebook as `memory` (a string, or `null` for no change). The server adapter translates the GM’s `edits` into this value. An illustrated start also requires `handout: null` and `newlySolved: []`. The game server handles this for you when you use its request handlers.
+If you use the low-level engine directly, import `start` from `ai-adventure-kit/engine` and replace `fresh(scene, images)` with `await start(respond, images)`. Your `respond` function now handles both `start` and `move`. Return the accepted notebook as `memory` (a string, or `null` for no change). The server adapter translates the GM’s `edits` into this value. An illustrated start also requires `handout: null` and `newlySolved: []`. The game server handles this for you when you use its request handlers.

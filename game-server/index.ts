@@ -8,6 +8,3 @@ export { createVoiceLibrary as createElevenLabsVoiceLibrary } from "./providers/
 export { createEffects as createElevenLabsEffects } from "./providers/elevenlabs-effects.mjs";
 export { memoryStore, type Store } from "./storage/index.ts";
 export { createLocalGame } from "./local.mjs";
-export { aboutEngine, createSession } from "./thinking/session-api.mjs";
-export type * from "./thinking/host-interface.ts";
-export { formatReply, formatPart } from "../player/terminal/format.ts";

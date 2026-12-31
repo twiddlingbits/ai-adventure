@@ -1,6 +1,8 @@
 // Compiled in a fresh installation, outside the engine checkout.
-import { createSession, aboutEngine, readThinkingFolder, formatReply, startPreviewServer, openSpeech, playtestHistory } from "ai-adventure-kit";
-import { start, validScene, submit } from "ai-adventure-kit/thinking";
+import { readThinkingFolder, startPreviewServer, openSpeech, playtestHistory } from "ai-adventure-kit";
+import { createSession, aboutEngine, start, validScene, submit, type GameSession, type PlayerView, type Result, type ReplyPart } from "ai-adventure-kit/engine";
+import { formatReply, formatPart } from "ai-adventure-kit/helpers";
+import type { Session, NotebookOutcome, Outcome } from "ai-adventure-kit/engine";
 import { createLocalGame, createThinkingHandler, memoryStore } from "ai-adventure-kit/game-server";
 import { createElevenLabsSpeech, createElevenLabsVoiceLibrary, createThinkingCast } from "ai-adventure-kit/game-server";
 import { pgliteStore } from "ai-adventure-kit/pglite";
@@ -10,7 +12,7 @@ const images = [{ kind: "location", file: "pier.webp" }];
 const scene = { location: "Pier", description: "Fog", objective: "Find a boat", image: "pier.webp",
   exits: [], inventory: [], optionalObjectives: [], visibleObjects: [] };
 if (validScene(scene, images)) {
-  const opening = await start(async input => ({
+  const opening: Session = await start(async input => ({
     reply: input.phase, outcome: "playing", scene, memory: null, handout: null, newlySolved: []
   }), images);
   opening.opening.toUpperCase();
@@ -20,12 +22,20 @@ if (validScene(scene, images)) {
   session.history[0].reply.toUpperCase();
 }
 const send = async (_body: string, _signal: AbortSignal) => new Response();
-const game = createSession(readThinkingFolder("draft"), {provider:{send}});
+const game: GameSession = createSession(readThinkingFolder("draft"), {provider:{send}});
 const engineType: "thinking" = aboutEngine().type;
-const view = game.getPlayerView();
+const view: PlayerView = game.getPlayerView();
 if (view.screen === "title") await game.start();
-const reply = await game.execute("open the door");
-const words: string = formatReply(reply.parts);
+const reply: Result = await game.execute("open the door");
+const parts: ReplyPart[] = reply.parts;
+const outcome: Outcome | undefined = reply.outcome;
+const playing: NotebookOutcome = "playing";
+const words: string = formatReply(parts);
+const lines: string[] = parts.map(formatPart);
+// @ts-expect-error Classic actions cannot be submitted to a Thinking session.
+await game.execute({ verb: "look" });
+// @ts-expect-error Only the engine entry point exports the session.
+type MisplacedSession = import("ai-adventure-kit/game-server").GameSession;
 // @ts-expect-error The helper derives the text. The engine only provides parts.
 reply.text;
 const local = createLocalGame("folder", { store: await pgliteStore("saves"), send });

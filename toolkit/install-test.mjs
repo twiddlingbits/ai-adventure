@@ -239,9 +239,20 @@ try {
   execFileSync(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict";
     import { existsSync, readFileSync } from "node:fs";
-    // Serverless Node-compatible runtimes can lack the local speech cache API.
     import { registerHooks } from "node:module";
     import * as fs from "node:fs";
+    // The browser formatter must work on its own, before any server module loads.
+    const standalone = registerHooks({
+      resolve(name, context, next) {
+        assert.equal(name, "ai-adventure-kit/helpers", "Unexpected formatter dependency: " + name);
+        return next(name, context);
+      }
+    });
+    const helpers = await import("ai-adventure-kit/helpers");
+    standalone.deregister();
+    assert.deepEqual(Object.keys(helpers), ["formatPart", "formatReply"]);
+    assert.equal(helpers.formatReply([{type:"text",text:"A"}, {type:"text",text:"B"}]), "A\\n\\nB");
+    // Serverless Node-compatible runtimes can lack the local speech cache API.
     const bindings = Object.keys(fs).filter(k => k !== "openAsBlob").join(",");
     const shim = "data:text/javascript," + encodeURIComponent("export {" + bindings + "} from 'node:fs'");
     const hook = registerHooks({
@@ -255,20 +266,24 @@ try {
     hook.deregister();
     const pkg = ${JSON.stringify(manifest.name)};
     for (const [suffix, api] of Object.entries({
-      "": ["prepare", "readThinkingFolder", "buildAdventure", "startPreviewServer", "playtestHistory", "openSpeech",
-        "aboutEngine","createSession","formatReply","formatPart"],
-      "/thinking": ["start", "submit", "undo"],
+      "": ["prepare", "readThinkingFolder", "buildAdventure", "startPreviewServer", "playtestHistory", "openSpeech"],
+      "/engine": ["aboutEngine", "createSession", "start", "submit", "undo", "validScene", "validEnvelope"],
       "/game-server": ["createLocalGame", "createThinkingHandler", "createThinkingGameMaster",
         "createThinkingCast","createElevenLabsSpeech","createElevenLabsVoiceLibrary","createElevenLabsEffects"],
       "/pglite": ["pgliteStore"]
     })) {
       const mod = await import(pkg + suffix);
       for (const name of api) assert.equal(typeof mod[name], "function", name);
+      if (suffix !== "/engine") {
+        for (const name of ["createSession","aboutEngine","submit","undo","start"])
+          assert.ok(!(name in mod), name + " belongs to /engine");
+      }
+      for (const name of Object.keys(helpers)) assert.ok(!(name in mod), name + " belongs to /helpers");
       assert.ok(!("startPreview" in mod));
       assert.ok(!("replay" in mod));
       assert.ok(!Object.keys(mod).some(name => /classic/i.test(name)));
     }
-    for (const suffix of ["/classic", "/player/classic", "/player/classic.html"])
+    for (const suffix of ["/thinking", "/classic", "/player/classic", "/player/classic.html"])
       assert.throws(() => import.meta.resolve(pkg + suffix), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
     for (const suffix of ["/postgres", "/player/thinking"])
       assert.ok(existsSync(new URL(import.meta.resolve(pkg + suffix))), suffix);

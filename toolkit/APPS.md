@@ -6,8 +6,9 @@ Choose the entry point that fits your project.
 
 | Import from | Use it for |
 | --- | --- |
-| `ai-adventure-kit` | Read an adventure, run a session directly or start a browser preview with `startPreviewServer(folder, {send})`. |
-| `…/thinking` | Supply your own Game Master to the lower-level notebook and turn functions. |
+| `ai-adventure-kit` | Read or build an adventure, or start a local browser preview. |
+| `…/engine` | Identify the engine, create a session and use the optional TypeScript interfaces. |
+| `…/helpers` | Turn public reply parts into plain text in a terminal or browser. |
 | `…/game-server` | Create private, single-player games with `createLocalGame` or hosted request handlers with `createThinkingHandler`. |
 | `…/pglite` and `…/postgres` | Use local PGlite or hosted PostgreSQL. Install only the driver you use, `@electric-sql/pglite` or `pg`. |
 | `…/player/thinking` | Bundle the browser entry point and styles. Use the HTML from the same installation. |
@@ -18,7 +19,9 @@ Choose the entry point that fits your project.
 This example runs in a trusted Node.js process. It needs a game folder and a Game Master. You can use a terminal, a desktop window or a custom web interface. Only the web interface needs a way to send requests to the process.
 
 ```js
-import { aboutEngine, createSession, formatReply, readThinkingFolder } from "ai-adventure-kit"
+import { readThinkingFolder } from "ai-adventure-kit"
+import { aboutEngine, createSession } from "ai-adventure-kit/engine"
+import { formatReply } from "ai-adventure-kit/helpers"
 import { openAITransport } from "ai-adventure-kit/game-server"
 
 const adventure = readThinkingFolder("./the-last-ferry")
@@ -31,10 +34,24 @@ const opening = await game.start()
 console.log(formatReply(opening.parts))
 const move = await game.execute("I wave my coat at the captain.")
 console.log(formatReply(move.parts))
-console.log(game.getPlayerView().location.name)
+const view = game.getPlayerView()
+if (view.screen !== "title") console.log(view.location.name)
 ```
 
 This example uses paid OpenAI requests. Supply the key in the process environment. The CLI reads the adventure’s private `.env` when you choose `--openai`. The library takes a transport from your app. Keep that transport, the loaded adventure, the private save and diagnostic data outside the player interface.
+
+JavaScript needs no type imports. TypeScript infers the session type from `createSession()`. You can also name the types when writing a function that takes a session or draws a reply.
+
+```ts
+import type { GameSession, PlayerView, ReplyPart, Result } from "ai-adventure-kit/engine"
+import { formatReply } from "ai-adventure-kit/helpers"
+
+function renderReply(parts: ReplyPart[]) {
+  return formatReply(parts)
+}
+```
+
+For a browser UI, send only the public view and reply parts to the browser. The helpers run there without a server dependency. The engine runs in the trusted process. A host that supplies its own Game Master can also import the lower-level `start`, `submit`, `undo`, `validScene` and `validEnvelope` functions from `ai-adventure-kit/engine`.
 
 | Call | What the host receives |
 | --- | --- |
