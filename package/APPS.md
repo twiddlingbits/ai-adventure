@@ -11,6 +11,7 @@ Choose the entry point that fits your project.
 | `…/helpers` | Turn public reply parts into plain text in a terminal or browser. |
 | `…/game-server` | Create private, single-player games with `createLocalGame` or hosted request handlers with `createThinkingHandler`. |
 | `…/pglite` and `…/postgres` | Use local PGlite or hosted PostgreSQL. Install only the driver you use, `@electric-sql/pglite` or `pg`. |
+| `…/player/terminal` | Launch a [terminal game published on npm](../authoring/PUBLISH.md#publish-a-terminal-game-on-npm) with `play(import.meta.url)`. |
 | `…/player/web` | Bundle the browser entry point and styles. Use the HTML from the same installation. |
 | `…/player/web/body.html` | Read the matching HTML body at build time. It includes the player’s menus, controls and dialogs. |
 
