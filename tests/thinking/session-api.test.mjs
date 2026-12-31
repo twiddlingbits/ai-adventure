@@ -208,11 +208,27 @@ test("the terminal offers commands as soon as an adventure ends",async()=>{
     await host.input("undo");
     assert.equal(host.view().turn,0);
     await host.input("sail");
-    assert.match((await host.input("Restart")).text,/Welcome/);
+    let openings=0;
+    const restart=host.input("Restart",()=>{openings++;});
+    assert.equal(openings,1);
+    assert.match((await restart).text,/Welcome/);
     await host.input("sail");
     assert.equal(await host.input("quit"),null);
     assert.equal(calls.length,5);
   }
+});
+
+test("only restart commands signal a new opening during play",async()=>{
+  const {session}=scripted(adventure,answer("Welcome.",scene),answer("You pause."),answer("Back again.",scene));
+  const host=thinkingHost(session);
+  await host.start();
+  let openings=0;
+  const signal=()=>{openings++;};
+  assert.match((await host.input("restart",signal)).text,/You pause/);
+  assert.equal(openings,0);
+  const restart=host.input(" :Restart ",signal);
+  assert.equal(openings,1);
+  assert.match((await restart).text,/Back again/);
 });
 
 test("terminal controls stay local, even when prose matches a control name",async()=>{

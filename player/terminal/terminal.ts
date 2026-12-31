@@ -42,7 +42,8 @@ export interface TerminalHost {
   openingMessage?: string
   view(): TerminalView
   start(): Awaitable<PanelEntry>
-  input(line: string): Awaitable<PanelEntry | null>
+  /** Signal a new opening before awaiting a restart. Only the host interprets commands. */
+  input(line: string, onOpening?: () => void): Awaitable<PanelEntry | null>
   /** Return cached rows with optional SGR colors, or a bitmap sized to fit. */
   picture?(width: number, height: number): TerminalPicture
   /** Start optional media only after a reply. No replay on resize or scrolling. */

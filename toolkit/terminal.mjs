@@ -38,7 +38,7 @@ export function thinkingHost(session, media, close) {
     title:view().title, titleCredit:"Made with AI Adventure Kit", view,
     openingMessage:"The Game Master is getting ready…",
     start:async()=>present(await session.start()),
-    async input(line) {
+    async input(line, onOpening) {
       const current = view();
       const input = line.trim().toLowerCase();
       // During play, unprefixed words are always moves for the Game Master.
@@ -55,7 +55,9 @@ export function thinkingHost(session, media, close) {
         case ":restore": return checkpoint ? present(session.restore(checkpoint),"Checkpoint restored.") :
           {text:"No checkpoint yet. Type :save to set one."};
         case ":undo": return current.canUndo ? present(session.undo(),"Move undone.") : {text:"No move to undo."};
-        case ":restart": return present(await session.reset());
+        case ":restart":
+          onOpening?.();
+          return present(await session.reset());
       }
       if (!command || command.startsWith(":")) return {text:help};
       if (current.screen==="end") return {text:"The adventure has ended. "+endOptions};

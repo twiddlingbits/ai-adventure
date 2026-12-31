@@ -193,7 +193,7 @@ export function render(...args:Parameters<typeof frame>) {
 export function playAnsi(game:TerminalHost):Promise<void> {
   let finish!: ()=>void, fail!: (reason:unknown)=>void
   const finished=new Promise<void>((resolve,reject)=>{finish=resolve;fail=reject})
-  let waiting=false
+  let waiting: 'opening' | 'turn' | false=false
   const input=process.stdin, output=process.stdout
   const log:Log=[], history:string[]=[]
   const editor:Editor={draft:'',cursor:0,offset:0}
@@ -213,12 +213,12 @@ export function playAnsi(game:TerminalHost):Promise<void> {
     try {
       const {columns, rows}=output
       if (!waiting) view=game.view()
-      if (started) {
-        const next=frame(view,log,editor,columns,rows,game.picture,waiting)
+      if (waiting==='opening') {
+        paint({text:openingStatus(game.openingMessage,columns,rows)})
+      } else if (started) {
+        const next=frame(view,log,editor,columns,rows,game.picture,waiting==='turn')
         prompt={columns,rows,row:next.row}
         paint(next)
-      } else if (waiting) {
-        paint({text:openingStatus(game.openingMessage,columns,rows)})
       } else paint(titlePage(view,columns,rows,game.picture,game.titleCredit))
     } catch (error) { stop(error) }
   }
@@ -226,7 +226,7 @@ export function playAnsi(game:TerminalHost):Promise<void> {
   function drawPrompt() {
     if (!prompt || output.rows!==prompt.rows || output.columns!==prompt.columns) return draw()
     const {row,columns}=prompt
-    const line=commandLine(editor,columns,waiting)
+    const line=commandLine(editor,columns,waiting==='turn')
     output.write(cursorAt(row,1)+'\x1b[2K'+line.text+cursorAt(row,line.column))
   }
   function set(text:string) {
@@ -263,7 +263,7 @@ export function playAnsi(game:TerminalHost):Promise<void> {
         const pending=game.start()
         let opening:PanelEntry
         if (pending instanceof Promise) {
-          waiting=true
+          waiting='opening'
           draw()
           opening=await pending
           if (closed) return
@@ -290,11 +290,13 @@ export function playAnsi(game:TerminalHost):Promise<void> {
         }
         set('')
         editor.offset=0
-        const pending=game.input(line)
+        let reopening=false
+        const pending=game.input(line,()=>{reopening=true})
         let reply:PanelEntry|null
         if (pending instanceof Promise) {
-          waiting=true
-          drawPrompt()
+          waiting=reopening ? 'opening' : 'turn'
+          if (reopening) draw()
+          else drawPrompt()
           reply=await pending
           if (closed) return
           waiting=false
