@@ -1,7 +1,7 @@
 ---
 title: Write a Thinking adventure
 order: 8
-description: Give an AI Game Master a world to run, illustrate the first scene and decide how to judge unexpected ideas.
+description: Write your first text adventure in plain English. Give an AI Game Master a scene to run, add an illustration and try an unexpected move.
 ---
 
 # Write a Thinking adventure

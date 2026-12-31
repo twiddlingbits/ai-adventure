@@ -1,7 +1,7 @@
 ---
 title: Mix recorded and live narration
 order: 17
-description: Give the Game Master approved MP3s to weave into a reply or play for a discovered object or handout.
+description: Mix recorded MP3s with live AI narration in an RPG. Learn when speech starts during a video and how to add a recording to a discovered object.
 ---
 
 # Mix recorded and live narration

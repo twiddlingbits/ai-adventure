@@ -1,7 +1,7 @@
 ---
 title: Illustrate a Thinking adventure
 order: 9
-description: Illustrate a playable scene, add a reverse view and keep pictures, objects and exits in step with the story.
+description: Add images and video to an RPG scene. Show the view from another direction and check that clickable objects and exits match the story.
 ---
 
 # Illustrate a Thinking adventure

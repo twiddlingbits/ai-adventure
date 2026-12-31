@@ -1,7 +1,7 @@
 ---
 title: Cast a Thinking adventure
 order: 15
-description: Choose a narrator and characters, hear auditions and prepare recordings for a Thinking adventure.
+description: Audition AI voices for your RPG, choose a narrator and cast characters. Give each performer acting directions and prepare recordings for play.
 ---
 
 # Cast a Thinking adventure

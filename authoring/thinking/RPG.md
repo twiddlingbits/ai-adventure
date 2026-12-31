@@ -1,7 +1,7 @@
 ---
 title: Write an RPG with an AI Game Master
 order: 10
-description: Give the Game Master enough of the world to improvise fair consequences, memorable characters and an ending shaped by the player.
+description: See how a complete RPG module gives an AI Game Master characters to play, choices that matter and room to improvise when players surprise you.
 ---
 
 # Write an RPG with an AI Game Master

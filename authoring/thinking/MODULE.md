@@ -1,7 +1,7 @@
 ---
 title: Thinking module reference
 order: 18
-description: Check a module’s public header, private notes, opening scene, turn timing and optional media files.
+description: Look up the module.md format for AI Adventure Kit. Set the public ID and title, write private Game Master instructions and add optional media.
 ---
 
 # Thinking module reference

@@ -1,7 +1,7 @@
 ---
 title: Play, test and share
 order: 12
-description: Start a local game, test changes and choose how to share the finished adventure.
+description: Run a text adventure on your computer with AI Adventure Kit. Use your coding assistant or the OpenAI API as Game Master and test your changes.
 ---
 
 # Play, test and share
