@@ -107,6 +107,52 @@ test("idle, duplicate, aborted and closed requests cannot answer a different mov
   assert.deepEqual(files(), []);
 });
 
+test("a paused gm next reader skips a reply accepted and cleaned up by the preview", async t => {
+  const { send, next, reply, files, dir } = preview(t);
+  const pending = send(JSON.stringify({input:"first"}));
+  const first = await next();
+  // Pause only this reader between reading request.json and checking the claim.
+  // The preview and the other CLI processes use the normal filesystem.
+  const pause = `
+    import fs from "node:fs";
+    import { syncBuiltinESMExports } from "node:module";
+    const read = fs.readFileSync;
+    fs.readFileSync = function(file, ...args) {
+      const data = read(file, ...args);
+      if (typeof file === "string" && file.endsWith("request.json")) {
+        fs.readFileSync = read;
+        syncBuiltinESMExports();
+        fs.writeSync(2,"reader-paused");
+        read(0);
+      }
+      return data;
+    };
+    syncBuiltinESMExports();
+  `;
+  const reader = promisify(execFile)(process.execPath,
+    ["--input-type=module", "-e", pause + cli, dir, "next", "--wait"],
+    {timeout: 15_000, windowsHide:true});
+  t.after(() => reader.child.stdin.end());
+  const paused = new Promise(resolve => {
+    let stderr = "";
+    reader.child.stderr.on("data", chunk => {
+      stderr += chunk;
+      if (stderr.includes("reader-paused")) resolve();
+    });
+  });
+  await Promise.race([paused, reader.then(() => assert.fail("reader did not pause"))]);
+  await reply({id:first.id, json:{reply:"Answered."}});
+  await pending;
+  assert.deepEqual(files(),[]);
+  const more = send(JSON.stringify({input:"second"}));
+  const second = await next();
+  reader.child.stdin.end();
+  const result = JSON.parse((await reader).stdout);
+  await reply({id:second.id,json:{reply:"Done."}});
+  await more;
+  assert.equal(result.id,second.id);
+});
+
 test("only the local assistant gets extra time to answer", async t => {
   const deadlines = [];
   t.mock.method(Date, "now", () => 1_000);

@@ -101,7 +101,10 @@ function pendingRequest(projectDir, id) {
       const file = join(folder, "request.json");
       if (!lstatSync(file).isFile()) continue;
       const request = JSON.parse(readFileSync(file, "utf8"));
-      if (request.id === match[2] && !existsSync(join(folder, "claimed"))) return { folder, request };
+      if (request.id !== match[2] || existsSync(join(folder, "claimed"))) continue;
+      // Cleanup removes request.json before removing the claim. A slow reader
+      // can see neither file by now. Each request has its own unique folder.
+      if (existsSync(file)) return { folder, request };
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
