@@ -17,6 +17,7 @@ const assets = new Map([
   ["/mobile.mjs", ["../../player/thinking/mobile.mjs","text/javascript"]],
   ["/video.mjs", ["../../player/thinking/video.mjs","text/javascript"]],
   ["/style.css", ["../../player/thinking/style.css","text/css"]],
+  ["/shared/audio-mix.mjs", ["../../player/shared/audio-mix.mjs","text/javascript"]],
   ["/shared/game-view.mjs", ["../../player/shared/game-view.mjs","text/javascript"]],
   ["/shared/style.css", ["../../player/shared/style.css","text/css"]],
   ["/shared/story-card.js", ["../../player/shared/story-card.js","text/javascript"]],

@@ -28,6 +28,26 @@ test("a partially checked out catalog is an error even for local use", t => {
   assert.equal(hasCatalog(dir), true);
 });
 
+test("the development server serves the shared player modules but keeps game source private", async t => {
+  const dir = workspace(t);
+  writeFileSync(join(dir, "module.md"), "Private test data");
+  const server = thinkingServer(dir, {name:"offline"}, []);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const origin = "http://127.0.0.1:" + server.address().port;
+    for (const path of ["/shared/audio-mix.mjs", "/shared/game-view.mjs", "/shared/story-card.js"]) {
+      const response = await fetch(origin + path);
+      assert.equal(response.status, 200, path);
+      assert.match(response.headers.get("content-type"), /^text\/javascript\b/);
+      assert.ok((await response.text()).length > 0);
+    }
+    assert.equal((await fetch(origin + "/module.md")).status, 404);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test("a local menu with only drafts cannot be hidden by an old catalog filter", async t => {
   const dir = workspace(t);
   const draft = readThinkingFolder(join(projectRoot, "examples/thinking/bell-in-the-fog"));
