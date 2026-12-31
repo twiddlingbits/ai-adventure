@@ -53,9 +53,13 @@ jobs:
           cd the-last-ferry
           grep -F "npx aak gm next" AGENTS.md
           test "$(jq -r '.packages["node_modules/ai-adventure-kit"].version' package-lock.json)" = "$version"
-          test "$(npx --no aak --version)" = "$version"
-          npx --no aak check
-          npx --no aak test
+          # Exercise the documented commands using only the generated project's install.
+          test -x node_modules/.bin/aak
+          export npm_config_offline=true
+          npx aak --version | tee installed-version.txt
+          grep -Fx "$version" installed-version.txt
+          npx aak check
+          npx aak test
       - name: Compare the public registry README with the verified archive
         run: |
           tar -xOf dist/ai-adventure-kit-*.tgz package/README.md > dist/README.md
