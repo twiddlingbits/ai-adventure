@@ -6,6 +6,8 @@ Back up your source folder and try the upgrade on a copy. Follow the sections th
 
 ## Check compatibility first
 
+`npx aak play` now runs in the terminal. For a browser preview, change `play` to `serve` in scripts and your draft’s `AGENTS.md`. For example, use `npx aak serve --port 3000`. Only `serve` takes `--port`. Both commands accept `--assistant` (the default) and `--openai`. In new projects, `npm start` plays in the terminal and `npm run serve` starts the browser preview.
+
 Remove `--thinking` from scripts and older drafts’ `AGENTS.md` files. Use `npx -y ai-adventure-kit create <folder>` and `npx aak guide`. Both commands now reject the old flag.
 
 This release runs Thinking adventures written in `module.md`. If your app uses a different story format, keep it on its compatible toolkit version while you plan the move. There is no automatic conversion of stories or saves. For a site with several games, verify every game, link and saved journey on a private copy before changing the production dependency.

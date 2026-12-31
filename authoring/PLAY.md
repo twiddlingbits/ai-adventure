@@ -10,32 +10,39 @@ description: Run a text adventure on your computer with AI Adventure Kit. Use yo
 
 ## Choose your Game Master
 
-Run one of these commands in the adventure folder, then open the address printed in the terminal.
-
-| Game Master | Command | Setup |
-| --- | --- | --- |
-| Your coding assistant (default) | `npx aak play` | No API key. Leave the preview running. Ask your assistant to read the generated `AGENTS.md` and answer requests from a second terminal in this folder. |
-| OpenAI API | `npx aak play --openai` | Create a private `.env` next to `module.md`. Put `OPENAI_API_KEY=your-key-here` on one line, replacing the placeholder yourself. OpenAI bills your API account. |
-
-For optional Thinking audio, use Play beside a reply or handout or inside the item close-up. The arrival reply covers the room. [Pre-recorded narration](thinking/NARRATION.md) works without a speech key. A reply that mixes recorded and live lines needs live speech enabled. For paid live narration and automatic playback choices, see [Cast a Thinking adventure](thinking/VOICES.md).
-
-For assistant play, you can paste this into the coding tool you already use.
+Both players use your coding assistant as Game Master by default (`--assistant`). It needs terminal access in the adventure folder and an active session. Its usual usage limits apply. No separate API key is needed. Ask it to stay with you while you play.
 
 > Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering requests until I stop.
 
-The assistant needs terminal access and an active session. Its usual usage limits apply. The server cannot start a chat for you. With OpenAI, the server sends the moves and game context directly to the API. Each preview allows up to 100 API calls. A move can take several calls.
+**Prefer the OpenAI API?** Put `OPENAI_API_KEY=your-key-here` in a private `.env` beside `module.md`, replacing the placeholder yourself. Add `--openai` to your command, for example `npx aak play --openai` or `npx aak serve --openai`. OpenAI receives your moves and game context and bills your account.
 
-**Start the Game Master before you begin a Thinking game.** Each new game needs a request for the introduction and scene, even before you type a move. A Thinking opening or move normally uses one model request. Up to three optional tool calls and one correction can raise that to five. Each OpenAI request counts toward your preview budget. For example, an opening that takes one request and a move that takes two leave 97 calls. Resuming a saved game reuses the opening.
+## Choose where to play
 
-A separate [journey limit](thinking/MODULE.md#how-time-passes) counts moves. That same opening and move use just one of the journey’s 100 moves.
+| Run in your adventure folder | What happens |
+| --- | --- |
+| `npx aak play` | Type moves in a scrolling terminal. This is also `npx aak play --plain`. |
+| `npx aak play --ansi` | Keep the current scene above the story in a full-screen terminal. If the terminal can’t use this layout, the text scrolls instead. |
+| `npx aak serve` | Open the address printed in the terminal to play in your browser. Leave the command running. |
 
-Both previews keep progress in memory until you stop the server with Ctrl+C. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
+In a new project, `npm start` runs the scrolling player and `npm run serve` starts the browser preview. Your coding assistant answers the opening and each move from a second terminal in the same folder.
+
+**Terminal media.** Add `--images` to show stills in a color terminal. To hear recordings and sound effects, install FFplay and add `--audio`. For example, try `npx aak play --ansi --images --audio`. For paid [live narration](thinking/VOICES.md), use `--voice`, which also turns on `--audio`. When you redirect the output to a file or pipe, the player writes text only.
+
+**Browser media.** Use the browser for video and clickable illustrations. Choose **Play** beside a reply or handout or inside an item close-up. The arrival reply describes the location. [Recorded narration](thinking/NARRATION.md) works without a speech key. For paid live narration, including replies that mix recorded and live lines, see [Cast a Thinking adventure](thinking/VOICES.md).
+
+Press Ctrl+C to stop. When you stop the browser preview, its temporary saves disappear. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
+
+### How many requests does a game use?
+
+The Game Master supplies the introduction and scene before your first move. Each opening or move normally takes one model request. Up to three optional tool calls and one correction can raise that to five. Resuming a saved game reuses the opening.
+
+When you use `--openai`, each run allows up to 100 API calls. An opening that takes one request and a move that takes two leave 97 calls. A separate [journey limit](thinking/MODULE.md#how-time-passes) counts moves. That same opening and move use just one of the journey’s 100 moves.
 
 ## Test a change
 
 Read [Playtesting your adventure](PLAYTEST.md) to plan a session, collect private Game Master notes in Thinking and check what changed.
 
-Run `npx aak check` to catch file problems. `npx aak test` performs the same checks and reminds you to rehearse. Neither command reads or runs the scenarios in `tests/`. After an edit, restart the preview and begin a fresh game.
+Run `npx aak check` to catch file problems. `npx aak test` performs the same checks and reminds you to rehearse. Neither command reads or runs the scenarios in `tests/`. After an edit, restart the player and begin a fresh game.
 
 Rehearse each scenario yourself or with an independent player. In [*The Last Ferry*](thinking/RPG.md#a-complete-module), check that the introduction shows the empty hook inside the bell. Pull the rope, then strike the rim with something hard. Which attempt brings the captain back? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
 
@@ -51,4 +58,8 @@ Engine contributors use Node.js 24 and run `npm ci` at the repository root. You 
 npm run build:adventure -- toolkit/templates/thinking
 ```
 
-This builds *The Last Ferry* from the same files the kit gives a new author. Use the [Thinking guide](thinking/README.md) to rehearse your sample moves and compare what happens with your notes. Choose the assistant loop or paid OpenAI play described above. Keep the expected results out of the prompt.
+This builds *The Last Ferry* from the same files a new author receives. To play from this checkout, run `node toolkit/cli.mjs play toolkit/templates/thinking` for the terminal or `node toolkit/cli.mjs serve toolkit/templates/thinking` for the browser.
+
+For assistant play, have your assistant open a second terminal in `toolkit/templates/thinking`. Follow `toolkit/AUTHOR.md` from the repository root, using `node ../../cli.mjs` in place of `npx aak` for the Game Master commands.
+
+Use the [Thinking guide](thinking/README.md) to rehearse your sample moves and compare what happens with your notes. Keep the expected results out of the prompt.

@@ -24,7 +24,7 @@ Save your adventure in `module.md`. Its [short header](thinking/MODULE.md#write-
 **Getting started**
 
 ```text
-Run npx -y ai-adventure-kit create the-last-ferry. Follow AGENTS.md in the new folder. Open the game in my browser and be my Game Master.
+Run npx -y ai-adventure-kit create the-last-ferry. Follow AGENTS.md in the new folder. Run npx aak serve, open the game in my browser and be my Game Master.
 ```
 
 [Module reference](thinking/MODULE.md) · [Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Write an RPG with an AI Game Master](thinking/RPG.md) · [Design a puzzle](thinking/CLASSIC.md)
@@ -56,7 +56,7 @@ The starter is [*The Last Ferry*](thinking/RPG.md#a-complete-module). Catch the 
 
 [Playtesting your adventure](PLAYTEST.md) shows how to try unexpected moves, check the pictures and collect private feedback from the Thinking Game Master.
 
-Add `--playtest` to either play command to keep a [private history](PLAYTEST.md#read-the-playtest-history) in `.ai-adventure/playtests/`. Ask your assistant to compare the latest runs and always report the GM’s ideas separately from what it observed, including any gaps in feedback.
+Add `--playtest` to `play` or `serve` to keep a [private history](PLAYTEST.md#read-the-playtest-history) in `.ai-adventure/playtests/`. Ask your assistant to compare the latest runs and always report the GM’s ideas separately from what it observed, including any gaps in feedback.
 
 Keep a `tests/` folder beside your story file. Write down a solution, a failed approach and a way to recover. Run `npx aak check` in the adventure folder to validate the files. `npx aak test` runs the same checks and reminds you to rehearse. Play through the scenarios yourself or with a tester and compare the results with your notes.
 

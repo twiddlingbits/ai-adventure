@@ -31,10 +31,12 @@ The same voice can do both kinds of narration. Keep the narrator recognizable wh
 For live or generated speech, [create a restricted ElevenLabs API key](https://elevenlabs.io/docs/overview/administration/workspaces/api-keys) in your own account. Skip this step to play [finished recordings](NARRATION.md#prepare-and-check-the-mp3s). Set `ELEVENLABS_API_KEY` privately in the server environment or the draft’s `.env`. Give it Text to Speech access and a credit ceiling. The service receives the words to perform and acting cues, including any player details in the story. Never paste credentials in a conversation or put them in adventure files.
 
 ```sh
-npx aak play --assistant --voice --playtest
+npx aak serve --assistant --voice --playtest
 ```
 
-Keep the [assistant GM loop](../PLAY.md#choose-your-game-master) running, or use `--openai` with your own OpenAI account. Try Play and Stop on the reply or a handout. Under **Audio**, use **Narration/SFX** for GM replies and one-time sounds. Use **Background** for music and ambience. Use the device volume for speech. The three squares set the background to Quiet, Normal or Loud. Clear either checkbox to mute that channel. Both start on. The browser remembers your choices across adventures on the same site. In the illustrated phone view, open **Menu**. Item and handout readings always wait for **Play**. An item reading uses its public caption or a line the GM has already delivered. An object without either stays silent. Only **Examine** or a player command asks the GM for a closer look. The arrival reply describes the location. A browser may require a tap to begin.
+Open the printed address in your browser. Keep the [assistant GM loop](../PLAY.md#choose-your-game-master) running, or use `--openai` with your own OpenAI account. Try Play and Stop on the reply or a handout. Under **Audio**, use **Narration/SFX** for GM replies and one-time sounds. Use **Background** for music and ambience. Use the device volume for speech. The three squares set the background to Quiet, Normal or Loud. Clear either checkbox to mute that channel. Both start on. The browser remembers your choices across adventures on the same site. In the illustrated phone view, open **Menu**. Item and handout readings always wait for **Play**. An item reading uses its public caption or a line the GM has already delivered. An object without either stays silent. Only **Examine** or a player command asks the GM for a closer look. The arrival reply describes the location. A browser may require a tap to begin.
+
+To try live narration in a terminal, install FFplay and run `npx aak play --voice`. This also enables recorded audio and sound effects. For recordings and effects alone, use `npx aak play --audio`.
 
 ## Limits and private recordings
 
@@ -82,7 +84,7 @@ npx aak voices --name Kit --select 2 --save
 
 The first command previews the job. The second spends credits and prints the paths of three private samples. Supply `--sample` with 100 to 1,000 public characters for a custom reading. The third saves the selected voice to the workspace and connects it to this role. The private record keeps the prompt, sample text, model and seed. You can try `--seed` for another audition. A different account may need a new audition and binding. Compare the actual performances before approving a match.
 
-Only if you also want the GM to create new voices during play, add `--allow-voice-design` to `play --voice`. This sends GM voice descriptions to ElevenLabs, spends credits and saves a voice using the first audition. The local preview allows up to two new designs per game and two across the preview process. The first listen triggers the work. A failed attempt can consume an allowance. Undo never refunds it. The GM can keep using existing cast and library voices with design switched off.
+Only if you also want the GM to create new voices during play, add `--allow-voice-design` to `serve --voice`. This sends GM voice descriptions to ElevenLabs, spends credits and saves a voice using the first audition. The local preview allows up to two new designs per game and two across the preview process. The first listen triggers the work. A failed attempt can consume an allowance. Undo never refunds it. The GM can keep using existing cast and library voices with design switched off.
 
 ## Prepare and share narration
 

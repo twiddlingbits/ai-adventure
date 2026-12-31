@@ -32,12 +32,12 @@ Keep the manifests on the server and confirm distribution rights for each clip. 
 
 ## Run it on your computer
 
-From the adventure folder, run `npx aak check` and `npx aak test`. Then choose [how to play](PLAY.md#choose-your-game-master).
+From the adventure folder, run `npx aak check` and `npx aak test`. Then choose a [Game Master](PLAY.md#choose-your-game-master) for the browser preview.
 
-- With `npx aak play --assistant`, ask your coding assistant to follow the folder’s `AGENTS.md`. It answers requests while its session stays active. No API key is needed.
-- With `npx aak play --openai`, put your own key in a private `.env` in the adventure folder. Your API account pays for play.
+- With `npx aak serve --assistant`, ask your coding assistant to follow the folder’s `AGENTS.md`. It answers requests while its session stays active. No API key is needed.
+- With `npx aak serve --openai`, put your own key in a private `.env` in the adventure folder. Your API account pays for play.
 
-Open the address printed in the terminal. It works on that computer. To test with a friend, let them take the keyboard and watch where they hesitate. The preview’s saves disappear when it stops.
+Open the address printed in the terminal. It works on that computer. For a terminal game, use `npx aak play` or `npx aak play --ansi` instead. To test with a friend, let them take the keyboard and watch where they hesitate. The preview’s saves disappear when it stops.
 
 ## Submit to Take a Lantern
 

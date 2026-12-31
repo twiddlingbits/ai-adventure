@@ -492,6 +492,6 @@ Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, us
 
 Run `npx aak check` in the adventure folder. Then [playtest](../PLAY.md) with the player window at both phone and laptop sizes. For an optional example of how a published game handles a changing view, explore the [pictures and scene descriptions in *Telling the Bees*](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/main/telling-the-bees-thinking/images).
 
-AI Adventure Kit finds the `images` folder automatically. Restart the local server and start a fresh game after changing the pictures. The checker verifies the list, file headers and references between pictures. Start twice to see whether the Game Master picks the right view and keeps hidden routes, items and handouts out of sight. Open each picture to see what it actually shows.
+AI Adventure Kit finds the `images` folder automatically. After changing the pictures, restart the browser preview with `npx aak serve` and begin a fresh game. The checker verifies the list, file headers and references between pictures. Start twice to see whether the Game Master picks the right view and keeps hidden routes, items and handouts out of sight. Open each picture to see what it actually shows.
 
 Try a question about reading the book, a failed move followed by “then read it,” and finally a successful reading. Only the last move should reveal the page. The Game Master decides when evidence is due, so test this even when the files pass every check. Then undo the discovery and try another approach.

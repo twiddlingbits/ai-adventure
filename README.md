@@ -6,7 +6,7 @@ You write a [plain-English adventure](authoring/thinking/README.md) in `module.m
 
 You decide how much design help you want from a desktop AI assistant. You can make every creative decision yourself and use the assistant like a modern compiler. It assembles your files, connects scenes to your artwork and recordings, and checks that the game runs. If you want help designing the game, ask it to suggest puzzles, develop characters or playtest your ideas.
 
-The [npm package](https://www.npmjs.com/package/ai-adventure-kit) includes the Thinking engine, a browser player, a game server, command-line tools, a sample adventure and author guides. Run games locally, build them into your own app or website, or explore the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog).
+The [npm package](https://www.npmjs.com/package/ai-adventure-kit) includes the Thinking engine, terminal and browser players, a game server, command-line tools, a sample adventure and author guides. Run games locally, build them into your own app or website, or explore the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog).
 
 To design a classic-style text adventure with rules written in either TypeScript or JSON, try our sister project, [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit).
 
@@ -16,7 +16,7 @@ To design a classic-style text adventure with rules written in either TypeScript
 
 The guides use this same adventure throughout. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
 
-> Run npx -y ai-adventure-kit create the-last-ferry. Follow AGENTS.md in the new folder. Open the game in my browser and be my Game Master.
+> Run npx -y ai-adventure-kit create the-last-ferry. Follow AGENTS.md in the new folder. Run npx aak serve, open the game in my browser and be my Game Master.
 
 Your assistant uses its existing session. No separate API key is needed. Keep the assistant running while you play.
 
@@ -36,9 +36,11 @@ npx aak play
 
 The new folder contains your editable game, tests, instructions for your assistant and a local installation of AI Adventure Kit. The project keeps the version that created it.
 
-**Keep your assistant connected.** Open the address printed by the preview. Ask your assistant to follow `AGENTS.md` and be your Game Master. It needs a second terminal in this folder to answer the opening and each move. Ctrl+C ends the preview.
+**`npx aak play` starts the game in your terminal.** For a browser preview, run `npx aak serve` instead and open the address it prints. Press Ctrl+C to stop either player.
 
-**Prefer the OpenAI API?** Put `OPENAI_API_KEY` in a private `.env` beside the story and run `npx aak play --openai`. The opening and moves send story context to OpenAI and incur charges. Keep keys out of Git and chat. [Compare both ways to play](authoring/PLAY.md).
+**Keep your assistant connected.** Ask it to follow `AGENTS.md` and be your Game Master. It needs a second terminal in this folder to answer the opening and each move.
+
+**Prefer the OpenAI API?** Put `OPENAI_API_KEY` in a private `.env` beside the story and run `npx aak play --openai` or `npx aak serve --openai`. The opening and moves send story context to OpenAI and incur charges. Keep keys out of Git and chat. [Choose a player and Game Master](authoring/PLAY.md).
 
 ## Command reference
 
@@ -46,22 +48,24 @@ Run these commands inside your game folder.
 
 | Command | What it does |
 | --- | --- |
-| `npx aak play` | Start a browser preview with your assistant as Game Master. |
+| `npx aak play` | Play in a scrolling terminal. |
+| `npx aak play --ansi` | Keep the current scene above the story in a full-screen terminal. |
+| `npx aak serve` | Start a local browser preview. |
 | `npx aak check` | Validate the module and its media references. |
 | `npx aak test` | Run the file checks and remind you to rehearse the scenarios in `tests/`. |
 | `npx aak guide` | Print the path to the installed authoring guide. |
 | `npx aak --help` | List commands and options. |
 | `npx aak --version` | Show the installed kit version. |
 
-The generated project also supports `npm start`, `npm run check` and `npm test` for the first three commands.
+In a new project, `npm start` runs the terminal player and `npm run serve` starts the browser preview. You can also use `npm run check` and `npm test`.
 
 ## Write your own adventure
 
-Change one fact in `module.md` and restart the preview. Does the captain respond differently? Learn how to [write a scene for the Game Master](authoring/thinking/README.md) and [design a puzzle the Game Master can judge](authoring/thinking/CLASSIC.md). To add artwork, start by [illustrating the opening](authoring/thinking/ILLUSTRATIONS.md).
+Change one fact in `module.md` and restart the game. Does the captain respond differently? Learn how to [write a scene for the Game Master](authoring/thinking/README.md) and [design a puzzle the Game Master can judge](authoring/thinking/CLASSIC.md). To add artwork, start by [illustrating the opening](authoring/thinking/ILLUSTRATIONS.md).
 
 More Thinking guides · [Video](authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) · [Recorded narration](authoring/thinking/NARRATION.md) · [Live voices](authoring/thinking/VOICES.md) · [Sound effects and music](authoring/thinking/EFFECTS.md)
 
-Play through your scenarios yourself or ask another player. Add `--playtest` to either play command for [private GM feedback](authoring/PLAYTEST.md). Keep `.ai-adventure/` private.
+Play through your scenarios yourself or ask another player. Add `--playtest` to `play` or `serve` for [private GM feedback](authoring/PLAYTEST.md). Keep `.ai-adventure/` private.
 
 ## Publish your adventure
 

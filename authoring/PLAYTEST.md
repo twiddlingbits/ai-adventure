@@ -22,7 +22,7 @@ Start a [local game](PLAY.md). Let a fresh player see the opening without a walk
 
 If your coding assistant is the player, give it the public scene and the same controls a player has. Keep the module, the Game Master’s notebook and your expected answers out of its session. Use a separate session for the Game Master. If one assistant has read the answers, it can still check the mechanics, but you’ll want a fresh reader to judge the clues.
 
-Give a fresh tester just the preview link and this brief.
+For a browser test, start `npx aak serve` and give a fresh tester just the local preview link and this brief.
 
 > Play as a first-time visitor. Use only the player interface. Leave the source, tests, guides and private reports closed. Tell me what you thought the goal was, what clues you noticed, what you tried and where you felt stuck or surprised. Inspect the actual pictures at the opening and after every turn, including failed attempts, Undo and endings. Compare them with the words, controls and previous view. If you can’t see a picture, mark it unchecked. Give me your observations before reading any explanation. Don’t change the adventure.
 
@@ -87,16 +87,16 @@ Use `npx aak test` to check the files. Play the scenarios separately with a Game
 
 ## Ask the Thinking Game Master for observations
 
-From the adventure folder, choose one local preview.
+For a browser playtest, run one of these commands in the adventure folder. For a terminal playtest, use `play` in place of `serve`.
 
 ```sh
-npx aak play --assistant --playtest
+npx aak serve --assistant --playtest
 ```
 
 Keep the [assistant GM loop](PLAY.md#choose-your-game-master) running. Or use your own OpenAI key in the draft’s private `.env` file.
 
 ```sh
-npx aak play --openai --playtest
+npx aak serve --openai --playtest
 ```
 
 The OpenAI option costs money. Feedback shares the opening or move request and adds tokens. The usual limit of 100 API calls per preview still applies.
