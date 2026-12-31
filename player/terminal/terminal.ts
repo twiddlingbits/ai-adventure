@@ -26,13 +26,25 @@ export type PanelEntry = Body & {
 type Awaitable<T> = T | Promise<T>
 export type TerminalMode = 'plain' | 'ansi'
 
+export type TerminalBitmap = {
+  columns: number
+  rows: number
+  protocol: 'sixel' | 'kitty' | 'iterm'
+  /** Sixel raster data or base64 PNG, without terminal escape sequences. */
+  data: string
+}
+export type TerminalPicture = string[] | TerminalBitmap
+
 export interface TerminalHost {
   title: string
+  titleCredit?: string
+  /** Shown while an asynchronous opening is being prepared. */
+  openingMessage?: string
   view(): TerminalView
   start(): Awaitable<PanelEntry>
   input(line: string): Awaitable<PanelEntry | null>
-  /** Return cached rows, with optional SGR colors. Resizing can redraw them. */
-  picture?(width: number, height: number): string[]
+  /** Return cached rows with optional SGR colors, or a bitmap sized to fit. */
+  picture?(width: number, height: number): TerminalPicture
   /** Start optional media only after a reply. No replay on resize or scrolling. */
   onPresented?(mode: TerminalMode): void
   close?(): void

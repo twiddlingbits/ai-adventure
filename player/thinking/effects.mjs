@@ -1,4 +1,5 @@
 import { el } from '../shared/story-card.js';
+import { effectGain, fadeTime } from '../shared/audio-mix.mjs';
 
 // Effects are installed clips. The server chooses both files from the current
 // save. The loop token identifies continuity and never leaves the player.
@@ -31,7 +32,7 @@ export function effectControls(panel, foreground, background) {
     const {audio} = clip;
     if (!audio) return;
     if (clip.frame) cancelAnimationFrame(clip.frame);
-    const level = (audio.loop ? background.volume() : 0.55) * (speaking ? 0.5 : 1);
+    const level = effectGain(audio.loop, speaking, background.volume());
     if (!clip.gain) {
       if (!fade) {
         try { audio.volume = level; } catch {}
@@ -55,7 +56,7 @@ export function effectControls(panel, foreground, background) {
     };
     if (!fade || start === level) return set(level);
     const then = performance.now();
-    const duration = speaking ? 120 : 500;
+    const duration = fadeTime(speaking);
     function step() {
       const progress = Math.min(1, (performance.now() - then) / duration);
       set(progress === 1 ? level : start + (level - start) * progress);

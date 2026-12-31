@@ -26,9 +26,29 @@ Both players use your coding assistant as Game Master by default (`--assistant`)
 
 In a new project, `npm start` runs the scrolling player and `npm run serve` starts the browser preview. Your coding assistant answers the opening and each move from a second terminal in the same folder.
 
-**Terminal controls.** Type `:scene` to read the current scene or `:reverse` to see the view behind you when one is available. Use `:undo` to undo a move. Use `:save` and `:restore` for a checkpoint that lasts until you quit. Type `:restart` to start over or `:quit` to leave. Ordinary sentences go to the Game Master.
+If the screen stays on **The Game Master is getting ready…** or **Working…** in assistant mode, ask your assistant to check for a pending move with `npx aak gm next --wait` and reply. The command waits up to a minute for a request. If it prints `null`, the assistant can run it again.
 
-**Terminal media.** Install FFmpeg and add `--images` to show stills in a color terminal. Videos show their first frame. To hear recordings and sound effects, install FFplay and add `--audio`. For example, try `npx aak play --ansi --images --audio`. For paid [live narration](thinking/VOICES.md), use `--voice`, which also turns on `--audio`. When you redirect the output to a file or pipe, the player writes text only.
+**Terminal controls.** Type `:scene` to read the current scene or `:reverse` to see the view behind you when one is available. Use `:undo` to undo a move. Use `:save` and `:restore` for a checkpoint that lasts until you quit. Type `:restart` to start over or `:quit` to leave. During play, words without a colon go to the Game Master. After victory or defeat, `undo`, `restart` and `quit` also work without the colon.
+
+**Pictures.** Install FFmpeg and choose one of these options. Videos show their first frame. To watch them play, use `npx aak serve` and open the game in your browser.
+
+| Command | What you see |
+| --- | --- |
+| `npx aak play --ansi --images` | Pictures sized to fit the terminal. The player uses Sixel, Kitty graphics or the iTerm2 image format when available. Otherwise it shows text. |
+| `npx aak play --ansi --ansiart` | Pictures drawn with colored text characters. This also works in color terminals without inline images. |
+
+**Audio.** Install FFmpeg and FFplay. Choose any combination of these options with `npx aak play`.
+
+| Option | What you hear |
+| --- | --- |
+| `--recorded` | Recorded narration. Without live speech, the player reads a reply aloud only when recordings cover the whole reply. |
+| `--voice` | Paid [live narration](thinking/VOICES.md) using ElevenLabs. With `--recorded`, it fills gaps between recordings. |
+| `--sfx` | One-time sound effects. |
+| `--ambience` | Background music and ambient sound. |
+
+Use `--audio` as a shortcut for `--recorded --sfx --ambience`. For example, `npx aak play --ansi --images --audio` shows pictures and plays the game’s audio without paying for live narration. The player lowers background sound and effects while speech plays. Redirecting output to a file or pipe produces text only.
+
+If a required program is missing, the terminal tells you which one to install. You can also remove the option and run the command again.
 
 **Browser media.** Use the browser for video and clickable illustrations. Choose **Play** beside a reply or handout or inside an item close-up. The arrival reply describes the location. [Recorded narration](thinking/NARRATION.md) works without a speech key. For paid live narration, including replies that mix recorded and live lines, see [Cast a Thinking adventure](thinking/VOICES.md).
 

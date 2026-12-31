@@ -37,7 +37,12 @@ export async function playPlain(game: TerminalHost) {
     if (closed || reply===null) return false
     if (terminal) {
       const picture=pictureRows(game.picture,process.stdout.columns-1,Math.min(12,Math.floor(process.stdout.rows/2)))
-      if (picture.length) process.stdout.write(picture.join('\n')+'\n')
+      if (picture.bitmap) {
+        // Scroll first, then draw in the reserved rows and restore the text cursor.
+        const {columns,rows,sequence}=picture.bitmap
+        const column=1+Math.floor((process.stdout.columns-columns)/2)
+        process.stdout.write('\r\n'.repeat(rows)+'\x1b7\x1b['+rows+'A\x1b['+column+'G'+sequence+'\x1b8')
+      } else if (picture.lines.length) process.stdout.write(picture.lines.join('\n')+'\n')
     }
     if (reply.text) print(reply.text)
     game.onPresented?.('plain')

@@ -1,5 +1,6 @@
 import { el } from '../shared/story-card.js';
 import { effectControls } from './effects.mjs';
+import { normalBackground } from '../shared/audio-mix.mjs';
 
 // Only references to the current public view go back to the server. No client
 // prose, provider credentials or local preferences are part of a move.
@@ -392,7 +393,7 @@ function backgroundPreference() {
   const key = 'thinking-audio-background-level';
   const choices = [
     {label:'Quiet', volume:0.05},
-    {label:'Normal', volume:0.2},
+    {label:'Normal', volume:normalBackground},
     {label:'Loud', volume:0.4},
   ];
   function savedLevel() {

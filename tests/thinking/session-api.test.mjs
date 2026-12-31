@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EventEmitter } from "node:events";
 import { setImmediate } from "node:timers/promises";
 import { aboutEngine, createSession } from "../../toolkit/engine.ts";
 import { formatReply } from "../../player/terminal/format.ts";
+import { titleScreen } from "../../player/terminal/ansi.ts";
+import { plain } from "../../player/terminal/text.ts";
 import { thinkingHost } from "../../toolkit/terminal.mjs";
 import { makePresenter, pictureRows } from "../../toolkit/terminal-media.mjs";
 import { webm } from "./webm-fixture.mjs";
@@ -150,37 +151,68 @@ test("background continuity survives a move while audio permissions rotate",asyn
 });
 
 test("terminal audio continues across redraws and stops on exit without repeating narration",async()=>{
-  const fetched=[], processes=[];
+  const fetched=[], started=[], playing=new Set();
   const media=makePresenter({
     async openMedia(ref) {
       fetched.push(ref);
       return new Response(ref);
     },
-  },{player:"ffplay",launch(program,args,options){
-    assert.equal(program,"ffplay");
-    assert.equal(options.windowsHide,true);
-    assert.ok(args.includes("-nodisp"));
-    const child=new EventEmitter();
-    child.stdin=new EventEmitter();
-    child.stdin.end=data=>{ child.clip=data.toString(); };
-    child.kill=()=>{ child.killed=true; };
-    processes.push(child);
-    return child;
+  },{channels:{ambience:true,event:true,voice:true},mixer:{
+    start(channel,data) { playing.add(channel); started.push([channel,data.toString()]); },
+    stop(channel) { playing.delete(channel); },
+    has(channel) { return playing.has(channel); },
+    close() { playing.clear(); },
   }});
   const view={ambience:{key:"rain",ref:"first"}};
   await media.prepare(null,{narration:"speech",soundEffect:"thud"},view);
   media.onPresented();
   media.onPresented();
   await setImmediate();
-  const loop=processes.find(child=>child.clip==="first");
+  assert.deepEqual(started,[["ambience","first"],["event","thud"],["voice","speech"]]);
   await media.prepare(null,{}, {ambience:{key:"rain",ref:"next"}});
   media.onPresented();
-  assert.equal(loop.killed,undefined);
-  loop.emit("close",0);
-  assert.equal(processes.at(-1).clip,"first");
+  assert.deepEqual([...playing],["ambience"]);
+  assert.equal(started.length,3);
   assert.deepEqual(fetched,["first","thud","speech"]);
   media.close();
-  assert.ok(processes.slice(1).every(child=>child.killed));
+  assert.equal(playing.size,0);
+});
+
+test("Thinking credits the toolkit on the ANSI title with or without a picture",async()=>{
+  for (const picture of [undefined,(columns,rows)=>pictureRows(Buffer.alloc(80*40*3,123),columns,rows)]) {
+    const {session,calls}=scripted(adventure,answer("Welcome.",scene));
+    const host=thinkingHost(session,{picture,prepare:async()=>{}});
+    assert.equal(host.openingMessage,"The Game Master is getting ready…");
+    for (const height of [12,40]) {
+      const rows=titleScreen(host.view(),90,height,host.picture,host.titleCredit)
+        .split("\r\n").map(row=>plain(row).trim());
+      assert.ok(rows.length<=height);
+      assert.equal(rows.filter(row=>row==="Made with AI Adventure Kit").length,1);
+      assert.equal(rows.some(row=>row.includes("▀")),Boolean(picture));
+      assert.deepEqual(rows.slice(-2),["","Press Enter to begin."]);
+    }
+    assert.equal(calls.length,0);
+    assert.doesNotMatch((await host.start()).text,/Made with/);
+  }
+});
+
+test("the terminal offers commands as soon as an adventure ends",async()=>{
+  for (const [outcome,heading] of [["won","Victory!"],["lost","Defeat."]]) {
+    const {session,calls}=scripted(adventure,answer("Welcome.",scene),answer("Done.",null,{outcome}),
+      answer("Done.",null,{outcome}),answer("Welcome.",scene),answer("Done.",null,{outcome}));
+    const host=thinkingHost(session);
+    await host.start();
+    const ending=await host.input("sail");
+    assert.ok(ending.text.endsWith(heading+" Type :undo, :restart or :quit."));
+    assert.equal(calls.length,2);
+    await host.input("undo");
+    assert.equal(host.view().turn,0);
+    await host.input("sail");
+    assert.match((await host.input("Restart")).text,/Welcome/);
+    await host.input("sail");
+    assert.equal(await host.input("quit"),null);
+    assert.equal(calls.length,5);
+  }
 });
 
 test("terminal controls stay local, even when prose matches a control name",async()=>{

@@ -9,6 +9,7 @@ import { terminalMedia } from "./terminal-media.mjs";
 
 const help = "Type your move in your own words. Commands: :scene, :reverse, :undo, :save, :restore, :restart, :quit.";
 const join = (...lines) => lines.filter(Boolean).join("\n\n");
+const endOptions = "Type :undo, :restart or :quit.";
 
 export function thinkingHost(session, media, close) {
   let checkpoint;
@@ -21,10 +22,12 @@ export function thinkingHost(session, media, close) {
     if (result.status === "blocked") return {text:message || "No move to undo."};
     const art = result.parts.find(part=>part.type==="illustration")?.illustration;
     await media?.prepare(art ?? current.location.illustration, result, current);
-    const text = join(message,formatReply(result.parts),current.outcome==="victory" ? "Victory!" :
-      current.outcome==="defeat" ? "Defeat." : "");
+    const ending = current.outcome==="victory" ? "Victory!" : current.outcome==="defeat" ? "Defeat." : "";
+    const reply = join(message,formatReply(result.parts));
+    const options = ending && ending+" "+endOptions;
+    const text = join(reply,options);
     if (previous && summary(previous)===summary(current)) return {text};
-    return {text:join(text,summary(current)), besideScene:{text,location:current.location}};
+    return {text:join(reply,summary(current),options), besideScene:{text,location:current.location}};
   }
   async function control(text,illustration) {
     const current = view();
@@ -32,11 +35,14 @@ export function thinkingHost(session, media, close) {
     return {text};
   }
   return {
-    title:view().title, view,
+    title:view().title, titleCredit:"Made with AI Adventure Kit", view,
+    openingMessage:"The Game Master is getting ready…",
     start:async()=>present(await session.start()),
     async input(line) {
       const current = view();
-      const command = line.trim().toLowerCase();
+      const input = line.trim().toLowerCase();
+      // During play, unprefixed words are always moves for the Game Master.
+      const command = current.screen==="end" && ["undo","restart","quit"].includes(input) ? ":"+input : input;
       switch (command) {
         case ":quit": return null;
         case ":help": return {text:help};
@@ -52,7 +58,7 @@ export function thinkingHost(session, media, close) {
         case ":restart": return present(await session.reset());
       }
       if (!command || command.startsWith(":")) return {text:help};
-      if (current.screen==="end") return {text:"The adventure has ended. Type :undo, :restart or :quit."};
+      if (current.screen==="end") return {text:"The adventure has ended. "+endOptions};
       if (line.length>1000) return {text:"Please keep your move under 1,001 characters."};
       if (current.turn>=100) return {text:"Move limit reached. Type :undo, :restart or :quit."};
       try {
@@ -68,11 +74,13 @@ export function thinkingHost(session, media, close) {
 
 export async function playTerminal(dir,options) {
   const adventure = readThinkingFolder(dir);
+  // Live-only playback must never substitute prerecorded passages.
+  if (options.voice && !options.recorded && !options.audio) delete adventure.narration;
   const history = options.playtest ? playtestHistory(dir) : undefined;
   if (history) console.error("Private playtest history:",history.directory);
   const onPlaytest = history && Object.assign((...args)=>history.record(...args),{listen:history.record});
   const session = createSession(adventure,{provider:options.provider,speech:options.speech,onPlaytest});
-  const media = terminalMedia(session, options, dir);
+  const media = await terminalMedia(session, options);
   const host = thinkingHost(session,media,options.close);
   try {
     console.error(options.openai ? "OpenAI · paid · limit 100 API requests per session" :

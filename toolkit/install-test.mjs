@@ -402,10 +402,12 @@ try {
   rejected(cwd, ["play", "--openai"], /OPENAI_API_KEY.*aak play --assistant/);
   rejected(cwd, ["serve", "--openai"], /OPENAI_API_KEY.*aak serve --assistant/);
   rejected(cwd, ["play","--plain","--ansi"],/Choose either/);
+  rejected(cwd, ["play","--images","--ansiart"],/Choose either/);
   rejected(cwd, ["play","--port","8080"],/port/);
   rejected(cwd, ["serve","--ansi"],/ansi/);
   await terminal(cwd);
   await terminal(cwd,"--ansi","--images","--audio");
+  await terminal(cwd,"--ansi","--ansiart","--recorded","--sfx","--ambience");
   await preview(cwd, story, false);
   await preview(cwd, story, false, true);
   writeFileSync(join(cwd, ".env"), "OPENAI_API_KEY=sample-never-sent");

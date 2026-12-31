@@ -19,7 +19,7 @@ const help = `AI Adventure Kit
   aak video --help   Generate, extend, resume or prepare video illustrations
   aak test [folder]
   aak build [folder] [--out <output-root>]
-  aak play [folder] [--plain | --ansi] [--images] [--audio] [--assistant | --openai] [--playtest] [--voice]
+  aak play [folder] [--plain | --ansi] [--images | --ansiart] [--recorded] [--voice] [--sfx] [--ambience] [--audio] [--assistant | --openai] [--playtest]
   aak serve [folder] [--port <number>] [--assistant | --openai] [--playtest] [--voice]
   aak prepare-voice [folder] [--file file.mp3] [--generate] [--export]
   aak prepare-effect [folder] --file <file.mp3> --kind <ambience|event> --text <prompt> --duration <seconds> [--music] [--generate]
@@ -34,6 +34,7 @@ const help = `AI Adventure Kit
 Use play in the terminal or serve in a browser. Both default to your coding assistant as GM. It must run the gm commands.
 For private Thinking feedback, add --playtest. One file per run in .ai-adventure/playtests/.
 For paid play, put OPENAI_API_KEY in the adventure's .env and use --openai.
+For play, --audio combines --recorded, --sfx and --ambience.
 For optional paid Thinking speech, supply ELEVENLABS_API_KEY and use --voice.
 Use the same private key for authoring. Add --allow-voice-design with --voice only to authorize up to two paid designs and saves.
 Use a new lowercase folder name for create. Write your Thinking adventure in module.md.`;
@@ -80,6 +81,8 @@ async function play(dir, options, browser) {
   const port = Number(options.port ?? 0);
   if (!Number.isInteger(port) || (port !== 0 && (port < 1024 || port > 65535))) throw Error("Invalid port.");
   sourceEngine(dir);
+  const tools=!browser && process.stdout.isTTY
+    ? (await import("./terminal-media.mjs")).terminalTools(options,dir) : undefined;
   let send, bridge;
   if (options.openai) {
     let key;
@@ -108,7 +111,7 @@ async function play(dir, options, browser) {
         send(body,AbortSignal.any([signal,stop.signal]))};
       const close = () => { stop.abort(); bridge?.close(); };
       try {
-        return await playTerminal(dir,{...options,provider,speech,close});
+        return await playTerminal(dir,{...options,tools,provider,speech,close});
       } finally { close(); }
     }
     const { startPreviewServer } = await import("./preview.mjs");
@@ -146,7 +149,8 @@ async function main([command, ...args]) {
       audition:boolean,text:string,sample:string,seed:string,generate:boolean,select:string,save:boolean},
     "prepare-voice":{generate:boolean,file:string,export:boolean},
     "prepare-effect":{music:boolean,file:string,kind:string,text:string,duration:string,generate:boolean},
-    play:{...gm,plain:boolean,ansi:boolean,images:boolean,audio:boolean}, serve:{...gm,port:string} };
+    play:{...gm,plain:boolean,ansi:boolean,images:boolean,ansiart:boolean,
+      recorded:boolean,sfx:boolean,ambience:boolean,audio:boolean}, serve:{...gm,port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
   const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:command !== "guide" });
   if (positionals.length > 1 || (values.assistant && values.openai)) throw Error(help);
@@ -177,6 +181,7 @@ async function main([command, ...args]) {
   }
   if (values["allow-voice-design"] && !values.voice) throw Error("Voice Design during play requires --voice.");
   if (values.plain && values.ansi) throw Error("Choose either --plain or --ansi.");
+  if (values.images && values.ansiart) throw Error("Choose either --images or --ansiart.");
   if (command === "play" || command === "serve") return play(dir, values, command === "serve");
   const entry = prepare(dir);
   console.log("Valid " + entry.engine + " adventure " + entry.id);
