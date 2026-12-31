@@ -38,22 +38,12 @@ export function scene(view:TerminalView) {
 export type Editor = {draft:string; cursor:number; offset:number}
 type Log = (string | PanelEntry)[]
 
-// An illustration reference can change between requests even when the player
-// stays put. Compare only the location identity and the text in the panel.
-function sameLocation(saved: NonNullable<TerminalView['location']>, current: TerminalView['location']) {
-  return current && saved.id===current.id && saved.name===current.name && saved.description===current.description
-}
-
-// Keep complete entries for scrollback and small terminals. Only the latest
-// automatic scene and the pending question can already be on the screen.
+// Choose by layout. Moving or changing the room never rewrites earlier replies.
 function transcript(log:Log, view:TerminalView, showScene:boolean) {
-  const latestLocation = showScene ? log.findLastIndex(line=>typeof line!=='string' && line.besideScene) : -1
   const question = view.question ? log.findLastIndex(line=>typeof line!=='string' && line.withoutPrompt!==undefined) : -1
   return log.map((line,index) => {
     if (typeof line==='string') return line
-    if (view.screen!=='play') return line.text
-    const beside = line.besideScene
-    const body = index===latestLocation && beside && sameLocation(beside.location,view.location) ? beside : line
+    const body = showScene ? line.besideScene ?? line : line
     return index===question ? body.withoutPrompt ?? body.text : body.text
   })
 }
@@ -78,7 +68,7 @@ export function render(view:TerminalView, log:Log, editor:Editor, columns:number
     [...(height>=20?['']:[]),head,...image,'',...details,'']
   const divider=faint+'─'.repeat(width)+reset
   const space=Math.max(1,height-top.length-2-question.length)
-  const rows=transcript(log,view,!compact).flatMap(s=>wrap(s,width).map(row=>row.startsWith('> ') ? label+row+reset : row))
+  const rows=transcript(log,view,!compact && !!view.location).flatMap(s=>wrap(s,width).map(row=>row.startsWith('> ') ? label+row+reset : row))
   editor.offset=Math.max(0,Math.min(editor.offset,rows.length-space))
   const end=rows.length-editor.offset
   const visible=rows.slice(Math.max(0,end-space),end)
