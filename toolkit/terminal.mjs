@@ -74,19 +74,29 @@ export function thinkingHost(session, media, close) {
   };
 }
 
+export async function runTerminal(dir, options, send, bridge) {
+  const stop = new AbortController();
+  const provider = {assistant:!options.openai,send:(body,signal) =>
+    send(body,AbortSignal.any([signal,stop.signal]))};
+  const close = () => { stop.abort(); bridge?.close(); };
+  try {
+    return await playTerminal(dir,{...options,provider,close});
+  } finally { close(); }
+}
+
 export async function playTerminal(dir,options) {
   const adventure = readThinkingFolder(dir);
   // Live-only playback must never substitute prerecorded passages.
   if (options.voice && !options.recorded && !options.audio) delete adventure.narration;
-  const history = options.playtest ? playtestHistory(dir) : undefined;
+  const history = options.playtest ? playtestHistory(options.playerDir ?? dir,options.playerDir ? null : dir) : undefined;
   if (history) console.error("Private playtest history:",history.directory);
   const onPlaytest = history && Object.assign((...args)=>history.record(...args),{listen:history.record});
   const session = createSession(adventure,{provider:options.provider,speech:options.speech,onPlaytest});
   const media = await terminalMedia(session, options);
   const host = thinkingHost(session,media,options.close);
   try {
-    console.error(options.openai ? "OpenAI · paid · limit 100 API requests per session" :
-      "Assistant GM. Follow AGENTS.md and run npx aak gm next --wait in the adventure folder.");
+    console.error(options.gmHint ?? (options.openai ? "OpenAI · paid · limit 100 API requests per session" :
+      "Assistant GM. Follow AGENTS.md and run npx aak gm next --wait in the adventure folder."));
     console.error(help);
     if (options.ansi && supportsAnsi()) {
       await media?.prepare(host.view().illustration,{},host.view());

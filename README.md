@@ -8,6 +8,8 @@ You decide how much design help you want from a desktop AI assistant. You can ma
 
 The [npm package](https://www.npmjs.com/package/ai-adventure-kit) includes the Thinking engine, terminal and browser players, a game server, command-line tools, a sample adventure and author guides. Run games locally, build them into your own app or website, or explore the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog).
 
+You can also [publish a lightweight ANSI terminal game on npm](authoring/PUBLISH.md#publish-a-terminal-game-on-npm). Players launch it from a modern shell with one `npx` command and use their coding assistant as the AI Game Master.
+
 To design a classic-style text adventure with rules written in either TypeScript or JSON, try our sister project, [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit).
 
 ## Play a sample with one prompt

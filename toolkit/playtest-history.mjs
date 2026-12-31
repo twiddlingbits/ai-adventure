@@ -57,7 +57,8 @@ function reports(projectDir) {
 
 export function playtestHistory(projectDir, sourceDir = projectDir) {
   const directory = reports(projectDir);
-  const git = revision(sourceDir);
+  // An installed game can sit inside an unrelated checkout owned by the player.
+  const git = sourceDir === null ? {commit:null,dirty:null} : revision(sourceDir);
   // In the installed package the manifest is one level above the toolkit.
   const local = new URL("package.json", import.meta.url);
   const manifest = lstatSync(local,{throwIfNoEntry:false}) ? local : new URL("../package.json", import.meta.url);

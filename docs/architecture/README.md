@@ -11,6 +11,8 @@ The [Thinking game flow](thinking.md) follows a move from the player’s words t
 
 ## One session, several ways to play
 
+A [published terminal adventure](../../authoring/PUBLISH.md#publish-a-terminal-game-on-npm) starts the same terminal host as `aak play`. The `ai-adventure-kit/player/terminal` entry point locates the installed module, chooses the display and keeps assistant requests and optional histories in the player’s home directory. Only the launcher needs the npm package name. The host receives the provider, a startup message and a writable directory. The engine sees the usual adventure and session.
+
 The [engine](../../engine/thinking/) validates notebook edits and manages the playthrough. The [Game Master](../../game-server/thinking/game-master.mjs) interprets the player’s words. Both run behind a [public session interface](../../game-server/thinking/host-interface.ts). A trusted host can use [`createSession`](../../toolkit/APPS.md#build-your-own-player) directly without a server. It chooses how to display the title, scene, reply parts and optional media. It also chooses when to confirm an action, persist a save or restore one. See [how the hosts share a contract](../decisions/066-host-contract.md).
 
 `aak play` runs in the terminal. `aak serve` starts a loopback HTTP listener for browser previews. A desktop app using the browser player can call `createLocalGame` and route `adventure://game` requests to it inside the main process. Both browser options use the same Thinking handler as hosted play. An embedded game owns one save per story ID in its own storage profile. Hosted play isolates visitors using cookies. Choose an in-memory store, local PGlite or hosted PostgreSQL. PGlite and PostgreSQL share the SQL and migrations.

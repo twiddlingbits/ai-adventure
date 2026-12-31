@@ -12,6 +12,7 @@
   },
   "include": [
     "toolkit/cli.mjs",
+    "toolkit/play.mjs",
     "toolkit/index.mjs",
     "toolkit/engine.ts",
     "player/terminal/format.ts",
