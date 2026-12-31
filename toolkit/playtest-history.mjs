@@ -75,14 +75,16 @@ export function playtestHistory(projectDir, sourceDir = projectDir) {
   function record(row, {session,story,storyHash,model,revision}) {
     const time = new Date().toISOString();
     let opening;
-    if (row.phase === "start") {
+    if (row.phase === "start" || row.phase === "restore") {
       finish(session);
       const id = randomUUID();
       const path = join(reports(projectDir), time.replaceAll(":","-") + "-" + id + ".jsonl");
       // Never reopen a report by pathname. A failed or redirected write must
       // not send later observations into the preceding adventure's history.
       const file = openSync(path,"wx",0o600);
-      runs.set(session, {file, seq:0, branch:[], revisions:new Map()});
+      // A restored checkpoint can come from a different run or host. Keep
+      // turn indices aligned without claiming to have witnessed earlier moves.
+      runs.set(session, {file, seq:0, branch:Array(row.turn).fill(null), revisions:new Map()});
       opening = {id, story, storyHash, git, toolkit, model};
     }
     const run = runs.get(session);

@@ -8,3 +8,5 @@ export { readThinkingFolder } from "../game-server/thinking/folder.mjs";
 export { startPreviewServer } from "./preview.mjs";
 export { playtestHistory } from "./playtest-history.mjs";
 export { openSpeech } from "./voice.mjs";
+export { aboutEngine, createSession } from "../game-server/thinking/session-api.mjs";
+export { formatReply, formatPart } from "../player/terminal/format.ts";

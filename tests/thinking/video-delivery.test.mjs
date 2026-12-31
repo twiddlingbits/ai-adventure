@@ -3,7 +3,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { memoryStore } from "../../game-server/storage/index.ts";
 import { thinkingHandler } from "../../game-server/thinking/hosted.mjs";
-import { browserActions } from "../../game-server/thinking/session-actions.mjs";
+import { sessionActions } from "../../game-server/thinking/session-actions.mjs";
 import { pictureResponse } from "../../game-server/thinking/picture-response.mjs";
 import { webm } from "./webm-fixture.mjs";
 
@@ -44,7 +44,7 @@ test("loop times follow picture authorization across views and surviving history
   }).map(([name,loopStart])=>[name,{bytes,loopStart}]));
   const art = {theme:"journal",assets,reverseViews:[{file:"back.webm",from:[file],whenVisible:"boat.webm"}]};
   const story = {id:"tide",title:"Tide",hash:"abc",art};
-  const {view,picture} = browserActions([story],{name:"test"});
+  const {view,picture} = sessionActions([story],{name:"test"});
   const scene = {image:file,exits:[],visibleObjects:[{image:"boat.webm"}],
     inventory:[{image:"key.webm"},{image:"once.webm"}]};
   const state = {scene,history:[{handout:"chart.webm"},{examined:{image:"compass.webm"}}],checkpoints:[]};

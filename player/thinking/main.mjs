@@ -1,3 +1,4 @@
+import { presentation } from "../shared/game-view.mjs";
 import { el, storyCard, publicCards, journeyAction, storyAddress, thinkingLink, resumeFromPicker } from "../shared/story-card.js";
 import { revealEnding, voiceControls } from "./voice.mjs";
 import { postAction, openingProblem } from "./requests.mjs";
@@ -655,20 +656,20 @@ puzzlesOpen.addEventListener('click', () => {
   puzzleDialog.showModal();
   history.scrollTop = 0;
 });
-function renderScene(scene, illustrated) {
+function renderScene(scene, illustrated, view) {
   const panel = $('#illustrated-scene'); panel.hidden = !scene;
   if (!scene) return;
-  if ($('#illustrated-location').textContent !== scene.location) {
+  if ($('#illustrated-location').textContent !== view.location.name) {
     $('#scene-contents').scrollTop = 0;
     facingBack = false;
   }
-  $('#illustrated-location').textContent = scene.location;
-  $('#illustrated-description').textContent = scene.description;
-  $('#illustrated-exits').replaceChildren(...(scene.exits.length ? scene.exits.map(label => exitControl(label)) : ['No known exits']));
-  $('#illustrated-objective').textContent = scene.objective;
+  $('#illustrated-location').textContent = view.location.name;
+  $('#illustrated-description').textContent = view.location.description;
+  $('#illustrated-exits').replaceChildren(...(view.exits.length ? view.exits.map(({label}) => exitControl(label)) : ['No known exits']));
+  $('#illustrated-objective').textContent = view.objective;
   const goals = $('#illustrated-optional'); goals.replaceChildren();
-  for (const goal of scene.optionalObjectives) goals.append(el('li', '', goal));
-  const solved = state.game.history.flatMap(turn => turn.newlySolved ?? []);
+  for (const goal of view.optionalObjectives) goals.append(el('li', '', goal));
+  const solved = view.solvedPuzzles;
   $('#puzzle-progress').hidden = !solved.length;
   puzzleList.replaceChildren(...solved.map(label => el('li', '', label)));
   puzzlesOpen.textContent = 'View all ' + solved.length;
@@ -736,17 +737,20 @@ function renderStory() {
   const illustrated = game.theme === 'journal' || game.theme === 'storybook';
   document.body.dataset.illustrationTheme = illustrated ? game.theme : '';
   document.body.dataset.story = illustrated ? game.story : '';
-  renderScene(game.scene, illustrated);
   const title = state.stories.find(item => item.id === game.story)?.title || 'Your adventure';
+  const display = presentation(title, game, target => target);
+  const view = display.playerView();
+  renderScene(game.scene, illustrated, view);
   $('#illustrated-title').textContent = title;
   $('#mobile-art-title').textContent = illustrated ? game.scene.location : title;
   $('#mobile-art-title').setAttribute('aria-hidden', String(!illustrated));
   $('#view-latest').textContent = game.history.length ? 'Go to the latest move ↓' : 'Go to the story ↓';
   const transcript = $('#transcript'); transcript.replaceChildren();
-  const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', game.opening)); transcript.append(opening);
+  const opening = el('div', 'opening'); opening.append(el('p', 'scene-label', '✳  THE STORY BEGINS'), el('p', 'opening-text', display.entry(0).parts[0].text)); transcript.append(opening);
   voice?.attach(opening, {reply:0}, 'opening');
   game.history.forEach((turn, index) => {
-    const row = turnRow(index, turn.text, narration(turn.reply));
+    const entry = display.entry(index + 1);
+    const row = turnRow(index, entry.input, narration(entry.parts[0].text));
     voice?.attach(row.lastElementChild, {reply:index + 1}, 'GM reply ' + (index + 1));
     if (illustrated && (turn.handout || turn.examined)) {
       // Historical pictures are read-only, even if the item is still nearby.

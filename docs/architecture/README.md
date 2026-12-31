@@ -9,11 +9,11 @@ The [Thinking game flow](thinking.md) follows a move from the player’s words t
 | What can code verify? | [Edit validity and session consistency](../../engine/thinking/). Test fictional consequences in actual play. |
 | How do I run it? | Use the [installed toolkit](../../README.md) or the [development commands](../../scripts/thinking/README.md). |
 
-## One game server, several ways to play
+## One session, several ways to play
 
-The [engine](../../engine/thinking/) validates notebook edits and manages the playthrough. The [game server](../../game-server/) gives the model its instructions, accepts moves, stores sessions and returns the player's view. The [player](../../player/) renders that view. See [the package interfaces](../decisions/056-package-interfaces.md).
+The [engine](../../engine/thinking/) validates notebook edits and manages the playthrough. The [Game Master](../../game-server/thinking/game-master.mjs) interprets the player’s words. Both run behind a [public session interface](../../game-server/thinking/host-interface.ts). A trusted host can use [`createSession`](../../toolkit/APPS.md#build-your-own-player) directly without a server. It chooses how to display the title, scene, reply parts and optional media. It also chooses when to confirm an action, persist a save or restore one. See [how the hosts share a contract](../decisions/066-host-contract.md).
 
-The toolkit starts an HTTP listener for browser previews. A desktop app can instead call `createLocalGame` and route `adventure://game` requests to it inside the main process. Both use the same Thinking handler as hosted play. An embedded game owns one save per story ID in its own storage profile. Hosted play isolates visitors using cookies. Choose an in-memory store, local PGlite or hosted PostgreSQL. PGlite and PostgreSQL share the SQL and migrations.
+`aak play` runs in the terminal. `aak serve` starts a loopback HTTP listener for browser previews. A desktop app using the browser player can call `createLocalGame` and route `adventure://game` requests to it inside the main process. Both browser options use the same Thinking handler as hosted play. An embedded game owns one save per story ID in its own storage profile. Hosted play isolates visitors using cookies. Choose an in-memory store, local PGlite or hosted PostgreSQL. PGlite and PostgreSQL share the SQL and migrations.
 
 Hosts can turn the package’s Markdown guides into static pages. The engine checks the source Markdown locally.
 

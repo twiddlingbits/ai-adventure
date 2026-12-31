@@ -3,8 +3,7 @@ import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { memoryStore } from "./storage/index.ts";
-import { defaultModel } from "./providers/openai.ts";
-import { gameMaster } from "./thinking/game-master.mjs";
+import { localProvider } from "./thinking/local-provider.mjs";
 import { turnLease } from "./thinking/tools.mjs";
 import { thinkingHandler } from "./thinking/hosted.mjs";
 import { readThinkingFolder } from "./thinking/folder.mjs";
@@ -37,24 +36,6 @@ function playerAssets(directory, story, assistant, embedded, voice) {
   return assets;
 }
 
-function thinkingPreview(story, send, assistant, store, onPlaytest, speech) {
-  const name = assistant ? "assistant" : defaultModel;
-  return thinkingHandler({
-    stories: [story], store,
-    leaseMs: turnLease(assistant),
-    provider: {
-      name, models: [{ id: name, label: name }],
-      onPlaytest, onListen:onPlaytest?.listen,speech,
-      respond(story, audit, _model, _fast, playerName, performance) {
-        return gameMaster(story.module, defaultModel, send, {
-          localAssistant: assistant, playerName, images: story.art?.images, performance,
-          playtest: onPlaytest ? notes => { audit.notes = notes; } : undefined,
-        });
-      },
-    },
-  });
-}
-
 const desktop = "adventure://game";
 
 /**
@@ -81,7 +62,10 @@ export function playerHandler(projectDir, {send, assistant = true, playerDir = b
     update: (_, change) => store.update(slot, change),
     reserveCall: limit => store.reserveCall(limit),
   } : store;
-  const handle = thinkingPreview(story, send, assistant, sessions, embedded ? undefined : onPlaytest, speech);
+  const handle = thinkingHandler({
+    stories:[story], store:sessions, leaseMs:turnLease(assistant),
+    provider:localProvider({send,assistant}, speech, embedded ? undefined : onPlaytest),
+  });
   const route = "/api/thinking";
   const cookie = "__Host-thinking";
   const localToken = randomUUID();

@@ -111,13 +111,17 @@ function frame(value,story,state,performance,casting,live) {
 export function savedPerformance(saved,command,state,enabled) {
   const previous = !command.starting && saved?.performance;
   if (!enabled && !previous && !command.story.narration?.choices.length) return {};
+  // Undo after loading a silent game into a speech-enabled host has no
+  // recorded performance to rewind. Do not invent an empty voice track.
+  const rewinding = command.state && state.history.length < command.state.history.length;
+  if (rewinding && !previous) return {};
   const frames = (previous?.frames ?? []).slice(0,state.history.length+1);
   const performance = performanceHistory(previous,frames);
   // Starting with recordings alone must not bind a fallback before the host
   // first enables live speech and supplies its private cast.
   if (enabled || previous?.narratorId)
     performance.narratorId = previous?.narratorId ?? resolveVoice(command.story,narrator(command.story),command.casting);
-  if (!(command.state && state.history.length < command.state.history.length))
+  if (!rewinding)
     frames[state.history.length] = frame(command.performance,command.story,state,performance,command.casting,enabled);
   return {performance};
 }

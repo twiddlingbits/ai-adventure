@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { journeyAction, publicCards, storyCard, storyAddress, thinkingLink, resumeFromPicker } from "../../player/shared/story-card.js";
-import { browserActions } from "../../game-server/thinking/session-actions.mjs";
+import { sessionActions } from "../../game-server/thinking/session-actions.mjs";
 
 test("public addresses contain only the encoded adventure ID", () => {
   assert.equal(storyAddress("the-hollow"), "/thinking.html?story=the-hollow");
@@ -64,7 +64,7 @@ test("cards list stills, video and audio independently without exposing the mani
     [{narration:{clips:new Map()}},null,"Text only"],
   ]) {
     const entry = {id:"game",title:"Test",description:"A story",module:"private",...story};
-    const [item] = browserActions([entry],{speech}).view("start").stories;
+    const [item] = sessionActions([entry],{speech}).view("start").stories;
     assert.doesNotMatch(JSON.stringify(item), /private/);
     assert.equal(item.illustrated,expected.includes("Illustrations"));
     assert.equal(item.video,expected.includes("Video"));

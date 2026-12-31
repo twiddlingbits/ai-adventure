@@ -2,9 +2,10 @@ import { createHash } from "node:crypto";
 import { publicStoryCard } from "../shared/story-card.ts";
 import { pictureExitMarkers, pictureObjectTargets, pictureText, reverseView } from "./illustrations.mjs";
 import { start, submit, undo } from "../../engine/thinking/session.mjs";
-import { audioView, publicCaptions } from "./voice.mjs";
+import { audioView, publicCaptions, savedPerformance, playtestVoices } from "./voice.mjs";
 import { castBrief } from "./casting.mjs";
-import { effectBrief, effectView } from "./effects.mjs";
+import { playtestImages, playtestState } from "./playtest.mjs";
+import { effectBrief, effectView, savedEffects, effectNotes } from "./effects.mjs";
 
 export const digest = text => createHash("sha256").update(text).digest("hex");
 export const uuid = s => typeof s === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s);
@@ -30,7 +31,7 @@ export function fingerprint(p) {
 }
 
 // Local and hosted saves expose the same public view and use the same command rules.
-export function browserActions(stories, provider) {
+export function sessionActions(stories, provider) {
   const catalog = stories.map(story => {
     // Count all playable views, including reverse views. Covers live outside this map.
     const files = [...(story.art?.assets.keys() ?? [])];
@@ -40,7 +41,7 @@ export function browserActions(stories, provider) {
       sound: !!(provider.speech || story.narration?.clips.size || story.effects?.clips.size),
     });
   });
-  function view(revision,saved) {
+  function publicGame(saved) {
     const story = stories.find(s => s.id === saved?.id && s.hash === saved.hash);
     const state = saved?.state;
     const reverse = story?.art ? reverseView(story,state.scene) : null;
@@ -51,7 +52,7 @@ export function browserActions(stories, provider) {
       const {loopStart} = story.art.assets.get(file);
       if (loopStart !== undefined) loopStarts[file] = loopStart;
     }
-    return {revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !story, game:story ? {
+    return story ? {
       ...audioView(story,saved,imageText,!!provider.speech),
       ...effectView(story,saved),
       ...(story.art ? {theme:story.art.theme,imageText,reverse,
@@ -62,7 +63,12 @@ export function browserActions(stories, provider) {
       scene:story.art ? {...state.scene,exits:state.scene.exits.map(exit=>exit.label)} : state.scene,
       history:state.history, outcome:state.outcome,
       canUndo:state.checkpoints.length > 0, paused:!!saved.paused,
-    } : null};
+    } : null;
+  }
+
+  function view(revision,saved) {
+    const game = publicGame(saved);
+    return {revision, model:provider.name, models:provider.models, stories:catalog, incompatible:!!saved && !game, game};
   }
 
   function picture(saved, id, file) {
@@ -114,5 +120,26 @@ export function browserActions(stories, provider) {
     return submit(state, {id:p.id, text:p.text}, respond,story.art?.images);
   }
 
-  return {view,picture,prepare,play};
+  // Construct the whole save before replacing a player's current state.
+  function save(previous, command, state) {
+    const {story,playerName} = command;
+    return {id:story.id, hash:story.hash, playerName, state,
+      ...savedEffects(previous,command,state),
+      ...savedPerformance(previous,command,state,!!provider.speech)};
+  }
+
+  async function observe(owner, revision, phase, command, saved, game, notes = null) {
+    if (!provider.onPlaytest) return;
+    try {
+      const changed = command.starting ? null : command.state.scene.objective !== saved.state.scene.objective;
+      await provider.onPlaytest({phase, turn:game.history.length, outcome:game.outcome,
+        state:playtestState(game,changed), ...playtestImages(game),
+        ...playtestVoices(command.story,saved,!!provider.speech), ...effectNotes(saved), playtest:notes},
+        {session:owner,story:saved.id,storyHash:saved.hash,model:command.model,revision});
+    } catch {
+      console.warn("Could not record private playtest notes. Your move was saved.");
+    }
+  }
+
+  return {publicGame,view,picture,prepare,play,save,observe};
 }

@@ -6,12 +6,54 @@ Choose the entry point that fits your project.
 
 | Import from | Use it for |
 | --- | --- |
-| `ai-adventure-kit` | Check or build a story folder. `startPreviewServer(folder, {send})` serves one adventure on loopback for a browser. |
-| `…/thinking` | Manage a notebook session in your own client or tests. |
+| `ai-adventure-kit` | Read an adventure, run a session directly or start a browser preview with `startPreviewServer(folder, {send})`. |
+| `…/thinking` | Supply your own Game Master to the lower-level notebook and turn functions. |
 | `…/game-server` | Create private, single-player games with `createLocalGame` or hosted request handlers with `createThinkingHandler`. |
 | `…/pglite` and `…/postgres` | Use local PGlite or hosted PostgreSQL. Install only the driver you use, `@electric-sql/pglite` or `pg`. |
 | `…/player/thinking` | Bundle the browser entry point and styles. Use the HTML from the same installation. |
 | `…/player/thinking.html` | Read the matching HTML body at build time. It includes the player’s menus, controls and dialogs. |
+
+## Build your own player
+
+This example runs in a trusted Node.js process. It needs a game folder and a Game Master. You can use a terminal, a desktop window or a custom web interface. Only the web interface needs a way to send requests to the process.
+
+```js
+import { aboutEngine, createSession, formatReply, readThinkingFolder } from "ai-adventure-kit"
+import { openAITransport } from "ai-adventure-kit/game-server"
+
+const adventure = readThinkingFolder("./the-last-ferry")
+const provider = { send: openAITransport(process.env.OPENAI_API_KEY) }
+const game = createSession(adventure, { provider })
+
+console.log(aboutEngine())             // { type: "thinking", version: "…" }
+console.log(game.getPlayerView().title)
+const opening = await game.start()
+console.log(formatReply(opening.parts))
+const move = await game.execute("I wave my coat at the captain.")
+console.log(formatReply(move.parts))
+console.log(game.getPlayerView().location.name)
+```
+
+This example uses paid OpenAI requests. Supply the key in the process environment. The CLI reads the adventure’s private `.env` when you choose `--openai`. The library takes a transport from your app. Keep that transport, the loaded adventure, the private save and diagnostic data outside the player interface.
+
+| Call | What the host receives |
+| --- | --- |
+| `getPlayerView()` | A title screen before play, then the current scene or ending. Redraw it as often as needed. |
+| `await start()` | The opening reply. Calling it again during play returns `blocked`. |
+| `await execute(prose)` | The reply to the player’s words and a `createsUndoPoint` flag. Wait for it to finish before submitting another move. |
+| `getTranscript()` | Opening and subsequent entries with public reply parts, player input and available narration. |
+| `undo()` | Return to the last undo point. Check `canUndo` on the view first. |
+| `snapshot()` and `restore(save)` | Capture or restore private JSON for this adventure. Accept saves only from trusted storage. |
+| `await reset()` | Ask the Game Master for a new opening. The host handles confirmation. |
+| `await openMedia(ref)` | A content type and readable byte stream. Use a reference from the current view, result or transcript. |
+
+The view has `screen` (`title`, `play` or `end`) and `title`. During play it includes `turn`, `location.name`, `location.description`, `exits[].label`, `inventory[].name`, optional `visibleObjects`, `objective`, `optionalObjectives`, `solvedPuzzles` and `canUndo`. An ending adds `outcome`. A text-only adventure can describe nearby objects in prose.
+
+A reply contains `status` and ordered `parts`. Each part has a `type` and public text. A text player can call `formatReply(parts)`. A graphical player can show an illustration in place of its text fallback. Keep explicit replies in the transcript even if they repeat the current description.
+
+The title can have a cover. A location can have an `illustration` and a `reverseView`. Items and replies can have illustrations too. Each has `kind` (`image` or `video`), `ref` and an optional public `caption`. A video may specify `loopStart`. The Game Master’s selection descriptions stay private. Resolve exit and object markers by index in the current view.
+
+Refresh media references after every change. Play a reply’s optional `narration` and `soundEffect` once. For background sound, keep the current loop while `ambience.key` stays the same. Use `ambience.ref` to start it. Redrawing a scene never requires another move.
 
 ## Build a browser player
 

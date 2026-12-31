@@ -8,6 +8,8 @@ Publish JavaScript, declarations, a bundled player, guides and required resource
 
 [064](064-player-pages.md) clarifies how the host receives the complete player interface. [065](065-thinking-only.md) narrows the public exports to Thinking.
 
+[066](066-host-contract.md) adds a direct session interface for hosts that supply their own display.
+
 The website builds its static pages with tzdocs from the Markdown shipped in the pinned npm release. It reads its version from the same package and pins the catalog separately. Never fall back to a source checkout.
 
 Verify with a fresh install, a TypeScript consumer, the starter in packaged Electron, disposable database tests, catalog validation and a website build without an engine checkout.

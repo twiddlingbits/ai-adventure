@@ -20,8 +20,34 @@ const archive = fileURLToPath(new URL("../dist/ai-adventure-kit-" + manifest.ver
 const options = { env: { ...process.env, AI_ADVENTURE_CATALOG: join(root,"not-present") }, cwd: root, windowsHide: true, encoding: "utf8", timeout: 60_000 };
 const run = (cwd, ...args) => execFileSync(process.execPath, [bin, ...args], { ...options, cwd });
 
+async function terminal(cwd, ...flags) {
+  const child = spawn(process.execPath,[bin,"play",...flags],
+    {cwd,windowsHide:true,stdio:["pipe","pipe","pipe"]});
+  const done = once(child,"exit",{signal:AbortSignal.timeout(30000)});
+  let output = "", warnings = "";
+  child.stdout.setEncoding("utf8").on("data",data=>output+=data);
+  child.stderr.setEncoding("utf8").on("data",data=>warnings+=data);
+  child.stdin.end("look\n:save\n:scene\n:restore\n:quit\n");
+  try {
+    for (const phase of ["start","move"]) {
+      const next = JSON.parse(run(cwd,"gm","next","--wait"));
+      assert.equal(JSON.parse(next.input[2].content).phase,phase);
+      const start=phase==="start";
+      const json={reply:start ? "A ferry sails." : "You spot a gull.",edits:[],outcome:"playing",
+        scene:start ? {location:"Pier",description:"A light flickers.",objective:"Catch the ferry.",
+          exits:[],inventory:[],optionalObjectives:[]} : null};
+      const input=JSON.stringify({id:next.id,json});
+      assert.ok(JSON.parse(execFileSync(process.execPath,[bin,"gm","reply"],{...options,cwd,input})).accepted);
+    }
+    assert.equal((await done)[0],0,warnings);
+    assert.match(output,/The Last Ferry[^]*A ferry sails\.[^]*You spot a gull\.[^]*Checkpoint restored/);
+    assert.doesNotMatch(output+warnings,/http:|\x1b|ffmpeg|ffplay/i);
+    assert.equal(JSON.parse(run(cwd,"gm","next")),null);
+  } finally { child.kill(); }
+}
+
 async function preview(cwd, story, paid, playtest = false) {
-  const child = spawn(process.execPath, [bin, "play", ...(paid ? ["--openai"] : []), ...(playtest ? ["--playtest"] : [])],
+  const child = spawn(process.execPath, [bin, "serve", ...(paid ? ["--openai"] : []), ...(playtest ? ["--playtest"] : [])],
     { cwd, windowsHide: true, stdio: ["ignore", "pipe", "inherit"] });
   const done = once(child, "exit");
   try {
@@ -229,7 +255,8 @@ try {
     hook.deregister();
     const pkg = ${JSON.stringify(manifest.name)};
     for (const [suffix, api] of Object.entries({
-      "": ["prepare", "readThinkingFolder", "buildAdventure", "startPreviewServer", "playtestHistory", "openSpeech"],
+      "": ["prepare", "readThinkingFolder", "buildAdventure", "startPreviewServer", "playtestHistory", "openSpeech",
+        "aboutEngine","createSession","formatReply","formatPart"],
       "/thinking": ["start", "submit", "undo"],
       "/game-server": ["createLocalGame", "createThinkingHandler", "createThinkingGameMaster",
         "createThinkingCast","createElevenLabsSpeech","createElevenLabsVoiceLibrary","createElevenLabsEffects"],
@@ -357,7 +384,13 @@ try {
   assert.match(run(cwd,"prepare-voice","--file","welcome.mp3"),/1 new readings/);
   writeFileSync(join(cwd,"narration","welcome.mp3"),"ID3:welcome");
   assert.match(run(cwd, "test"), /Rehearse the opening/);
-  rejected(cwd, ["play", "--openai"], /OPENAI_API_KEY/);
+  rejected(cwd, ["play", "--openai"], /OPENAI_API_KEY.*aak play --assistant/);
+  rejected(cwd, ["serve", "--openai"], /OPENAI_API_KEY.*aak serve --assistant/);
+  rejected(cwd, ["play","--plain","--ansi"],/Choose either/);
+  rejected(cwd, ["play","--port","8080"],/port/);
+  rejected(cwd, ["serve","--ansi"],/ansi/);
+  await terminal(cwd);
+  await terminal(cwd,"--ansi","--images","--audio");
   await preview(cwd, story, false);
   await preview(cwd, story, false, true);
   writeFileSync(join(cwd, ".env"), "OPENAI_API_KEY=sample-never-sent");

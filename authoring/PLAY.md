@@ -26,7 +26,9 @@ Both players use your coding assistant as Game Master by default (`--assistant`)
 
 In a new project, `npm start` runs the scrolling player and `npm run serve` starts the browser preview. Your coding assistant answers the opening and each move from a second terminal in the same folder.
 
-**Terminal media.** Add `--images` to show stills in a color terminal. To hear recordings and sound effects, install FFplay and add `--audio`. For example, try `npx aak play --ansi --images --audio`. For paid [live narration](thinking/VOICES.md), use `--voice`, which also turns on `--audio`. When you redirect the output to a file or pipe, the player writes text only.
+**Terminal controls.** Type `:scene` to read the current scene or `:reverse` to see the view behind you when one is available. Use `:undo` to undo a move. Use `:save` and `:restore` for a checkpoint that lasts until you quit. Type `:restart` to start over or `:quit` to leave. Ordinary sentences go to the Game Master.
+
+**Terminal media.** Install FFmpeg and add `--images` to show stills in a color terminal. Videos show their first frame. To hear recordings and sound effects, install FFplay and add `--audio`. For example, try `npx aak play --ansi --images --audio`. For paid [live narration](thinking/VOICES.md), use `--voice`, which also turns on `--audio`. When you redirect the output to a file or pipe, the player writes text only.
 
 **Browser media.** Use the browser for video and clickable illustrations. Choose **Play** beside a reply or handout or inside an item close-up. The arrival reply describes the location. [Recorded narration](thinking/NARRATION.md) works without a speech key. For paid live narration, including replies that mix recorded and live lines, see [Cast a Thinking adventure](thinking/VOICES.md).
 

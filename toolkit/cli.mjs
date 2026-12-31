@@ -9,9 +9,8 @@ import { openAITransport } from "../game-server/providers/openai.ts";
 import { sourceFile } from "../game-server/shared/adventure-folder.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-// The build moves the toolkit manifest to the root of the published package.
-const manifest = new URL("./package.json", import.meta.url);
-const { version } = JSON.parse(readFileSync(existsSync(manifest) ? manifest : join(root, "package.json"), "utf8"));
+import { aboutEngine } from "../game-server/thinking/session-api.mjs";
+const {version} = aboutEngine();
 const help = `AI Adventure Kit
   aak create <folder>
   aak guide
@@ -20,7 +19,8 @@ const help = `AI Adventure Kit
   aak video --help   Generate, extend, resume or prepare video illustrations
   aak test [folder]
   aak build [folder] [--out <output-root>]
-  aak play [folder] [--assistant | --openai] [--playtest] [--voice] [--port <number>]
+  aak play [folder] [--plain | --ansi] [--images] [--audio] [--assistant | --openai] [--playtest] [--voice]
+  aak serve [folder] [--port <number>] [--assistant | --openai] [--playtest] [--voice]
   aak prepare-voice [folder] [--file file.mp3] [--generate] [--export]
   aak prepare-effect [folder] --file <file.mp3> --kind <ambience|event> --text <prompt> --duration <seconds> [--music] [--generate]
   aak voices [folder] --search <words> [--shared] [--page <token>]
@@ -31,11 +31,11 @@ const help = `AI Adventure Kit
   aak gm next [--wait]       Run in the adventure folder
   aak gm reply [file]        Or pipe a JSON answer on stdin
 
-Play defaults to your coding assistant as GM. It must run the gm commands.
+Use play in the terminal or serve in a browser. Both default to your coding assistant as GM. It must run the gm commands.
 For private Thinking feedback, add --playtest. One file per run in .ai-adventure/playtests/.
 For paid play, put OPENAI_API_KEY in the adventure's .env and use --openai.
 For optional paid Thinking speech, supply ELEVENLABS_API_KEY and use --voice.
-Use the same private key for authoring. Add --allow-voice-design to play --voice only to authorize up to two paid designs and saves.
+Use the same private key for authoring. Add --allow-voice-design with --voice only to authorize up to two paid designs and saves.
 Use a new lowercase folder name for create. Write your Thinking adventure in module.md.`;
 
 function create(dir) {
@@ -56,7 +56,7 @@ function create(dir) {
   cpSync(join(root, "toolkit/AUTHOR.md"), join(dir, "AGENTS.md"));
   const project = {
     name: id, private: true, type: "module",
-    scripts: { start: "aak play", check: "aak check", test: "aak test" },
+    scripts: { start: "aak play", serve: "aak serve", check: "aak check", test: "aak test" },
     dependencies: { "ai-adventure-kit": version }
   };
   writeFileSync(join(dir, "package.json"), JSON.stringify(project, null, 2) + "\n");
@@ -72,24 +72,25 @@ function create(dir) {
     throw Error("The game files are in " + dir + ". Local installation failed. Run npm install there with dry-run and package-lock-only off.");
   }
   console.log("Created The Last Ferry in " + dir + "\nRun these commands in that folder.\n" +
-    "  npx aak check\n  npx aak test\n  npx aak play\n" +
+    "  npx aak check\n  npx aak test\n  npx aak play\n  npx aak serve   (browser preview)\n" +
     "Your coding assistant must stay connected as Game Master. Follow AGENTS.md in the new folder.");
 }
 
-async function preview(dir, options) {
+async function play(dir, options, browser) {
   const port = Number(options.port ?? 0);
   if (!Number.isInteger(port) || (port !== 0 && (port < 1024 || port > 65535))) throw Error("Invalid port.");
-  const { startPreviewServer } = await import("./preview.mjs");
+  sourceEngine(dir);
   let send, bridge;
   if (options.openai) {
     let key;
     try { key = parseEnv(sourceFile(dir, ".env").toString("utf8")).OPENAI_API_KEY; }
-    catch { throw Error("Create a private .env file with OPENAI_API_KEY in this adventure folder or use play --assistant."); }
+    catch { throw Error("Create a private .env file with OPENAI_API_KEY in this adventure folder or use aak " +
+      (browser ? "serve" : "play") + " --assistant."); }
     if (!key?.trim()) throw Error("Put OPENAI_API_KEY in the adventure's .env file.");
     const paid = openAITransport(key);
     let remaining = 100;
     send = (...args) => {
-      if (remaining-- <= 0) throw Error("Paid preview request limit reached. Restart play to continue.");
+      if (remaining-- <= 0) throw Error("Paid request limit reached. Restart the player to continue.");
       return paid(...args);
     };
   } else {
@@ -100,6 +101,17 @@ async function preview(dir, options) {
   let server;
   try {
     const speech = options.voice ? (await import("./voice.mjs")).openSpeech(dir,options["allow-voice-design"]) : undefined;
+    if (!browser) {
+      const { playTerminal } = await import("./terminal.mjs");
+      const stop = new AbortController();
+      const provider = {assistant:!options.openai,send:(body,signal) =>
+        send(body,AbortSignal.any([signal,stop.signal]))};
+      const close = () => { stop.abort(); bridge?.close(); };
+      try {
+        return await playTerminal(dir,{...options,provider,speech,close});
+      } finally { close(); }
+    }
+    const { startPreviewServer } = await import("./preview.mjs");
     server = await startPreviewServer(dir, { send, port, assistant: !options.openai, playtest:options.playtest, speech });
     if (server.playtestDirectory) console.error("Private playtest history (one file per game):", server.playtestDirectory);
   } catch (error) {
@@ -127,13 +139,14 @@ async function main([command, ...args]) {
     return assistantCommand(process.cwd(), args);
   }
   const boolean = {type:"boolean"}, string = {type:"string"};
+  const gm = {assistant:boolean,openai:boolean,playtest:boolean,voice:boolean,"allow-voice-design":boolean};
   const flags = { create:{}, guide:{}, check:{}, test:{}, build:{out:string},
     "describe-images":{apply:boolean},
     voices:{search:string,shared:boolean,page:string,sync:boolean,name:string,bind:string,owner:string,add:boolean,
       audition:boolean,text:string,sample:string,seed:string,generate:boolean,select:string,save:boolean},
     "prepare-voice":{generate:boolean,file:string,export:boolean},
     "prepare-effect":{music:boolean,file:string,kind:string,text:string,duration:string,generate:boolean},
-    play:{assistant:boolean, openai:boolean, playtest:boolean, voice:boolean, "allow-voice-design":boolean,port:string} };
+    play:{...gm,plain:boolean,ansi:boolean,images:boolean,audio:boolean}, serve:{...gm,port:string} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
   const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:command !== "guide" });
   if (positionals.length > 1 || (values.assistant && values.openai)) throw Error(help);
@@ -162,9 +175,10 @@ async function main([command, ...args]) {
     const { prepareVoice } = await import("./voice.mjs");
     return prepareVoice(dir,values);
   }
-  const entry = prepare(dir);
   if (values["allow-voice-design"] && !values.voice) throw Error("Voice Design during play requires --voice.");
-  if (command === "play") return preview(dir, values);
+  if (values.plain && values.ansi) throw Error("Choose either --plain or --ansi.");
+  if (command === "play" || command === "serve") return play(dir, values, command === "serve");
+  const entry = prepare(dir);
   console.log("Valid " + entry.engine + " adventure " + entry.id);
   if (command === "check") return;
   console.log("Module size, identity and picture references checked. Rehearse the opening and scenarios in tests/ with your GM to test the story.");

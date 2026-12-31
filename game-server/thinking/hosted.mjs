@@ -3,11 +3,9 @@ import { pictureResponse } from "./picture-response.mjs";
 import { openAITransport } from "../providers/openai.ts";
 import { gameMaster } from "./game-master.mjs";
 import { turnLease } from "./tools.mjs";
-import { playtestImages, playtestState } from "./playtest.mjs";
 import { choices } from "./model-choices.mjs";
-import { savedPerformance, speechResponse, playtestVoices } from "./voice.mjs";
-import { savedEffects,effectNotes } from "./effects.mjs";
-import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
+import { speechResponse } from "./voice.mjs";
+import { sessionActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
 
 const cookie = "__Host-thinking";
 const headers = {
@@ -74,7 +72,7 @@ export function createThinkingHandler({stories, store, newGuest = async () => tr
 
 // Both the embedded game and the website use the same receipts and save protocol.
 export function thinkingHandler({stories, store, newGuest = async () => true, provider, leaseMs = turnLease(false)}) {
-  const actions = browserActions(stories, provider);
+  const actions = sessionActions(stories, provider);
   const view = row => actions.view(row.revision, row.game);
 
   async function open(token) {
@@ -105,34 +103,21 @@ export function thinkingHandler({stories, store, newGuest = async () => true, pr
     const claim = randomUUID();
     let accepted;
     function accept(row, command, state) {
-      const {story,playerName} = command;
       const value = {
         revision: randomUUID(),
-        game: {id:story.id, hash:story.hash, playerName, state,
-          ...savedEffects(row.game,command,state),
-          ...savedPerformance(row.game,command,state,!!provider.speech)},
+        game: actions.save(row.game,command,state),
         // Undo must not undo a receipt. Older retries still fail the revision check.
         receipts: [...row.receipts.slice(-127), {id:p.id, hash}],
       };
-      if (provider.onPlaytest) accepted = {session:owner, story:story.id, storyHash:story.hash, model:command.model,
-        objectiveChanged:command.starting ? null : command.state.scene.objective !== state.scene.objective,
-        revision:value.revision, audio:{...playtestVoices(story,value.game,!!provider.speech),...effectNotes(value.game)}};
+      if (provider.onPlaytest) accepted = {command, game:value.game};
       return {value, result:view(value)};
     }
 
     // Observe only a newly committed action. A receipt replay also returns a
     // game view, but never calls accept. Undo restores a view without a GM call.
     async function observed(result, notes = null) {
-      if (accepted && result.game) {
-        try {
-          const {game} = result;
-          await provider.onPlaytest({phase:p.action, turn:game.history.length, outcome:game.outcome,
-            state:playtestState(game,accepted.objectiveChanged),
-            ...playtestImages(game), ...accepted.audio,playtest:notes}, accepted);
-        } catch {
-          console.warn("Could not record private playtest notes. Your move was saved.");
-        }
-      }
+      if (accepted && result.game) await actions.observe(owner,result.revision,p.action,
+        accepted.command,accepted.game,result.game,notes);
       return result;
     }
 

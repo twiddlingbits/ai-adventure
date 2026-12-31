@@ -3,9 +3,8 @@ import { turnLease } from "./tools.mjs";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { browserActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
-import { savedPerformance, speechResponse } from "./voice.mjs";
-import { savedEffects } from "./effects.mjs";
+import { sessionActions, digest, fingerprint, uuid, valid } from "./session-actions.mjs";
+import { speechResponse } from "./voice.mjs";
 
 // Single game per browser. Receipts live outside the rewindable game.
 // The private audit is durable even when the disposable review copy is unavailable.
@@ -24,7 +23,7 @@ export function localGames(directory, stories, provider) {
     CREATE INDEX IF NOT EXISTS by_request ON attempts(owner,request);
   `);
   const lookup = db.prepare("SELECT * FROM sessions WHERE owner=?");
-  const actions = browserActions(stories,provider);
+  const actions = sessionActions(stories,provider);
   const view = row => actions.view(row.revision,JSON.parse(row.game));
   function open(token) {
     let row = uuid(token) && lookup.get(digest(token));
@@ -87,9 +86,7 @@ export function localGames(directory, stories, provider) {
     const revision = ok ? randomUUID() : row.revision;
     let game = row.game;
     if (ok) game = JSON.stringify({
-      ...savedPerformance(saved,command,next,!!provider.speech),
-      ...savedEffects(saved,command,next),
-      run,id:story.id,hash:story.hash,playerName,state:next, paused:!starting && !!saved.paused,
+      ...actions.save(saved,command,next), run, paused:!starting && !!saved.paused,
     });
     else if (unverified && !starting) game = JSON.stringify({...saved,paused:true});
     const move = ok && p.action === "move" ? next.history.at(-1) : undefined;
