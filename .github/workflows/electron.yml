@@ -41,7 +41,9 @@ jobs:
           Set-Location -LiteralPath $env:RUNNER_TEMP
           npm install --prefix $app --ignore-scripts --no-save --no-fund --no-audit $package '@electric-sql/pglite@0.5.8'
           $cli = Join-Path $app 'node_modules/.bin/aak.cmd'
-          & $cli create the-last-ferry
+          # create installs from npm. Before publication, build the starter from this exact archive.
+          $starter = Join-Path $app 'node_modules/ai-adventure-kit/toolkit/templates/thinking'
+          Copy-Item -LiteralPath $starter -Destination 'the-last-ferry' -Recurse
           & $cli build the-last-ferry --out (Join-Path $app games)
           Rename-Item -LiteralPath (Join-Path $runtime electron.exe) -NewName AdventureTest.exe
           $env:ADVENTURE_RESULT = Join-Path $env:RUNNER_TEMP 'desktop-result.txt'
