@@ -4,6 +4,7 @@ import { accessSync, constants, realpathSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { videoHome } from "./video.mjs";
 import { detectGraphics, inlinePicture } from "./terminal-graphics.mjs";
+import { reviewWebM } from "../game-server/thinking/webm.mjs";
 
 // Look for installed tools, never an executable in the game's directory.
 // The decoder receives media bytes, no filenames, model keys or player input.
@@ -34,7 +35,18 @@ const env = Object.fromEntries(["PATH","SystemRoot","HOME","USERPROFILE","XDG_RU
 const options = {windowsHide:true, env, cwd:dirname(process.execPath)};
 const pipe = ["-loglevel","error","-protocol_whitelist","pipe","-i","pipe:0"];
 
-// Decode one frame. Resizes sample the cached RGB pixels without rerunning FFmpeg.
+// Select the frame *on screen* at the requested time, even between frames or
+// during the final hold. A pipe cannot seek backwards from the end of a WebM.
+export function stillFrameTime(input,{stillAt,loopStart}) {
+  const target = stillAt ?? loopStart ?? Infinity;
+  let time = 0;
+  reviewWebM(input,loopStart,stillAt,seconds=>{
+    if (seconds<=target && seconds>time) time=seconds;
+  });
+  return time;
+}
+
+// Resizes sample the cached RGB pixels without rerunning FFmpeg.
 const width=80, height=40;
 export function pictureRows(pixels,columns,rows) {
   if (!pixels || columns<2 || rows<1) return [];
@@ -112,14 +124,16 @@ export function makePresenter(session,{decoder,graphics,mixer,channels}) {
       try {
         const input = await bytes(illustration.ref);
         if (closed || id!==revision) return;
+        const time=illustration.kind==="video" ? stillFrameTime(input,illustration) : 0;
+        const trim=time ? "trim=start="+Math.floor(time*1e6)+"us,setpts=PTS-STARTPTS," : "";
         function decode(filters) {
-          const frame=spawnSync(decoder,[...pipe,"-frames:v","1",...filters,"pipe:1"],
+          const frame=spawnSync(decoder,["-copyts",...pipe,"-frames:v","1",...filters,"pipe:1"],
             {...options,input,timeout:4000,maxBuffer:16*1024*1024});
           if (frame.status===0) return frame.stdout;
         }
-        if (graphics) picture=inlinePicture(graphics,decode);
+        if (graphics) picture=inlinePicture(graphics,decode,trim);
         else {
-          const rgb=decode(["-vf","scale=80:40:force_original_aspect_ratio=decrease,pad=80:40:(ow-iw)/2:(oh-ih)/2",
+          const rgb=decode(["-vf",trim+"scale=80:40:force_original_aspect_ratio=decrease,pad=80:40:(ow-iw)/2:(oh-ih)/2",
             "-f","rawvideo","-pix_fmt","rgb24"]);
           if (rgb?.length===width*height*3) picture=(columns,rows)=>pictureRows(rgb,columns,rows);
         }

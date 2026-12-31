@@ -68,7 +68,7 @@ The view has `screen` (`title`, `play` or `end`) and `title`. During play it inc
 
 A reply contains `status` and ordered `parts`. Each part has a `type` and public text. A text player can call `formatReply(parts)`. A graphical player can show an illustration in place of its text fallback. Keep explicit replies in the transcript even if they repeat the current description.
 
-The title can have a cover. A location can have an `illustration` and a `reverseView`. Items and replies can have illustrations too. Each has `kind` (`image` or `video`), `ref` and an optional public `caption`. A video may specify `loopStart`. The Game Master’s selection descriptions stay private. Resolve exit and object markers by index in the current view.
+The title can have a cover. A location can have an `illustration` and a `reverseView`. Items and replies can have illustrations too. Each has `kind` (`image` or `video`), `ref` and an optional public `caption`. A video may specify `loopStart` and `stillAt` in seconds. A host showing one picture uses the frame at `stillAt`, then falls back to `loopStart` or the final frame if neither is set. Zero selects the first frame. Video playback ignores `stillAt`. The Game Master’s selection descriptions stay private. Resolve exit and object markers by index in the current view.
 
 Refresh media references after every change. Play a reply’s optional `narration` and `soundEffect` once. For background sound, keep the current loop while `ambience.key` stays the same. Use `ambience.ref` to start it. Redrawing a scene never requires another move.
 

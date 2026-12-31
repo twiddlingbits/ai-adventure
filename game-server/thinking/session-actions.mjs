@@ -47,16 +47,18 @@ export function sessionActions(stories, provider) {
     const reverse = story?.art ? reverseView(story,state.scene) : null;
     const imageText = story?.art ? publicCaptions(story,saved,reverse) : {};
     // Caption keys are the authorized pictures, including those with no caption.
-    const loopStarts = {};
+    const loopStarts = {}, stillTimes = {};
     for (const file of Object.keys(imageText)) {
-      const {loopStart} = story.art.assets.get(file);
+      const {loopStart,stillAt} = story.art.assets.get(file);
       if (loopStart !== undefined) loopStarts[file] = loopStart;
+      if (stillAt !== undefined) stillTimes[file] = stillAt;
     }
     return story ? {
       ...audioView(story,saved,imageText,!!provider.speech),
       ...effectView(story,saved),
       ...(story.art ? {theme:story.art.theme,imageText,reverse,
         ...(Object.keys(loopStarts).length ? {loopStarts} : {}),
+        ...(Object.keys(stillTimes).length ? {stillTimes} : {}),
         exitMarkers:pictureExitMarkers(story,state.scene,state.history),
         objectTargets:pictureObjectTargets(story,state.scene)} : {}),
       story:story.id, opening:state.opening,

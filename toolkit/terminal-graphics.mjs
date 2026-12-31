@@ -94,7 +94,7 @@ export function encodeSixel(bitmap) {
 
 // Decode a single authorized frame at the display's resolution. Cache the last
 // size, since repainting the same view shouldn't launch another decoder.
-export function inlinePicture(mode, decode) {
+export function inlinePicture(mode, decode, trim="") {
   let lastWidth,lastHeight,cached;
   return (columns,rows)=>{
     const sixel=mode.protocol==="sixel";
@@ -106,7 +106,7 @@ export function inlinePicture(mode, decode) {
     lastWidth=w;
     lastHeight=h;
     cached=[];
-    const scale="scale=w='min("+w+",iw)':h='min("+h+",ih)':force_original_aspect_ratio=decrease";
+    const scale=trim+"scale=w='min("+w+",iw)':h='min("+h+",ih)':force_original_aspect_ratio=decrease";
     const filter=sixel
       ? ["-filter_complex","[0:v]"+scale+",split[a][b];[a]palettegen=stats_mode=single:reserve_transparent=0[p];[b][p]paletteuse=dither=none","-pix_fmt","pal8","-c:v","bmp"]
       : ["-vf",scale,"-pix_fmt","rgb24","-c:v","png"];

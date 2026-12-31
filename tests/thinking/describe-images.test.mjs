@@ -63,16 +63,20 @@ test("every WebM kind supports optional loopStart seconds outside the GM briefin
     return readThinkingFolder(root);
   }
   for (const loop of [true,false,null]) assert.throws(()=>load({...entry,loop}),/\.loop is obsolete/);
-  for (const loopStart of [false,true,null,"0",[],{},-0.01,1,1.1])
-    assert.throws(()=>load({...entry,loopStart}),/loopStart/);
-  assert.throws(()=>load({...entry,file:"still.webp",loopStart:0}),/loopStart.*WebM/);
+  for (const field of ["loopStart","stillAt"]) {
+    for (const time of [false,true,null,"0",[],{},-0.01,1,1.1])
+      assert.throws(()=>load({...entry,[field]:time}),new RegExp(field));
+    assert.throws(()=>load({...entry,file:"still.webp",[field]:0}),new RegExp(field+".*WebM"));
+  }
   for (const image of [entry,{...entry,kind:"object"},{...entry,kind:"handout",caption:"Water."},
     {kind:"reverse",file:entry.file,from:["quay.webp"],caption:"Water."}]) {
     const once = load(image).art;
     assert.equal(once.assets.get(entry.file).loopStart,undefined);
     for (const loopStart of [0,0.75]) {
-      const art = load({...image,loopStart}).art;
+      const stillAt=0.75-loopStart;
+      const art = load({...image,loopStart,stillAt}).art;
       assert.equal(art.assets.get(entry.file).loopStart,loopStart);
+      assert.equal(art.assets.get(entry.file).stillAt,stillAt);
       assert.deepEqual(art.images,once.images);
     }
   }
@@ -82,16 +86,19 @@ test("review and packaging preserve whole and tail loops without revealing names
   const {dir,root,file,images} = draft(t);
   for (const [name,loopStart] of [["whole.webm",0],["tail.webm",0.5],["once.webm",undefined]]) {
     writeFileSync(join(dir,name),webm());
-    images.push({file:name,kind:"object",description:"Private object.",loopStart});
+    images.push({file:name,kind:"object",description:"Private object.",loopStart,
+      ...(name==="once.webm" && {stillAt:0.4})});
   }
   writeFileSync(file,JSON.stringify({theme:"journal",images}));
   const {review,key} = await describeImages(root);
   t.after(()=>rmSync(review.directory,{recursive:true,force:true}));
   const id = file=>Object.keys(key).find(name=>key[name]===file);
   assert.deepEqual(review.loopStarts,{[id("whole.webm")]:0,[id("tail.webm")]:0.5});
+  assert.deepEqual(review.stillTimes,{[id("once.webm")]:0.4});
   assert.doesNotMatch(JSON.stringify(review),/whole\.webm|tail\.webm|once\.webm|Private object/);
   const built = JSON.parse(prepare(root).files.get("images/images.json")).images;
   assert.deepEqual(built.slice(-3).map(image=>image.loopStart),[0,0.5,undefined]);
+  assert.equal(built.at(-1).stillAt,0.4);
 });
 
 test("blind review preserves timed video and applies only checked descriptions from this revision",async t=>{

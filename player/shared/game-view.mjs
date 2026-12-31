@@ -9,6 +9,7 @@ export function presentation(title, game, reference) {
     const caption = game.imageText[file];
     const video = file.endsWith(".webm");
     const loopStart = game.loopStarts?.[file];
+    const stillAt = game.stillTimes?.[file];
     const reverse = game.reverse?.image === file;
     const front = scene.image === file;
     const markers = reverse ? game.reverse.exitMarkers :
@@ -19,6 +20,7 @@ export function presentation(title, game, reference) {
       ref:reference({file}), kind:video ? "video" : "image",
       ...(caption && {caption}), ...(spoken && {narration:reference({image:file})}),
       ...(loopStart !== undefined && {loopStart}),
+      ...(stillAt !== undefined && {stillAt}),
       ...(markers?.length && {exitMarkers:markers.map(({exit,x,y})=>({exitIndex:scene.exits.indexOf(exit),x,y}))}),
       ...(targets?.length && {objectTargets:targets.map(({index,x,y,width,height})=>({visibleIndex:index,x,y,width,height}))}),
     };

@@ -10,6 +10,7 @@ const task = "Use a fresh independent session. Inspect only the supplied images.
   "Open every supplied WebP as an image, one at a time. " +
   "Watch each WebM from start to finish at normal speed. For IDs in loopStarts check the join from the end back to the listed time in seconds. " +
   "Zero means the first frame. For every other clip inspect the final held pose. " +
+  "For IDs in stillTimes also inspect the still shown at that time in seconds. " +
   "Separate enduring details from motion. Give approximate timestamps for gestures, appearances, disappearances, " +
   "apparent state changes and visible jumps. Report your coverage. Mark unsampled intervals, motion and joins " +
   "you could not verify as unchecked. A contact sheet verifies only the frames shown. " +
@@ -47,21 +48,23 @@ function forReview(bytes) {
 function blindReview({art,hash}) {
   const directory = mkdtempSync(join(tmpdir(), "illustrations-"));
   const key = {};
-  const loopStarts = {};
+  const loopStarts = {}, stillTimes = {};
   try {
-    for (const [file, {bytes,loopStart}] of art.assets) {
+    for (const [file, {bytes,loopStart,stillAt}] of art.assets) {
       const video = file.endsWith(".webm");
       const id = randomUUID() + (video ? ".webm" : ".webp");
       writeFileSync(join(directory, id), video ? bytes : forReview(bytes), {flag:"wx", mode:0o600});
       key[id] = file;
       if (loopStart !== undefined) loopStarts[id] = loopStart;
+      if (stillAt !== undefined) stillTimes[id] = stillAt;
     }
   } catch (error) {
     rmSync(directory,{recursive:true,force:true});
     throw error;
   }
   return {
-    review: {directory, task, ...(Object.keys(loopStarts).length ? {loopStarts} : {})},
+    review: {directory, task, ...(Object.keys(loopStarts).length ? {loopStarts} : {}),
+      ...(Object.keys(stillTimes).length ? {stillTimes} : {})},
     coordinator: "Send ONLY review to a new agent with no inherited context. Include unchanged backgrounds. " +
       "Separately list what the module puts in or out of view for each state, including return visits. " +
       "After the blind review, use key to account for every ID. Mark missing observations unchecked. " +

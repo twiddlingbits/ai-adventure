@@ -57,7 +57,7 @@ function fields(parent, numbers, binary = []) {
   return result;
 }
 
-function readDuration(data, loopStart) {
+function readTiming(data, loopStart, stillAt) {
   const info = fields(data, [0x2ad7b1], [0x4489, 0x4d80, 0x5741]);
   for (const app of [info[0x4d80], info[0x5741]]) app?.fill(0).write("WebM");
   const scale = info[0x2ad7b1] ?? 1_000_000;
@@ -65,10 +65,11 @@ function readDuration(data, loopStart) {
   const ticks = value?.length === 8 ? value.readDoubleBE() : value?.length === 4 ? value.readFloatBE() : NaN;
   check(scale > 0 && ticks > 0 && Number.isSafeInteger(Math.ceil(ticks * scale / 1000)),
     "provide a finite positive duration");
-  if (loopStart !== undefined)
-    check(Number.isFinite(loopStart) && loopStart >= 0 && loopStart < ticks * scale / 1_000_000_000,
-      "loopStart must be a nonnegative number of seconds below the video duration");
-  return ticks;
+  for (const [name, time] of Object.entries({loopStart,stillAt})) {
+    if (time !== undefined) check(Number.isFinite(time) && time >= 0 && time < ticks * scale / 1_000_000_000,
+      name+" must be a nonnegative number of seconds below the video duration");
+  }
+  return {ticks, scale};
 }
 
 const oneVideo = "provide exactly one video track and no audio";
@@ -127,7 +128,7 @@ function checkFrame(frame, video, first) {
     "VP9 keyframe dimensions differ from the video track");
 }
 
-function checkCluster(data, video, duration, first) {
+function checkCluster(data, video, timing, first, onFrame) {
   let base, frames = 0;
   for (const {id, data:part} of elements(data, [0xe7, 0xa3, 0xa0])) {
     if (id === 0xe7) {
@@ -142,8 +143,9 @@ function checkCluster(data, video, duration, first) {
     check(track === video.number && block.length > at + 3, "invalid video block or track number");
     check(!(block[at+2] & 6), "use one frame per block without lacing");
     const time = base + block.readInt16BE(at);
-    check(time >= 0 && time < duration, "frame outside video duration");
+    check(time >= 0 && time < timing.ticks, "frame outside video duration");
     checkFrame(block.subarray(at+3), video, first && frames === 0);
+    if (!(block[at+2] & 8)) onFrame?.(time * timing.scale / 1_000_000_000);
     frames++;
   }
   check(frames, "empty cluster");
@@ -166,7 +168,7 @@ function cleanCues(data) {
   }
 }
 
-export function reviewWebM(bytes, loopStart) {
+export function reviewWebM(bytes, loopStart, stillAt, onFrame) {
   check(Buffer.isBuffer(bytes) && bytes.length >= 4 && bytes.length <= 4 * 1024 * 1024 &&
     bytes.readUInt32BE() === 0x1a45dfa3);
   const copy = Buffer.from(bytes);
@@ -175,21 +177,21 @@ export function reviewWebM(bytes, loopStart) {
   const segment = root[0x18538067];
   check(header[0x4282]?.toString("latin1") === "webm" && segment &&
     segment.byteOffset + segment.length === copy.byteOffset + copy.length, "expected a WebM header and segment");
-  let duration, video, seen = false;
+  let timing, video, seen = false;
   for (const {id, data} of elements(segment, [0x114d9b74, 0x1549a966, 0x1654ae6b, 0x1f43b675, 0x1c53bb6b])) {
     if (id === 0x114d9b74) cleanSeekHead(data);
     if (id === 0x1c53bb6b) cleanCues(data);
     if (id === 0x1549a966) {
-      check(!duration, "duplicate timing information");
-      duration = readDuration(data, loopStart);
+      check(!timing, "duplicate timing information");
+      timing = readTiming(data, loopStart, stillAt);
     }
     if (id === 0x1654ae6b) {
       check(!video, oneVideo);
       video = readVideo(data);
     }
     if (id === 0x1f43b675) {
-      check(duration && video, "put duration and video track before the first cluster");
-      checkCluster(data, video, duration, !seen);
+      check(timing && video, "put duration and video track before the first cluster");
+      checkCluster(data, video, timing, !seen, onFrame);
       seen = true;
     }
   }

@@ -6,7 +6,7 @@ import { formatReply } from "../../player/terminal/format.ts";
 import { titleScreen } from "../../player/terminal/ansi.ts";
 import { plain } from "../../player/terminal/text.ts";
 import { thinkingHost } from "../../toolkit/terminal.mjs";
-import { makePresenter, pictureRows } from "../../toolkit/terminal-media.mjs";
+import { makePresenter, pictureRows, stillFrameTime } from "../../toolkit/terminal-media.mjs";
 import { webm } from "./webm-fixture.mjs";
 
 const adventure={id:"jetty",title:"Jetty",module:"Private instructions.",hash:"hash"};
@@ -94,12 +94,22 @@ test("in-flight moves cannot race a restart, a save or a second request",async()
   assert.deepEqual(s.snapshot(),before);
 });
 
+test("a still shows the held frame, the loop entrance or the author's chosen moment",()=>{
+  const clip=webm();
+  assert.equal(stillFrameTime(clip,{}),0.5);
+  assert.equal(stillFrameTime(clip,{loopStart:0}),0);
+  assert.equal(stillFrameTime(clip,{loopStart:0.5}),0.5);
+  assert.equal(stillFrameTime(clip,{loopStart:0.5,stillAt:0}),0);
+  assert.equal(stillFrameTime(clip,{stillAt:0.499}),0);
+  assert.equal(stillFrameTime(clip,{loopStart:0,stillAt:0.999}),0.5);
+});
+
 test("only authorized captions and media reach the host, including videos and undo",async()=>{
   const bytes=webm();
   const images=["tide.webm","map.webp","hidden.webp"].map((file,i)=>({
     file,kind:i ? "handout" : "location",description:"Private image selection "+i,
   }));
-  const assets=new Map(images.map(({file},i)=>[file,{bytes,...(i ? {caption:"Public clue "+i} : {loopStart:0.1})}]));
+  const assets=new Map(images.map(({file},i)=>[file,{bytes,...(i ? {caption:"Public clue "+i} : {loopStart:0.1,stillAt:0})}]));
   const art={theme:"journal",images,assets,reverseViews:[]};
   const illustrated={...scene,exits:[],visibleObjects:[],inventory:[],image:"tide.webm"};
   const {session:s,calls}=scripted({...adventure,art,coverBytes:Buffer.from("cover")},
@@ -112,6 +122,8 @@ test("only authorized captions and media reach the host, including videos and un
   const front=host.view().location.illustration;
   assert.equal(front.kind,"video");
   assert.equal(front.loopStart,0.1);
+  assert.equal(front.stillAt,0);
+  assert.doesNotMatch(calls[0],/stillAt|stillTimes/);
   assert.equal(front.caption,undefined);
   assert.equal((await s.openMedia(front.ref)).contentType,"video/webm");
   await assert.rejects(s.openMedia(cover),/unavailable/);

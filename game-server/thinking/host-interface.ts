@@ -9,7 +9,7 @@ export type Illustration = {
   narration?: string
   exitMarkers?: {exitIndex:number, x:number, y:number}[]
   objectTargets?: {visibleIndex:number, x:number, y:number, width:number, height:number}[]
-} & ({kind:"image"} | {kind:"video", loopStart?:number})
+} & ({kind:"image"} | {kind:"video", loopStart?:number, stillAt?:number})
 
 export type ItemView = {name:string, illustration?:Illustration, narration?:string}
 export type LocationView = {

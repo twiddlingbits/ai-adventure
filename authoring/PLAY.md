@@ -30,7 +30,7 @@ If the screen stays on **The Game Master is getting ready…** or **Working…**
 
 **Terminal controls.** Type `:scene` to read the current scene or `:reverse` to see the view behind you when one is available. Use `:undo` to undo a move. Use `:save` and `:restore` for a checkpoint that lasts until you quit. Type `:restart` to start over or `:quit` to leave. During play, words without a colon go to the Game Master. After victory or defeat, `undo`, `restart` and `quit` also work without the colon.
 
-**Pictures.** Install FFmpeg and choose one of these options. Videos show their first frame. To watch them play, use `npx aak serve` and open the game in your browser.
+**Pictures.** Install FFmpeg and choose one of these options. The terminal shows the last frame of a video that plays once, or the first frame of its loop. You can [choose a different still](thinking/ILLUSTRATIONS.md#direct-a-looping-video). To watch the video play, use `npx aak serve` and open the game in your browser.
 
 | Command | What you see |
 | --- | --- |

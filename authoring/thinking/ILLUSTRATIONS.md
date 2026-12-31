@@ -250,6 +250,10 @@ A dragon wakes when a pebble lands on its snout. The pebble falls once. While th
 | Repeat the entire clip, like ripples on a pond | `"loopStart": 0` |
 | Play the introduction once, then repeat from 8 seconds to the end | `"loopStart": 8` |
 
+**Choose a still for terminals.** A player that shows one picture uses the final frame of a video that plays once. For a loop it shows the frame at `loopStart`, including the first frame when `loopStart` is zero. A leap that ends on a close-up of a dragon’s eye will show the eye.
+
+If the clip fades to black or the clearest view comes earlier, add `"stillAt": 2.4` to that video’s entry in `images/images.json`. This shows the frame visible at 2.4 seconds. Use a number from zero up to, but excluding, the duration. This choice has no effect on video playback. Check the picture with `npx aak play --ansi --images` or `--ansiart`.
+
 This works for locations, objects, handouts and reverse views. Use a number in seconds, including fractions such as `3.5`, from zero up to **but excluding** the file duration. Leave the field out of still images. When updating an older adventure, replace `"loop": true` with `"loopStart": 0` and remove `"loop": false`. Check every old WebM with no playback setting. Add `"loopStart": 0` if you want it to keep repeating. The old `loop` field is no longer accepted.
 
 ### Prepare the join
