@@ -4,7 +4,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
-| 06AY | Consistent starter commands | In progress | [Plan](06ay-starter-commands/PLAN.md) |
+| 06AY | Consistent starter commands | Verified locally | [Plan](06ay-starter-commands/PLAN.md) · [Results](06ay-starter-commands/RESULTS.md) · `b1de5ef` |
 | 06AX | Complete games in the catalog | Verified | [Plan](06ax-game-sources/PLAN.md) · [Results](06ax-game-sources/RESULTS.md) |
 | 06AR | AI Adventure Kit and aak | Complete | [Plan](06ar-kit/PLAN.md) · [Results](06ar-kit/RESULTS.md) · [v0.6.0](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.0) |
 | 06AS | Upgrade guidance and trusted publishing | Complete | [Plan](06as-upgrade/PLAN.md) · [Results](06as-upgrade/RESULTS.md) · [v0.6.1](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.1) |
