@@ -1,6 +1,6 @@
 # 06K · Mobile play and private playtest review
 
-The [plan](PLAN.md) is complete locally through `00da4fb`. Local main includes the reviewed 06J cast work, the [phone layout](../../../player/thinking/mobile.mjs), narration follow and the [author playtest guide](../../../authoring/PLAYTEST.md). No release, production change, catalog edit, Classic rule change or new speech request.
+The [plan](PLAN.md) is complete locally through `00da4fb`. Local main includes the reviewed 06J cast work, the [phone layout](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/player/thinking/mobile.mjs), narration follow and the [author playtest guide](../../../authoring/PLAYTEST.md). No release, production change, catalog edit, Classic rule change or new speech request.
 
 ## Player checks
 

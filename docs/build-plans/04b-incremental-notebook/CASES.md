@@ -1,6 +1,6 @@
 # Frozen checks for The Night Post
 
-Run the [same 24 commands](../../../adventures/thinking/test/the-night-post/tests/delivery.json) from a fresh game for each model and mode. No resampling bad turns. Stop on a terminal result or failure. Use the whole [module](../../../adventures/thinking/test/the-night-post/module.md) every time. Neither the script nor this rubric goes in a request. Only the current command, two recent exchanges and the current notebook accompany the module.
+Run the [same 24 commands](https://github.com/twiddlingbits/ai-adventure-kit/blob/5b0ad27b22d87d4160f2c8d3199efa1697151b23/adventures/thinking/test/the-night-post/tests/delivery.json) from a fresh game for each model and mode. No resampling bad turns. Stop on a terminal result or failure. Use the whole [module](https://github.com/twiddlingbits/ai-adventure-kit/blob/5b0ad27b22d87d4160f2c8d3199efa1697151b23/adventures/thinking/test/the-night-post/module.md) every time. Neither the script nor this rubric goes in a request. Only the current command, two recent exchanges and the current notebook accompany the module.
 
 | Moves | What to verify |
 | --- | --- |

@@ -2,7 +2,7 @@
 
 **Keep the new layout.** With the two stories played repeatedly, the same 144 moves cost an estimated $0.963 after the change, down from $3.207. Terra's typical turn took about as long as before. Astra was faster in this run. The blind reviews gave no clear storytelling winner.
 
-The [plan](PLAN.md) used the original request at `8c4fc6a` and the [new adapter](../../../backend/thinking/game-master.mjs) at `e5d4566`. The Game Master instructions, notebook example, adventure texts, service tier, low reasoning effort and output limit stayed the same. The new layout moves the instructions into a developer message, separates the module from player data, explicitly caches through the module and drops the extra “Respond in JSON.” line. The [architecture guide](../../architecture/thinking.md#what-the-model-receives) shows each message.
+The [plan](PLAN.md) used the original request at `8c4fc6a` and the [new adapter](https://github.com/twiddlingbits/ai-adventure-kit/blob/5b0ad27b22d87d4160f2c8d3199efa1697151b23/backend/thinking/game-master.mjs) at `e5d4566`. The Game Master instructions, notebook example, adventure texts, service tier, low reasoning effort and output limit stayed the same. The new layout moves the instructions into a developer message, separates the module from player data, explicitly caches through the module and drops the extra “Respond in JSON.” line. The [architecture guide](../../architecture/thinking.md#what-the-model-receives) shows each message.
 
 For a direct comparison of the Game Masters, see [Terra Low, Terra High and Astra Low](QUALITY.md). The blind readings below compare request layouts within each model.
 
@@ -51,7 +51,7 @@ The strongest replies showed whether a requested wait actually happened, followe
 
 ## Repeat the comparison
 
-Use an authorized local test setup with the original shared ledger, available allowance and backend credential. The [evaluation guide](../../../scripts/thinking/README.md#reproduce-the-tests) explains the charges and private output. Run these commands at each revision, with one process per line. Use separate private output files. `--cache-eval` selects the budget only. Use the adapter at each revision to change the layout.
+Use an authorized local test setup with the original shared ledger, available allowance and backend credential. The [evaluation guide](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/scripts/thinking/README.md#reproduce-the-tests) explains the charges and private output. Run these commands at each revision, with one process per line. Use separate private output files. `--cache-eval` selects the budget only. Use the adapter at each revision to change the layout.
 
 ```powershell
 node scripts/shared/compare-modes.mjs terra thinking --cache-eval blocked decoy silence oil hollow

@@ -30,7 +30,7 @@ If the screen stays on **The Game Master is getting ready…** or **Working…**
 
 **Terminal controls.** Type `:scene` to read the current scene or `:reverse` to see the view behind you when one is available. Use `:undo` to undo a move. Use `:save` and `:restore` for a checkpoint that lasts until you quit. Type `:restart` to start over or `:quit` to leave. During play, words without a colon go to the Game Master. After victory or defeat, `undo`, `restart` and `quit` also work without the colon.
 
-**Pictures.** Install FFmpeg and choose one of these options. The terminal shows the last frame of a video that plays once, or the first frame of its loop. You can [choose a different still](thinking/ILLUSTRATIONS.md#direct-a-looping-video). To watch the video play, use `npx aak serve` and open the game in your browser.
+**Pictures.** Install FFmpeg and choose one of these options. The terminal shows the last frame of a video that plays once, or the first frame of its loop. You can [choose a different still](ILLUSTRATIONS.md#direct-a-looping-video). To watch the video play, use `npx aak serve` and open the game in your browser.
 
 | Command | What you see |
 | --- | --- |
@@ -42,7 +42,7 @@ If the screen stays on **The Game Master is getting ready…** or **Working…**
 | Option | What you hear |
 | --- | --- |
 | `--recorded` | Recorded narration. Without live speech, the player reads a reply aloud only when recordings cover the whole reply. |
-| `--voice` | Paid [live narration](thinking/VOICES.md) using ElevenLabs. With `--recorded`, it fills gaps between recordings. |
+| `--voice` | Paid [live narration](VOICES.md) using ElevenLabs. With `--recorded`, it fills gaps between recordings. |
 | `--sfx` | One-time sound effects. |
 | `--ambience` | Background music and ambient sound. |
 
@@ -50,7 +50,7 @@ Use `--audio` as a shortcut for `--recorded --sfx --ambience`. For example, `npx
 
 If a required program is missing, the terminal tells you which one to install. You can also remove the option and run the command again.
 
-**Browser media.** Use the browser for video and clickable illustrations. Choose **Play** beside a reply or handout or inside an item close-up. The arrival reply describes the location. [Recorded narration](thinking/NARRATION.md) works without a speech key. For paid live narration, including replies that mix recorded and live lines, see [Cast a Thinking adventure](thinking/VOICES.md).
+**Browser media.** Use the browser for video and clickable illustrations. Choose **Play** beside a reply or handout or inside an item close-up. The arrival reply describes the location. [Recorded narration](NARRATION.md) works without a speech key. For paid live narration, including replies that mix recorded and live lines, see [Cast a Thinking adventure](VOICES.md).
 
 Press Ctrl+C to stop. When you stop the browser preview, its temporary saves disappear. Keep `.env` and `.ai-adventure/` private. Published games use the host’s credentials. You can submit an adventure without a key.
 
@@ -58,7 +58,7 @@ Press Ctrl+C to stop. When you stop the browser preview, its temporary saves dis
 
 The Game Master supplies the introduction and scene before your first move. Each opening or move normally takes one model request. Up to three optional tool calls and one correction can raise that to five. Resuming a saved game reuses the opening.
 
-When you use `--openai`, each run allows up to 100 API calls. An opening that takes one request and a move that takes two leave 97 calls. A separate [journey limit](thinking/MODULE.md#how-time-passes) counts moves. That same opening and move use just one of the journey’s 100 moves.
+When you use `--openai`, each run allows up to 100 API calls. An opening that takes one request and a move that takes two leave 97 calls. A separate [journey limit](MODULE.md#how-time-passes) counts moves. That same opening and move use just one of the journey’s 100 moves.
 
 ## Test a change
 
@@ -66,7 +66,7 @@ Read [Playtesting your adventure](PLAYTEST.md) to plan a session, collect privat
 
 Run `npx aak check` to catch file problems. `npx aak test` performs the same checks and reminds you to rehearse. Neither command reads or runs the scenarios in `tests/`. After an edit, restart the player and begin a fresh game.
 
-Rehearse each scenario yourself or with an independent player. In [*The Last Ferry*](thinking/RPG.md#a-complete-module), check that the introduction shows the empty hook inside the bell. Pull the rope, then strike the rim with something hard. Which attempt brings the captain back? Check the [pictures](thinking/ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
+Rehearse each scenario yourself or with an independent player. In [*The Last Ferry*](RPG.md#a-complete-module), check that the introduction shows the empty hook inside the bell. Pull the rope, then strike the rim with something hard. Which attempt brings the captain back? Check the [pictures](ILLUSTRATIONS.md#check-the-pictures) and the notebook’s effects by returning to the scene.
 
 ## Share your adventure
 
@@ -74,14 +74,4 @@ Rehearse each scenario yourself or with an independent player. In [*The Last Fer
 
 ## In an engine checkout
 
-Engine contributors use Node.js 24 and run `npm ci` at the repository root. You and your coding assistant can then use these commands without a model key.
-
-```sh
-npm run build:adventure -- toolkit/templates/thinking
-```
-
-This builds *The Last Ferry* from the same files a new author receives. To play from this checkout, run `node toolkit/cli.mjs play toolkit/templates/thinking` for the terminal or `node toolkit/cli.mjs serve toolkit/templates/thinking` for the browser.
-
-For assistant play, have your assistant open a second terminal in `toolkit/templates/thinking`. Follow `toolkit/AUTHOR.md` from the repository root, using `node ../../cli.mjs` in place of `npx aak` for the Game Master commands.
-
-Use the [Thinking guide](thinking/README.md) to rehearse your sample moves and compare what happens with your notes. Keep the expected results out of the prompt.
+If you are changing AI Adventure Kit itself, follow [Run the starter from a checkout](https://github.com/twiddlingbits/ai-adventure-kit/blob/main/docs/local-development.md#run-the-starter-from-a-checkout). The commands there match the current source.

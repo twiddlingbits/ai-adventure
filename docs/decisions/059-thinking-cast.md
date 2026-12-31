@@ -12,4 +12,4 @@ The server remembers the narrator and the first performer assigned to each chara
 
 Keep observations in the existing private playtest file. Save directions beside picture choices and link listening events to the accepted revision without changing the current branch. Compare speaker labels and short performer codes without storing transcripts or raw provider identifiers. No observation proves that a player heard a particular sound.
 
-Verify with the [server and toolkit tests](../../tests/thinking/voice.test.mjs), [player tests](../../tests/thinking/voice-player.test.mjs) and the [playtest guide](../../authoring/PLAYTEST.md#check-narrator-and-character-voices).
+Verify with the [server and toolkit tests](../../tests/session/voice.test.mjs), [player tests](../../tests/web/voice-player.test.mjs) and the [playtest guide](../../authoring/PLAYTEST.md#check-narrator-and-character-voices).

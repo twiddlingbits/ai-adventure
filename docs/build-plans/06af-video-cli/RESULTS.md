@@ -1,6 +1,6 @@
 # Video authoring verification
 
-Implemented locally in `b50a098`. [Make a video with the toolkit](../../../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) is the starting point for authors. The package instructions, generated draft instructions and contributor guidance all lead to the same command.
+Implemented locally in `b50a098`. [Make a video with the toolkit](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) is the starting point for authors. The package instructions, generated draft instructions and contributor guidance all lead to the same command.
 
 - `npm run check` passed. Both `npm test` and `npm run test:all` passed 1,133 tests with the sibling catalog, including the FFmpeg integration test on this computer. The media test uses synthetic footage when a private or explicitly configured FFmpeg is installed. The provider tests always use injected responses.
 - Independent review reproduced a Windows path problem, truncated media, unnecessary private data in job records and an unclear interrupted submission error. Repeat checks confirmed the invalid paths caused no request or file creation. A lost response reserves the job filename and asks the author to check Google Cloud. No automatic resubmission occurs.

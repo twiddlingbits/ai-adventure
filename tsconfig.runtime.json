@@ -9,5 +9,5 @@
     "noEmitOnError": true,
     "types": ["node"]
   },
-  "include": ["game-server/**/*.ts", "game-server/thinking/hosted.mjs"]
+  "include": ["game-server/**/*.ts", "game-server/handler.mjs"]
 }

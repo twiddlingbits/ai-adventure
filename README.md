@@ -2,7 +2,7 @@
 
 **AI Adventure Kit** is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.
 
-You write a [plain-English adventure](authoring/thinking/README.md) in `module.md`, much like a tabletop RPG module. Players describe what they want to try in their own words. The AI Game Master uses your module to describe the world, play the characters and decide what happens on each turn. The harness gives the Game Master tools to run your game, including a private notebook to track changes and a calculator to work out results.
+You write a [plain-English adventure](authoring/FIRST-GAME.md) in `module.md`, much like a tabletop RPG module. Players describe what they want to try in their own words. The AI Game Master uses your module to describe the world, play the characters and decide what happens on each turn. The harness gives the Game Master tools to run your game, including a private notebook to track changes and a calculator to work out results.
 
 You decide how much design help you want from a desktop AI assistant. You can make every creative decision yourself and use the assistant like a modern compiler. It assembles your files, connects scenes to your artwork and recordings, and checks that the game runs. If you want help designing the game, ask it to suggest puzzles, develop characters or playtest your ideas.
 
@@ -12,7 +12,7 @@ To design a classic-style text adventure with rules written in either TypeScript
 
 ## Play a sample with one prompt
 
-[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try [*The Last Ferry*](authoring/thinking/RPG.md#a-complete-module), the adventure included with the kit. The last ferry is pulling away. Can you get the captain’s attention? Will you stop to help a postman save his letters?
+[Play AI games hosted on Take a Lantern](https://www.takealantern.com/) or try [*The Last Ferry*](authoring/RPG.md#a-complete-module), the adventure included with the kit. The last ferry is pulling away. Can you get the captain’s attention? Will you stop to help a postman save his letters?
 
 The guides use this same adventure throughout. To play and edit your own copy, open an empty folder in a desktop AI assistant with terminal access and [Node.js 24 or newer](https://nodejs.org/). Give it this prompt.
 
@@ -61,9 +61,9 @@ In a new project, `npm start` runs the terminal player and `npm run serve` start
 
 ## Write your own adventure
 
-Change one fact in `module.md` and restart the game. Does the captain respond differently? Learn how to [write a scene for the Game Master](authoring/thinking/README.md) and [design a puzzle the Game Master can judge](authoring/thinking/CLASSIC.md). To add artwork, start by [illustrating the opening](authoring/thinking/ILLUSTRATIONS.md).
+Change one fact in `module.md` and restart the game. Does the captain respond differently? Learn how to [write a scene for the Game Master](authoring/FIRST-GAME.md) and [design a puzzle the Game Master can judge](authoring/PUZZLES.md). To add artwork, start by [illustrating the opening](authoring/ILLUSTRATIONS.md).
 
-More Thinking guides · [Video](authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) · [Recorded narration](authoring/thinking/NARRATION.md) · [Live voices](authoring/thinking/VOICES.md) · [Sound effects and music](authoring/thinking/EFFECTS.md)
+More Thinking guides · [Video](authoring/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) · [Recorded narration](authoring/NARRATION.md) · [Live voices](authoring/VOICES.md) · [Sound effects and music](authoring/EFFECTS.md)
 
 Play through your scenarios yourself or ask another player. Add `--playtest` to `play` or `serve` for [private GM feedback](authoring/PLAYTEST.md). Keep `.ai-adventure/` private.
 
@@ -77,11 +77,11 @@ Run `npm install ai-adventure-kit`. Your project instructions stay untouched. Yo
 
 > For AI Adventure Kit, read `node_modules/ai-adventure-kit/AGENTS.md` and the story’s own instructions. Use `npx aak` to run the installed CLI.
 
-Run `npx aak guide` to find the local authoring guide. In a development build, read the matching files under `authoring/` and `toolkit/` in the installation. Web links follow the published release.
+Run `npx aak guide` to find the local authoring guide. In a development build, read the matching files under `authoring/` and `package/` in the installation. Web links follow the published release.
 
 ## Use the package in an app
 
-To build your own player, import `createSession` from `ai-adventure-kit/engine` and `formatReply` from `ai-adventure-kit/helpers`. The [app integration guide](toolkit/APPS.md) covers imports, browser templates, game handlers, storage and Electron. See [Upgrade an existing game](toolkit/UPGRADING.md) for import changes in 0.9.
+To build your own player, import `createSession` from `ai-adventure-kit/engine` and `formatReply` from `ai-adventure-kit/helpers`. The [app integration guide](package/APPS.md) covers imports, browser templates, game handlers, storage and Electron. See [Upgrade an existing game](package/UPGRADING.md) for import changes in 0.9.
 
 ## Contribute to AI Adventure Kit
 

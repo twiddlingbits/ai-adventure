@@ -4,7 +4,7 @@
 
 ## Matched play
 
-Use the [comparison runner](https://github.com/twiddlingbits/ai-adventure/blob/7eaa52e5372e33613696ccd285e3e65050993d96/scripts/shared/compare-modes.mjs) with the [synthetic routes](../../../tests/shared/cases/paired-stories.mjs). Each mode ran 72 moves on Terra with standard service. Classic used its callable tools and no reasoning effort. Thinking used low reasoning effort, the whole module and ordered notebook edits. This measures the two configurations together.
+Use the [comparison runner](https://github.com/twiddlingbits/ai-adventure/blob/7eaa52e5372e33613696ccd285e3e65050993d96/scripts/shared/compare-modes.mjs) with the [synthetic routes](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/tests/shared/cases/paired-stories.mjs). Each mode ran 72 moves on Terra with standard service. Classic used its callable tools and no reasoning effort. Thinking used low reasoning effort, the whole module and ordered notebook edits. This measures the two configurations together.
 
 | Measure | Classic | Thinking |
 | --- | ---: | ---: |
@@ -30,7 +30,7 @@ The local browser supports refresh, recovery, undo, restart and return to the pi
 
 ## Follow-up after the layout and prompt review
 
-Commit `1a04c78` moved both modes into [parallel directories](../../decisions/042-repository-layout.md). Independent reviews covered filenames, mode boundaries, the request contract and the [Thinking prompt](../../../backend/thinking/game-master.md). The shorter instructions clarify which actions a player requested, how a blocked step changes the world, and how to correct a rejected edit. The lifecycle specification and the playable story data did not change.
+Commit `1a04c78` moved both modes into [parallel directories](../../decisions/042-repository-layout.md). Independent reviews covered filenames, mode boundaries, the request contract and the [Thinking prompt](https://github.com/twiddlingbits/ai-adventure-kit/blob/5b0ad27b22d87d4160f2c8d3199efa1697151b23/backend/thinking/game-master.md). The shorter instructions clarify which actions a player requested, how a blocked step changes the world, and how to correct a rejected edit. The lifecycle specification and the playable story data did not change.
 
 Terra ran four synthetic cases again with the revised prompt. Across 30 moves, all commands and per-move outcomes matched the corresponding Classic runs. All 14 cave oil readings agreed. There were 30 model requests and no edit repairs. The additional estimated spend was $0.135628, bringing the local evaluation total to $4.749973 of $5.
 

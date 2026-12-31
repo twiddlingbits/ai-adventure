@@ -8,4 +8,4 @@ Public play uses the site's OpenAI key via the declared Turn Zero gateway. Keep 
 
 The hourly call cap counts each paid request, including corrections, and bounds requests rather than dollars. Watch the 80 percent warning, denial events and provider spending. Set `PUBLIC_PLAY` to `false` and apply the manifest change by redeploying to pause paid requests while retaining the gateway binding, database and read access. For rollback keep the existing database and its migrations. Secrets must stay in the gateway. Working guest saves and test games must never be included in an upload.
 
-Verify with the [hosted service](../../tests/thinking/hosted.catalog.test.mjs) and [package](../../toolkit/install-test.mjs) checks, followed by the authorized production checks.
+Verify with the [hosted service](../../tests/server/hosted.catalog.test.mjs) and [package](../../tests/package/install.mjs) checks, followed by the authorized production checks.

@@ -18,6 +18,6 @@ The installed toolkit builds each game in a private `dist/thinking/<id>/` folder
 
 Each adventure owns its assets. A cover change alone leaves an existing game compatible. Check the module text and gameplay media when restoring a save.
 
-The public cover is independent of in-game image permissions. Neither building a draft nor listing it grants publication approval. Hosted deployment has a separate selection. Verify source and build equivalence, rebuilds, omitted material and collisions with [folder tests](../../tests/shared/adventure-folders.test.mjs). Verify the public cover and session-only pictures with [browser service tests](../../tests/thinking/illustrations.catalog.test.mjs).
+The public cover is independent of in-game image permissions. Neither building a draft nor listing it grants publication approval. Hosted deployment has a separate selection. Verify source and build equivalence, rebuilds, omitted material and collisions with [folder tests](../../tests/adventure/adventure-folders.test.mjs). Verify the public cover and session-only pictures with [browser service tests](../../tests/adventure/illustrations.catalog.test.mjs).
 
 [056](056-package-interfaces.md) updates the folder layout and the public package boundary for three independent repositories.

@@ -10,7 +10,7 @@ You know where the key is. A new player may spend ten minutes trying to lift the
 
 ## Get a fresh reading of a Thinking module
 
-Before play, save the draft you’re testing. Give a fresh reader just `module.md` and this brief. Leave the walkthrough, your explanation and earlier reviews closed. Keep this reader separate from the GM, blind player and [blind art reviewer](thinking/ILLUSTRATIONS.md#describe-the-finished-illustrations).
+Before play, save the draft you’re testing. Give a fresh reader just `module.md` and this brief. Leave the walkthrough, your explanation and earlier reviews closed. Keep this reader separate from the GM, blind player and [blind art reviewer](ILLUSTRATIONS.md#describe-the-finished-illustrations).
 
 > Read this as a GM about to run it. What task would you give the player? What actually ends play? Pick a decision and trace the clues available before it. What can the player reach? If two passages conflict or a missing fact forces you to invent a consequence, cite the passage and explain how two plausible rulings would differ. Respect intentional freedom to improvise. Point out a case that works. Give me a short list of things to try. Don’t edit the draft.
 
@@ -60,9 +60,9 @@ Use these questions as examples. Follow the ones that matter to the moment. Afte
 
 ## Inspect the pictures on every turn
 
-When the art or story changes, [get an independent description](thinking/ILLUSTRATIONS.md#describe-the-finished-illustrations). Include unchanged backgrounds. Keep the module, expected results and [prompt history](thinking/ILLUSTRATIONS.md#keep-a-prompt-history) out of the reviewer’s session. Use them afterward to [trace and resolve mismatches](thinking/ILLUSTRATIONS.md#resolve-an-illustration-mismatch).
+When the art or story changes, [get an independent description](ILLUSTRATIONS.md#describe-the-finished-illustrations). Include unchanged backgrounds. Keep the module, expected results and [prompt history](ILLUSTRATIONS.md#keep-a-prompt-history) out of the reviewer’s session. Use them afterward to [trace and resolve mismatches](ILLUSTRATIONS.md#resolve-an-illustration-mismatch).
 
-As the authoring assistant, [list the important details expected in each view](thinking/ILLUSTRATIONS.md#check-the-story-against-each-view). Look at the main illustration **before checking the icons**. If the narration places a half-buried skeleton beside you, can you find it in the gold without looking at the item list? Leave and return. Look again after a state change and after Undo. Record which views passed, what was missing or unexpected, and what you couldn’t verify.
+As the authoring assistant, [list the important details expected in each view](ILLUSTRATIONS.md#check-the-story-against-each-view). Look at the main illustration **before checking the icons**. If the narration places a half-buried skeleton beside you, can you find it in the gold without looking at the item list? Leave and return. Look again after a state change and after Undo. Record which views passed, what was missing or unexpected, and what you couldn’t verify.
 
 Look at the actual artwork from the player’s viewpoint, including the opening, unchanged scenes and endings. Compare each frame with the previous one. Does it read clearly at phone size? Are characters recognizable, their poses plausible and important details visible? Do the light, perspective and state match the narration? If the player is high above a harbor, the next location illustration should still show the boats far below.
 
@@ -123,7 +123,7 @@ On the opening and moves, read the outcome and three lists under `playtest`.
 
 The GM is asked for one entertainment idea and one harder variation at the opening and each ending, even if play went well. On other moves ideas are optional. Issues always need evidence. An empty list means the GM offered nothing in that category. A `null` value marks unusable feedback for one category or the entire turn. Neither proves the adventure passed.
 
-Look for the [same four names as in the authoring files](thinking/MODULE.md#images-voices-narration-and-sound-effects). The private turn records show the choices for this moment. They never copy the full collections. A missing section can mean the adventure or the host did not offer that kind of media.
+Look for the [same four names as in the authoring files](MODULE.md#images-voices-narration-and-sound-effects). The private turn records show the choices for this moment. They never copy the full collections. A missing section can mean the adventure or the host did not offer that kind of media.
 
 For illustrated games, `images` lists the scene, reverse view, nearby and carried pictures, and any handout or examined object shown with the reply. The GM receives descriptions. The reviewer must inspect the actual art in the preview or open the corresponding files under `images/`. These references can’t tell you how a picture appeared on screen. Turning around and zooming don’t add report entries. Check those views during play.
 
@@ -133,7 +133,7 @@ Keep the reports private. They can contain spoilers and model-generated text. Th
 
 ### Check narrator and character voices
 
-Add `--voice` to the playtest command for [live narration](thinking/VOICES.md). It costs credits. You can test pre-recorded narration without it. The same private file keeps the voice and picture observations together.
+Add `--voice` to the playtest command for [live narration](VOICES.md). It costs credits. You can test pre-recorded narration without it. The same private file keeps the voice and picture observations together.
 
 - On a game turn, look for `voices` beside `images`. Compare `narrator` and the `reply` directions. Each direction has a starting character offset, a speaker and any acting cue. A reply might switch from narrator to dragon and back.
 - Under `narration`, match the MP3s in `reply` to the starting offsets in `voices.reply`. The `images` list pairs available object or handout images with approved MP3s. These are selections, even when the player never presses Play. With live speech off a partial selection has no reply playback.
@@ -150,7 +150,7 @@ Try one reply twice, a character returning after a move, then Undo. Listen in th
 
 Try a near miss, the actual discovery, then a return visit. Compare each handout with the event heard on that move. Check a quiet room and a return journey for gaps in continuous music. Count any taps that carry a clue and repeat with sound off. A selection in the log proves what the GM requested. Listen separately to verify timing, audibility and the mix.
 
-With [prepared effects](thinking/EFFECTS.md), look for `effects` beside `images` and `voices` in the same private file. The game turn records the selected `ambience` and `event` even when the player has sound off. A `listen` line records a request for a clip, with its exact MP3 filename, status and timing under `effects`. Follow `parent` to the turn. An uninterrupted loop needs no new request. A served clip can still be blocked or muted by the browser.
+With [prepared effects](EFFECTS.md), look for `effects` beside `images` and `voices` in the same private file. The game turn records the selected `ambience` and `event` even when the player has sound off. A `listen` line records a request for a clip, with its exact MP3 filename, status and timing under `effects`. Follow `parent` to the turn. An uninterrupted loop needs no new request. A served clip can still be blocked or muted by the browser.
 
 In a fresh browser profile, check that **Audio** starts on. Follow a repeating tune or a recognizable sound across two locations with the same `ambience` selection. Listen for continuity through the move. Check it gets quieter during narration, keeps playing and comes back smoothly on Stop or at the end. Leave the group, reload and try Undo. The earlier loop should return on Undo. A one-time sound should never repeat just because you restored a turn. In **Audio**, check that the middle **Background** square is selected by default. Try Quiet, Normal and Loud during a reply. The voice should stay at the same level and the loop should keep its place. Uncheck **Background** during a reply. The voice should continue. Turn it back on, then mute **Narration/SFX** and listen for uninterrupted background sound. Open another adventure on the same site and reload. Verify that both checkboxes and the background level kept their settings. Verify that a new item or handout stays silent until you select Play, and that listening costs no turn. Check that no clue depends on listening.
 

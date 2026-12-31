@@ -10,7 +10,7 @@ The GM runs the opening before the player acts. Let the author describe the star
 
 Give the model the full original adventure on every request. Separate what players first hear from what the referee knows. Include people, motives, limits on knowledge, physical constraints, secrets, examples of credible approaches and the condition that ends play. An example is evidence that a puzzle is possible. It does not exclude alternatives.
 
-In [The Bell in the Fog](../../examples/thinking/bell-in-the-fog/module.md), a companion might offer a rope. A better test is whether a different safe plan works and the frightened novice still gets to make her own decision. Keep the bell keeper’s promise even if several other things happen before the rescue.
+In [The Bell in the Fog](../../examples/bell-in-the-fog/module.md), a companion might offer a rope. A better test is whether a different safe plan works and the frightened novice still gets to make her own decision. Keep the bell keeper’s promise even if several other things happen before the rescue.
 
 Start with a private text notebook. Record only meaningful changes to places, possessions, commitments, discoveries and relationships. Include the last two exchanges for conversational continuity. The model can replace the record or leave it alone. Commit it together with the reply and ending. Undo and a duplicate of a committed request need no model call. A failed turn may require a new request. The terminal session lives in memory only. Compare this with precise edits if rewriting fails. Keep the original module unchanged. If the full module stops working, measure which facts are missing before selecting sections.
 
@@ -46,7 +46,7 @@ Show the current place, a short description, known exits, inventory and active o
 
 ## Step 04F · Let the author direct the Game Master
 
-Ask authors to choose a classic text adventure or a natural RPG simulation at the start of the private directions. Make explicit which solutions are fixed and which the Game Master can judge freely. Make exact wording deliberate, keep puzzle boundaries clear, and let the way the player solved a problem shape the ending. A personal detail established early can matter after it leaves the recent conversation. Test both styles for fairness, discretion and continuity. See the [working guide](../../authoring/thinking/README.md).
+Ask authors to choose a classic text adventure or a natural RPG simulation at the start of the private directions. Make explicit which solutions are fixed and which the Game Master can judge freely. Make exact wording deliberate, keep puzzle boundaries clear, and let the way the player solved a problem shape the ending. A personal detail established early can matter after it leaves the recent conversation. Test both styles for fairness, discretion and continuity. See the [working guide](../../authoring/FIRST-GAME.md).
 
 
 ## Looping illustrations

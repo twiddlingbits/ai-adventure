@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { memoryStore } from "./storage/index.ts";
-import { localProvider } from "./thinking/local-provider.mjs";
-import { turnLease } from "./thinking/tools.mjs";
-import { thinkingHandler } from "./thinking/hosted.mjs";
-import { readThinkingFolder } from "./thinking/folder.mjs";
+import { localProvider } from "../game-master/local-provider.mjs";
+import { turnLease } from "../game-master/tools.mjs";
+import { thinkingHandler } from "./handler.mjs";
+import { readThinkingFolder } from "../adventure/read-folder.mjs";
 
 const bundledPlayer = fileURLToPath(new URL("../preview/", import.meta.url));
 const types = { ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml" };
@@ -43,7 +43,7 @@ const desktop = "adventure://game";
  * @param {string} projectDir
  * @param {{send: (body:string, signal:AbortSignal)=>Promise<Response>, assistant?:boolean,
  *   store?: import("./storage/index.ts").Store<any>, playerDir?:string,
- *   speech?: import("./thinking/voice.mjs").Speech}} options
+ *   speech?: import("../session/performance.mjs").Speech}} options
  * @returns {(request: Request) => Promise<Response>}
  */
 export function createLocalGame(projectDir, options) {

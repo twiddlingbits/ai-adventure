@@ -18,4 +18,4 @@ For Take a Lantern, supply a complete `listing.json` with only `description`, `d
 
 The Thinking handler supplies public cards. Website packaging must keep the initial HTML, static fallback and interactive cards consistent when the published package and catalog pins change. No source module or rule goes in a public card.
 
-Check [folder and metadata tests](../../tests/shared/adventure-folders.test.mjs), the installed toolkit and separate stories that share a title. Check title and listing changes separately from changes to gameplay. The [publishing guide](../../authoring/PUBLISH.md) describes the files authors submit.
+Check [folder and metadata tests](../../tests/adventure/adventure-folders.test.mjs), the installed toolkit and separate stories that share a title. Check title and listing changes separately from changes to gameplay. The [publishing guide](../../authoring/PUBLISH.md) describes the files authors submit.

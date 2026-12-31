@@ -10,7 +10,7 @@ Validate the container, codec, dimensions, duration and lack of audio before pac
 
 ## Independent review of the finished loop
 
-Extend the existing [describe-images workflow](../../../toolkit/describe-images.mjs) to handle stills and videos together. Keep the same two commands, the same private GM description and the same player-facing caption.
+Extend the existing [describe-images workflow](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/toolkit/describe-images.mjs) to handle stills and videos together. Keep the same two commands, the same private GM description and the same player-facing caption.
 
 1. Before seeing the review, the authoring assistant lists what must be present, absent or unchanged throughout each view in the adventure’s `tests/` folder. Include opening, return visits, reverse views, alternate states and endings. Include unchanged media when the story changes.
 2. `ai-adventure describe-images` prepares anonymous WebM copies that preserve the video frames, order and timing. Strip identifying metadata, filenames and embedded prompts. Keep the ID mapping and revision with the coordinator. Give a fresh video-capable reviewer **only** the `review` object. Withhold the module, captions, tests, prompts, descriptions and prior conversation.

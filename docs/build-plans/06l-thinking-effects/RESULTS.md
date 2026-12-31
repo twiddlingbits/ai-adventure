@@ -1,6 +1,6 @@
 # 06L · Thinking sound effects and keys
 
-Completed locally on top of 06K. See the [plan](PLAN.md), [requirements](../../requirements/thinking.md#sound-effects-and-account-ownership), [author guide](../../../authoring/thinking/EFFECTS.md) and [playtest guide](../../../authoring/PLAYTEST.md#check-sound-effects).
+Completed locally on top of 06K. See the [plan](PLAN.md), [requirements](../../requirements/thinking.md#sound-effects-and-account-ownership), [author guide](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/authoring/thinking/EFFECTS.md) and [playtest guide](../../../authoring/PLAYTEST.md#check-sound-effects).
 
 ## What changed
 

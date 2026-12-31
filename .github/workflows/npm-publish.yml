@@ -70,7 +70,7 @@ jobs:
           import pkg from './dist/npm/package.json' with {type:'json'};
           import assert from 'node:assert/strict';
           assert.equal(pkg.name, 'ai-adventure-kit');
-          assert.deepEqual(pkg.bin, {aak: './toolkit/cli.mjs'});
+          assert.deepEqual(pkg.bin, {aak: './cli/main.mjs'});
           assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
           assert.equal(pkg.publishConfig.access, 'public');
           assert.equal(pkg.publishConfig.registry, 'https://registry.npmjs.org/');

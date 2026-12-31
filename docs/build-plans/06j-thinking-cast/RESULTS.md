@@ -1,6 +1,6 @@
 # 06J · Adventure casts and narration results
 
-Implemented locally through `9cf1781`, including the library adapter in `a294933` and player in `7b3b575`. See [requirements](../../requirements/thinking.md#voices-and-narration), [decision 059](../../decisions/059-thinking-cast.md), [author guide](../../../authoring/thinking/VOICES.md) and [playtest history](../../../authoring/PLAYTEST.md#check-narrator-and-character-voices).
+Implemented locally through `9cf1781`, including the library adapter in `a294933` and player in `7b3b575`. See [requirements](../../requirements/thinking.md#voices-and-narration), [decision 059](../../decisions/059-thinking-cast.md), [author guide](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/authoring/thinking/VOICES.md) and [playtest history](../../../authoring/PLAYTEST.md#check-narrator-and-character-voices).
 
 ## What changed
 

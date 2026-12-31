@@ -8,7 +8,25 @@ Install Node.js 24 or newer and run `npm ci` in this repository. The engine, its
 
 ### Offline checks
 
-Run `npm test` to build the player and exercise the engine with simulated model replies. You can also check and build one adventure without a key. To try the game with a coding assistant, [run a standalone preview](../authoring/PLAY.md#choose-your-game-master) in the story folder.
+Run `npm test` to build the player and exercise the engine with simulated model replies. To run one group, pass the name of its folder under `tests/`. For example, `npm test -- terminal` runs the terminal checks. You can also check and build one adventure without a key. To try the game with a coding assistant, [run a standalone preview](../authoring/PLAY.md#choose-your-game-master) in the story folder.
+
+### Run the starter from a checkout
+
+After `npm ci`, run these commands at the repository root to check *The Last Ferry* and build the CLI and browser preview.
+
+```sh
+npm run build:adventure -- templates/the-last-ferry
+npm run toolkit:pack
+```
+
+Choose how to play the starter. Both commands use the local build and wait for your coding assistant to act as Game Master. Neither requires a model key.
+
+| Host | Command |
+| --- | --- |
+| Terminal | `node dist/npm/cli/main.mjs play templates/the-last-ferry` |
+| Browser | `node dist/npm/cli/main.mjs serve templates/the-last-ferry` |
+
+Have the assistant follow [the Game Master instructions](../package/AUTHOR.md) in a second terminal. From `templates/the-last-ferry`, use `node ../../dist/npm/cli/main.mjs` in place of `npx aak`. Keep [the rehearsal](../templates/the-last-ferry/tests/rehearsal.md) separate from the Game Master prompt.
 
 ### Development server with OpenAI
 
@@ -20,20 +38,20 @@ OPENAI_API_KEY=your_openai_api_key_here
 
 Git ignores this file. Keep it private. OpenAI bills your account for local play.
 
-Start the local server with either `npm run dev:thinking` or its shorter equivalent.
+Use the development server for a menu of local games. Use `aak serve` in a single adventure folder to preview that game.
 
 ```sh
 npm run dev
 ```
 
-Open the address printed in your terminal (normally `http://127.0.0.1:5188/`) and choose an adventure from the menu. Start with *The Bell in the Fog* or *The Night Post*. See [browser and terminal play](../scripts/thinking/README.md) for costs and limits. Opening a new game uses a paid request.
+Open the address printed in your terminal (normally `http://127.0.0.1:5188/`) and choose an adventure from the menu. Start with *The Bell in the Fog* or *The Night Post*. See [browser and terminal play](../scripts/dev/README.md) for costs and limits. Opening a new game uses a paid request.
 
 ### Build and test adventures
 
 Run `npm run build:adventure` to validate the local menu and build its games in `dist/adventures/`. To build a single adventure, pass its source folder after `--`. For example, this builds *The Bell in the Fog*.
 
 ```sh
-npm run build:adventure -- examples/thinking/bell-in-the-fog
+npm run build:adventure -- examples/bell-in-the-fog
 ```
 
 Edit the source files and rebuild after changes.

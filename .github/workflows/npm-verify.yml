@@ -28,7 +28,7 @@ jobs:
           EXPECTED: ${{ inputs.expected_sha256 }}
         run: |
           name=ai-adventure-kit
-          version=$(node -p "require('./toolkit/package.json').version")
+          version=$(node -p "require('./package/package.json').version")
           # npm can accept an upload before validation advances the default tag.
           for attempt in {1..21}; do
             latest=$(npm view "$name" dist-tags.latest --prefer-online) || latest=unavailable
@@ -66,7 +66,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
           import { setTimeout as wait } from 'node:timers/promises';
-          import pkg from './toolkit/package.json' with {type:'json'};
+          import pkg from './package/package.json' with {type:'json'};
           const expected = readFileSync('dist/README.md', 'utf8').trim();
           if (!expected.startsWith('# AI Adventure Kit')) throw Error('Missing package overview');
           for (let attempt = 1; attempt <= 6; attempt++) {

@@ -32,4 +32,4 @@ The model decides *when* the story warrants showing an image. A valid handout re
 
 ## Verification
 
-Follow the [illustration guide](../../authoring/thinking/ILLUSTRATIONS.md). Test the author’s starting view, image changes, gated retrieval, accessible handouts, correction, interruption, undo, restart, theme parity and live play. Never send private descriptions to the browser.
+Follow the [illustration guide](../../authoring/ILLUSTRATIONS.md). Test the author’s starting view, image changes, gated retrieval, accessible handouts, correction, interruption, undo, restart, theme parity and live play. Never send private descriptions to the browser.

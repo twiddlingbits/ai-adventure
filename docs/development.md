@@ -1,14 +1,14 @@
 # Development workflow
 
-Use this guide with the [project instructions](../AGENTS.md).
+Use this guide with the [project instructions](../AGENTS.md) and [game requirements](../GAME_REQUIREMENTS.md).
 
 ## Keep the architecture and history intact
 
-- Keep `engine/thinking/` usable without the website, Turn Zero, a network connection or a live model. The game server connects the engine to external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
-- Use `<area>/thinking/` for gameplay and `<area>/shared/` for reusable infrastructure. Keep test games under `examples/thinking/` and published games in top-level `*-thinking/` folders in `../take-a-lantern-catalog/`. Run `npm run test:all` with that checkout before a release. Name suites that require it `*.catalog.test.mjs` or `*.catalog.test.ts`. Keep other tests runnable with the engine alone. Submit game changes to the separate catalog repository. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
+- Keep `engine/` usable without the website, Turn Zero, a network connection or a live model. The game server connects the engine to external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
+- Use the [source map](architecture/README.md#where-code-belongs) to group code and tests by responsibility. Keep test games under `examples/` and published games in top-level `*-thinking/` folders in `../take-a-lantern-catalog/`. Run `npm run test:all` with that checkout before a release. Name suites that require it `*.catalog.test.mjs` or `*.catalog.test.ts`. Keep other tests runnable with the engine alone. Submit game changes to the separate catalog repository. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
 - A story’s walkthroughs, test commands and expected results travel in its source folder under `tests/`. Move them with the game when promoting it. Keep reusable runners under `scripts/` and repository checks and tiny synthetic fixtures under the top-level `tests/`. Use the [authoring toolkit](../authoring/README.md#test-your-adventure) to replay a draft without adding it to a menu. Never load executable test code from an adventure folder.
 - Keep player-facing code in `player/`, reusable service adapters in `game-server/` and production handlers in the website repository. Keep hidden rules and secrets out of the client bundle. Edit source files, never generated deployment output.
-- Keep the player-facing protocol in `game-server/thinking/`. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
+- Keep the player-facing HTTP protocol in `game-server/` and the host contract in `session/`. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
 - Maintain one implementation across steps. Add each plan to `docs/build-plans/NN-short-name/PLAN.md` and update the [index](build-plans/). At completion preserve the plan and add `RESULTS.md` with evidence, deviations, lessons and the implementation commit or tag. Keep both in Git.
 - When a decision changes a lasting boundary, read the relevant [decision records](decisions/), document the reason in a new numbered record and update the architecture guide and checks together. Link any superseded decision. Avoid records for routine edits.
 - Run `npm run check` and `npm test` after source or build changes. Keep offline playthroughs for every built-in adventure in `npm test`, using local substitutes for external services. Replay earlier games after every engine change. When rewriting an adventure, compare its scenarios before and after the rewrite and document intentional behavior changes.
@@ -25,13 +25,13 @@ Use the [package boundary](architecture/README.md#where-code-belongs) to decide 
 
 ## One teaching adventure
 
-Use the [Thinking starter](../toolkit/templates/thinking/module.md) for the README, first play, authoring lessons and rehearsal. Start with `npx -y ai-adventure-kit create the-last-ferry`. Use `npx aak` from the new folder throughout the guides. Keep one complete worked module in the [RPG guide](../authoring/thinking/RPG.md#a-complete-module). The installed package test checks it against the draft. Use excerpts from that same story elsewhere.
+Use the [Thinking starter](../templates/the-last-ferry/module.md) for the README, first play, authoring lessons and rehearsal. Start with `npx -y ai-adventure-kit create the-last-ferry`. Use `npx aak` from the new folder throughout the guides. Keep one complete worked module in the [RPG guide](../authoring/RPG.md#a-complete-module). The installed package test checks it against the draft. Use excerpts from that same story elsewhere.
 
 Keep the starter prompt in the authoring guide in sync with the README. Take a Lantern reads that prompt and the manual setup from the installed guide. Verify the packed CLI against the temporary registry in `npm run toolkit:test` so the draft installs the candidate itself before publication.
 
-When the starter cannot show a feature, use a small self-contained example. Test runnable snippets from the printed text. Keep published adventures as optional references for advanced topics such as video and narration. Keep other test games and their scenarios in [the source repository](../examples/thinking/).
+When the starter cannot show a feature, use a small self-contained example. Test runnable snippets from the printed text. Keep published adventures as optional references for advanced topics such as video and narration. Keep other test games and their scenarios in [the source repository](../examples/).
 
-When the starter changes, review the README, guides and [rehearsal](../toolkit/templates/thinking/tests/rehearsal.md) together. Run the package checks and give the owner a fresh copy to playtest. Automated checks can verify the files. Playtesting shows whether the Game Master handles the player's choices fairly.
+When the starter changes, review the README, guides and [rehearsal](../templates/the-last-ferry/tests/rehearsal.md) together. Run the package checks and give the owner a fresh copy to playtest. Automated checks can verify the files. Playtesting shows whether the Game Master handles the player's choices fairly.
 
 ## npm releases
 
@@ -41,7 +41,7 @@ A request to release authorizes the release operator to handle the following ste
 
 First compare the package files with the last verified release. Include shipped Markdown, prompts, browser templates and assets. A new regression test, internal plan or example alone needs no release. Compare the unpacked content when the archive differs. Ignore tar metadata. Stop if the installed contents are unchanged.
 
-1. Set the version in `toolkit/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:check`. Review the changes and verify the [single starter](#one-teaching-adventure) in the installed package. Check downstream catalog and website compatibility before coordinating updates to their pinned versions.
+1. Set the version in `package/package.json`. Run `npm run check`, `npm run test:all`, `npm run toolkit:test` and `npm run docs:check`. Review the changes and verify the [single starter](#one-teaching-adventure) in the installed package. Check downstream catalog and website compatibility before coordinating updates to their pinned versions.
 2. Run the [manual workflow](../.github/workflows/npm-publish.yml) on main with `operation=prepare` and the digest blank. Check the package name, version, archive SHA-256 and Windows Electron results. The release operator performs these checks.
 3. Run it again at the same commit with `operation=publish` and the verified digest as `expected_sha256`. Only the repository owner's workflow dispatch can publish. The job verifies the rebuilt archive and uses npm trusted publishing to publish it directly. Never supply a personal token or hand off a staged package. On an uncertain result, check the registry before retrying.
 4. Run [Verify public npm install and Electron app](../.github/workflows/npm-verify.yml) with the same digest. npm can still be validating the upload. Verification waits up to five minutes for `latest` to change. If validation takes longer, check the package's Versions tab and rerun only verification once the tag matches. Never upload the version twice. Confirm the default version, exact bytes, fresh installation and [the starter on Windows](../tests/electron/).
@@ -53,7 +53,7 @@ Check the [npm listing](https://www.npmjs.com/package/ai-adventure-kit) in a bro
 
 ## Keep the authoring principles current
 
-Read the [Thinking guide](../authoring/thinking/README.md) and the guide for the story’s style of play when designing or reviewing adventures. Update the guides as design discussions, implementation, playtests and player feedback reveal lessons other creators and their AI assistants can use. Include a short example and a way to test the advice. Revise earlier guidance when evidence changes. At each milestone closeout, check for missed lessons. Keep private transcripts out of the guide.
+Read the [Thinking guide](../authoring/FIRST-GAME.md) and the guide for the story’s style of play when designing or reviewing adventures. Update the guides as design discussions, implementation, playtests and player feedback reveal lessons other creators and their AI assistants can use. Include a short example and a way to test the advice. Revise earlier guidance when evidence changes. At each milestone closeout, check for missed lessons. Keep private transcripts out of the guide.
 
 ## Working together
 

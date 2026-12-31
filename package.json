@@ -1,25 +1,21 @@
 {
-  "name": "ai-adventure-kit",
-  "version": "0.1.0",
+  "name": "ai-adventure-kit-development",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "toolkit:pack": "node toolkit/package.mjs",
+    "toolkit:pack": "node scripts/pack-toolkit.mjs",
     "toolkit:test": "npm run toolkit:pack && npm run toolkit:verify",
-    "toolkit:verify": "node toolkit/install-test.mjs",
+    "toolkit:verify": "node tests/package/install.mjs",
     "docs:check": "tzdocs check --source authoring",
-    "dev:thinking": "node scripts/thinking/serve.mjs",
+    "dev": "node scripts/dev/serve.mjs",
     "check": "tsc --noEmit && tsc -p tsconfig.runtime.json --noEmit",
     "build": "npm run check && vite build",
-    "build:adventure": "node scripts/shared/build-adventure.mjs",
+    "build:adventure": "node scripts/build-adventure.mjs",
     "preview": "vite preview",
-    "test": "npm run build && node scripts/shared/run-tests.mjs",
-    "test:catalog": "npm run build && node scripts/shared/run-tests.mjs --catalog-only",
-    "test:all": "npm run build && node scripts/shared/run-tests.mjs --require-catalog",
-    "test:thinking": "node scripts/shared/run-tests.mjs thinking",
-    "test:shared": "npm run build && node scripts/shared/run-tests.mjs shared",
-    "dev": "node scripts/thinking/serve.mjs"
+    "test": "npm run build && node scripts/run-tests.mjs",
+    "test:catalog": "npm run build && node scripts/run-tests.mjs --catalog-only",
+    "test:all": "npm run build && node scripts/run-tests.mjs --require-catalog"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",

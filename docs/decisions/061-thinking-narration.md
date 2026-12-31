@@ -10,10 +10,10 @@ A reusable performer and a finished recording serve different purposes. Bundling
 
 ## Decision
 
-Give pre-recorded narration its own [named list](../../authoring/thinking/NARRATION.md) with files, kinds and private descriptions. The transcript anchors a choice to the public reply. Match in order, return to the narrator between recordings and save only accepted selections. A caption recording follows the visibility of its object or handout.
+Give pre-recorded narration its own [named list](../../authoring/NARRATION.md) with files, kinds and private descriptions. The transcript anchors a choice to the public reply. Match in order, return to the narrator between recordings and save only accepted selections. A caption recording follows the visibility of its object or handout.
 
 A player can listen to a complete recorded reply without a speech account. A mixed performance uses the existing private streaming and cache path. Charge only for the live parts. Reject the old layout. Leave private bindings, credentials and unused audio outside builds.
 
 ## Verification
 
-Check [combined examples](../../tests/thinking/media.test.mjs) and [speech playback](../../tests/thinking/voice.test.mjs). Exercise exact words, authorized selections, replay, Undo, missing live speech and private observations. Rebuild in a fresh folder after migrating.
+Check [combined examples](../../tests/adventure/media.test.mjs) and [speech playback](../../tests/session/voice.test.mjs). Exercise exact words, authorized selections, replay, Undo, missing live speech and private observations. Rebuild in a fresh folder after migrating.

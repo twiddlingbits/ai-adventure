@@ -1,6 +1,6 @@
 # 06G · Independent illustration review
 
-Implementation `064102d`. The [authoring guide](../../../authoring/thinking/ILLUSTRATIONS.md#keep-a-prompt-history) explains how to record the prompt, review the final export and handle discrepancies. The installed and generated instructions both point authors to that workflow. The catalog contributor guidance is at `8446b54`. The story remains a local draft.
+Implementation `064102d`. The [authoring guide](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/authoring/thinking/ILLUSTRATIONS.md#keep-a-prompt-history) explains how to record the prompt, review the final export and handle discrepancies. The installed and generated instructions both point authors to that workflow. The catalog contributor guidance is at `8446b54`. The story remains a local draft.
 
 ## What we checked
 

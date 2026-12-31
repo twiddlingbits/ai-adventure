@@ -1,6 +1,6 @@
 # 06N · Mixed Thinking narration
 
-Implementation commit `943cbca`. The [narration guide](../../../authoring/thinking/NARRATION.md) and [decision 061](../../decisions/061-thinking-narration.md) describe the author and GM contracts.
+Implementation commit `943cbca`. The [narration guide](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/authoring/thinking/NARRATION.md) and [decision 061](../../decisions/061-thinking-narration.md) describe the author and GM contracts.
 
 ## What changed
 

@@ -1,6 +1,6 @@
 # Guide and starter checks
 
-*Closing Time* is the single starter and worked example for an AI Game Master. New drafts use the [starter module](../../../toolkit/templates/thinking/module.md). A packaging test checks that the [worked example](../../../authoring/thinking/RPG.md#a-complete-module) matches the generated draft. The opening now describes the ferry pulling away and leaves the captain’s hearing for the player to discover. Existing drafts are unchanged.
+*Closing Time* is the single starter and worked example for an AI Game Master. New drafts use the [starter module](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/toolkit/templates/thinking/module.md). A packaging test checks that the [worked example](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/authoring/thinking/RPG.md#a-complete-module) matches the generated draft. The opening now describes the ferry pulling away and leaves the captain’s hearing for the player to discover. Existing drafts are unchanged.
 
 An independent review found outdated examples, broken links, mismatched media fixtures and duplicate image instructions. We corrected them. The documentation check, type checks, all 345 regressions and the installed toolkit tests passed. A fresh installation ran the example host with no live calls. The picker returned 200, a cross-origin request returned 403 and the private module returned 404.
 

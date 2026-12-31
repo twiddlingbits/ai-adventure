@@ -1,6 +1,6 @@
 # 06M · Thinking media verification
 
-Implementation `51e12df` follows the [plan](PLAN.md) and [decision 060](../../decisions/060-thinking-media.md). See the [three collections side by side](../../../authoring/thinking/README.md#images-voices-and-sound-effects).
+Implementation `51e12df` follows the [plan](PLAN.md) and [decision 060](../../decisions/060-thinking-media.md). See the [three collections side by side](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/authoring/thinking/README.md#images-voices-and-sound-effects).
 
 ## What changed
 
@@ -21,7 +21,7 @@ npm run toolkit:test
 npm run docs:check
 ```
 
-The [combined tests](../../../tests/thinking/media.test.mjs) use the guides' JSON examples together. They verify build and reload, limits, old input rejection, a single private briefing, a single accepted turn and separation from the public view. The focused run passed 29 checks. The full catalog run passed 1,029 checks, including the existing offline replays. Type checks, both installed starters and author guide checks passed. An initial regression caught a weakened JSON-only instruction. The corrected prompt now explicitly requests only JSON while allowing the additional media fields.
+The [combined tests](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/tests/thinking/media.test.mjs) use the guides' JSON examples together. They verify build and reload, limits, old input rejection, a single private briefing, a single accepted turn and separation from the public view. The focused run passed 29 checks. The full catalog run passed 1,029 checks, including the existing offline replays. Type checks, both installed starters and author guide checks passed. An initial regression caught a weakened JSON-only instruction. The corrected prompt now explicitly requests only JSON while allowing the additional media fields.
 
 Independent review included 47 focused offline tests and separate probes. It identified a voice audition sending a private GM description to the provider and previously valid files growing over their size limit on build. An explicit generation prompt now goes to both design and save. A validated voice manifest keeps omitted defaults out of the build. Images also check serialized size. The reviewer verified each fix, session isolation, discovery, Undo and effects-only availability.
 

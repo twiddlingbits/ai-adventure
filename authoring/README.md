@@ -17,9 +17,9 @@ With Node.js 24 or newer installed, open an empty folder in an assistant with te
 
 ## Thinking
 
-[**Write a Thinking adventure**](thinking/README.md). Write in plain English, much like a tabletop RPG module. The AI plays the Game Master, using your module to decide how the ferry captain responds when the player signals from the pier. You can add illustrations, video, narration, music and sound effects.
+[**Write a Thinking adventure**](FIRST-GAME.md). Write in plain English, much like a tabletop RPG module. The AI plays the Game Master, using your module to decide how the ferry captain responds when the player signals from the pier. You can add illustrations, video, narration, music and sound effects.
 
-Save your adventure in `module.md`. Its [short header](thinking/MODULE.md#write-for-the-game-master) gives the public ID and title. Players can type, drag objects or click a marked exit in a room illustration. [Start with text](thinking/README.md#start-simple), then illustrate your world.
+Save your adventure in `module.md`. Its [short header](MODULE.md#write-for-the-game-master) gives the public ID and title. Players can type, drag objects or click a marked exit in a room illustration. [Start with text](FIRST-GAME.md#start-simple), then illustrate your world.
 
 **Getting started**
 
@@ -27,9 +27,9 @@ Save your adventure in `module.md`. Its [short header](thinking/MODULE.md#write-
 Run npx -y ai-adventure-kit create the-last-ferry. Follow AGENTS.md in the new folder. Run npx aak serve, open the game in my browser and be my Game Master.
 ```
 
-[Module reference](thinking/MODULE.md) · [Plan the illustrations](thinking/ILLUSTRATIONS.md) · [Write an RPG with an AI Game Master](thinking/RPG.md) · [Design a puzzle](thinking/CLASSIC.md)
+[Module reference](MODULE.md) · [Plan the illustrations](ILLUSTRATIONS.md) · [Write an RPG with an AI Game Master](RPG.md) · [Design a puzzle](PUZZLES.md)
 
-When you create or revise art, [keep a prompt history](thinking/ILLUSTRATIONS.md#keep-a-prompt-history) beside the adventure. Ask a fresh reviewer to [describe the finished illustrations](thinking/ILLUSTRATIONS.md#describe-the-finished-illustrations) before your assistant updates the Game Master’s picture list.
+When you create or revise art, [keep a prompt history](ILLUSTRATIONS.md#keep-a-prompt-history) beside the adventure. Ask a fresh reviewer to [describe the finished illustrations](ILLUSTRATIONS.md#describe-the-finished-illustrations) before your assistant updates the Game Master’s picture list.
 
 ## Playtest your own adventure
 
@@ -48,7 +48,7 @@ npx aak test
 
 The new folder contains `module.md`, `tests/`, `AGENTS.md` and a private npm project. It installs the version of AI Adventure Kit that created it. If installation fails, run `npm install` inside the new folder to retry. After cloning the project, use `npm ci` to restore the same versions.
 
-The starter is [*The Last Ferry*](thinking/RPG.md#a-complete-module). Catch the last ferry and decide whether to help a postman save his mail. [Choose a Game Master and play](PLAY.md) before replacing the sample with your own story.
+The starter is [*The Last Ferry*](RPG.md#a-complete-module). Catch the last ferry and decide whether to help a postman save his mail. [Choose a Game Master and play](PLAY.md) before replacing the sample with your own story.
 
 **One file is enough to play.** Write your story in `module.md`. The toolkit uses your folder name to set the story ID once. Keep that ID even if you rename the folder or change the title. When you’re ready to [submit to Take a Lantern](PUBLISH.md#submit-to-take-a-lantern), include `listing.json` and `cover.webp` for the catalog.
 

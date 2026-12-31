@@ -4,7 +4,7 @@
 
 [Study plan](PLAN.md) · [First results](RESULTS.md) · [Requirements](../../requirements/shared.md#screen-and-conversation) · [Scene and voice decision](../../decisions/044-thinking-scene-and-voice.md)
 
-**What we built.** [04G.1](../04g1-illustrated-thinking/PLAN.md) takes Journal and Storybook into live play. The [author guide](../../../authoring/thinking/README.md#illustrate-your-adventure) describes the current file format. The earlier alternatives below record the design study. Keep fixed landmarks such as the two hives in the location illustration. Show a different view when a prominent feature changes, as with the swarm leaving the pear tree.
+**What we built.** [04G.1](../04g1-illustrated-thinking/PLAN.md) takes Journal and Storybook into live play. The [author guide](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/authoring/thinking/README.md#illustrate-your-adventure) describes the current file format. The earlier alternatives below record the design study. Keep fixed landmarks such as the two hives in the location illustration. Show a different view when a prominent feature changes, as with the swarm leaving the pear tree.
 
 ## What we have agreed
 
@@ -15,7 +15,7 @@
 
 ## What the kitchen tests
 
-Keep the stove, window and doorway in the location illustration. Show the almanac, door key and smoker as separate objects. When the key moves into inventory, the illustration stays true. The smoker gets a second illustration when lit. The almanac page appears in the story when read. Its wording comes from [the module](../../../adventures/thinking/catalog/telling-the-bees/module.md). Until then the player sees only a small illustration of the book.
+Keep the stove, window and doorway in the location illustration. Show the almanac, door key and smoker as separate objects. When the key moves into inventory, the illustration stays true. The smoker gets a second illustration when lit. The almanac page appears in the story when read. Its wording comes from [the module](https://github.com/twiddlingbits/ai-adventure-kit/blob/5b0ad27b22d87d4160f2c8d3199efa1697151b23/adventures/thinking/catalog/telling-the-bees/module.md). Until then the player sees only a small illustration of the book.
 
 There are two reasonable approaches to fixed illustrations. Omit movable objects by default. If the author wants a rich opening tableau containing them, try placing it once in the transcript, where it describes a moment in the past. A player who studies the persistent scene for clues should be able to trust it. Test that assumption with players before choosing a rule.
 

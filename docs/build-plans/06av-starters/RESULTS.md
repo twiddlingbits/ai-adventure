@@ -1,6 +1,6 @@
 # One starter per kit
 
-The [starter](../../../toolkit/templates/thinking/module.md) and [worked module](../../../authoring/thinking/RPG.md#a-complete-module) use the same ferry adventure. An author can create a draft, follow the guide, change one fact and try the [rehearsal](../../../toolkit/templates/thinking/tests/rehearsal.md) in the same folder. The [test game index](../../../examples/README.md#what-each-game-tests) explains what the other stories cover.
+The [starter](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/toolkit/templates/thinking/module.md) and [worked module](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/authoring/thinking/RPG.md#a-complete-module) use the same ferry adventure. An author can create a draft, follow the guide, change one fact and try the [rehearsal](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/toolkit/templates/thinking/tests/rehearsal.md) in the same folder. The [test game index](../../../examples/README.md#what-each-game-tests) explains what the other stories cover.
 
 The [one teaching adventure rule](../../development.md#one-teaching-adventure) covers future guide and package edits. Implementation 7219e95 builds on e347f3a. The Classic companion change 59bc63a keeps both editions of *The Orchard*, their shared walkthroughs and the TypeScript tests in that package. *The Midnight Aviary* remains a repository test.
 

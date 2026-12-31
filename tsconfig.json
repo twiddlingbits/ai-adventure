@@ -11,7 +11,7 @@
     ]
   },
   "include": [
-    "player/thinking",
+    "player/web",
     "player/shared"
   ]
 }

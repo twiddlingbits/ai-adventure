@@ -32,6 +32,7 @@ The [architecture guide](../architecture/) states the current rules. These recor
 | [064 · Player pages](064-player-pages.md) | Ship the HTML body with the browser entry point. |
 | [065 · Thinking-only toolkit](065-thinking-only.md) | Use one module format for traditional puzzles and open-ended role-play. |
 | [066 · Independent hosts and the public session contract](066-host-contract.md) | Share presentation data and terminal players. Let each engine accept its own kind of input. |
+| [067 · Single-engine repository layout](067-repository-layout.md) | Group sources by responsibility and preserve host imports across moves. |
 
 The numbering preserves the original sequence. Earlier records and their supporting plans remain in Git at `7eaa52e`.
 

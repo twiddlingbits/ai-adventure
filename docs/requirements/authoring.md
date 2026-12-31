@@ -10,7 +10,7 @@
 
 ## What an adventure describes
 
-The [module](../../authoring/thinking/MODULE.md) describes the starting world. The Game Master records changes in a private notebook for each playthrough. The module says how many rings summon the ferry and where the token starts. The notebook records how many times this player has rung the bell and where the token is now.
+The [module](../../authoring/MODULE.md) describes the starting world. The Game Master records changes in a private notebook for each playthrough. The module says how many rings summon the ferry and where the token starts. The notebook records how many times this player has rung the bell and where the token is now.
 
 Use a stable story ID. Put the title and ID in the public header. A catalog listing supplies a description, difficulty and duration. The table suggests what to consider in the private prose. Use plain language wherever judgment is enough. Specify exact conditions when they matter.
 
@@ -86,7 +86,7 @@ An invalid upload creates no playable copy or save. Start a fresh game to play a
 
 ### Video authoring
 
-An author or assistant can [prepare a Thinking video](../../authoring/thinking/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) with the installed Node CLI. Support private, optional Veo generation and extension, offline request previews and recovery by operation ID without a second submission. Accept an MP4 or WebM from any editor or generator. Leave frame extraction and joining shots to FFmpeg or the author’s editor. The toolkit exports local files without Google access. Preserve sources, keep job files private and validate the silent VP9 WebM before delivery. Sound is a separate optional event. Playback and ordinary installs require no cloud authoring access, Python or FFmpeg.
+An author or assistant can [prepare a Thinking video](../../authoring/ILLUSTRATIONS.md#make-a-video-with-the-toolkit) with the installed Node CLI. Support private, optional Veo generation and extension, offline request previews and recovery by operation ID without a second submission. Accept an MP4 or WebM from any editor or generator. Leave frame extraction and joining shots to FFmpeg or the author’s editor. The toolkit exports local files without Google access. Preserve sources, keep job files private and validate the silent VP9 WebM before delivery. Sound is a separate optional event. Playback and ordinary installs require no cloud authoring access, Python or FFmpeg.
 
 ### How an authoring assistant tests a draft
 

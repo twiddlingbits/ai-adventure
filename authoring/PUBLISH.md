@@ -22,11 +22,11 @@ Two questions help narrow it down. **Who pays for the Game Master’s model call
 
 **Spoken narration is optional in Thinking.** You can publish a text or illustrated adventure without a cast, recordings or a speech key. The Game Master still writes each reply. Its model calls are separate from any cost of reading the reply aloud.
 
-- **Recorded narration.** Include `narration/narration.json` and the [approved MP3s](thinking/NARRATION.md). If you use a paid service, you pay when you create the recordings. Players can listen without an ElevenLabs account.
+- **Recorded narration.** Include `narration/narration.json` and the [approved MP3s](NARRATION.md). If you use a paid service, you pay when you create the recordings. Players can listen without an ElevenLabs account.
 - **Live narration.** The host supplies and pays for speech generation. When you run the game locally, you’re the host. For a distributed app, keep the publisher’s key on a server or let players supply their own key privately on their devices. Never bundle a publisher key.
 - **Both.** Try a recorded greeting followed by a live answer to a player’s question. Listen for changes in voice or volume.
 
-If you [choose a cast](thinking/VOICES.md), include `voices/voices.json`. Otherwise the GM can cast the voices. [Sound effects and music](thinking/EFFECTS.md) work independently of narration. Include `effects/effects.json` and its listed MP3s if you use them.
+If you [choose a cast](VOICES.md), include `voices/voices.json`. Otherwise the GM can cast the voices. [Sound effects and music](EFFECTS.md) work independently of narration. Include `effects/effects.json` and its listed MP3s if you use them.
 
 Keep the manifests on the server and confirm distribution rights for each clip. Check which media and services your host supports before sharing. A cast list alone doesn’t enable live speech.
 
@@ -49,7 +49,7 @@ This is the simplest way to share a link if you’re happy for your source to be
 
 The maintainers review your game, add it to the menu, test it on the website and publish it in a separate release.
 
-For generated art, check the [prompt history](thinking/ILLUSTRATIONS.md#keep-a-prompt-history) for private material before sharing the source. The catalog accepts `ART-PROMPTS.md` beside the module.
+For generated art, check the [prompt history](ILLUSTRATIONS.md#keep-a-prompt-history) for private material before sharing the source. The catalog accepts `ART-PROMPTS.md` beside the module.
 
 ### Write a catalog listing
 
@@ -65,7 +65,7 @@ Include exactly these three fields.
 }
 ```
 
-Give the player a reason to start without revealing the solution. Use `\n` inside the JSON string for a line break. Pick [Easy, Moderate, Hard or Expert](thinking/README.md#how-hard-should-the-game-be) for the main route. Give a time estimate on one line, up to 40 characters. Leave the ID and title in the story file.
+Give the player a reason to start without revealing the solution. Use `\n` inside the JSON string for a line break. Pick [Easy, Moderate, Hard or Expert](FIRST-GAME.md#how-hard-should-the-game-be) for the main route. Give a time estimate on one line, up to 40 characters. Leave the ID and title in the story file.
 
 Take a Lantern also requires `cover.webp` beside the story file. Choose a wide 16∶9 image of up to 4 MiB that leaves surprises for the player.
 
@@ -83,7 +83,7 @@ For a private group, give each friend access to your site and set a spending lim
 2. **Connect the player.** Install the published toolkit as an application dependency. Bundle the matching browser player and page template. In the backend, connect `createThinkingHandler` to `/api/thinking`. The bundled player calls this path on the same origin as the page. If the backend runs elsewhere, forward the API path through your website. The browser sends moves and displays the result. Your backend loads the game and calls the model.
 3. **Keep saves and keys private.** Give each player a separate save. For persistent hosted games, apply `postgresMigrations` in order and connect the PostgreSQL store. Keep the model key in your host’s secret store. Check who can play, validate the requesting origin and limit requests and spending on the server.
 
-See the [toolkit interfaces and examples](https://github.com/twiddlingbits/ai-adventure-kit/blob/main/toolkit/APPS.md). Ask your coding assistant to read `toolkit/APPS.md` and the types from the installed version when writing the integration.
+See the [toolkit interfaces and examples](https://github.com/twiddlingbits/ai-adventure-kit/blob/main/package/APPS.md). Ask your coding assistant to read `package/APPS.md` and the types from the installed version when writing the integration.
 
 ## Package an Electron app
 
