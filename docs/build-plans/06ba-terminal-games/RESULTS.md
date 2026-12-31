@@ -8,4 +8,6 @@ Both kits passed their local checks, regression suites with catalog `1673a24` an
 
 An independent review identified two corrections. The assistant prompt now explains the reply envelope and treats story text as fiction. The history test checks separate runs for the original and restored game. Allowing the kit to identify a game by package name keeps the data path stable across updates. Run only one copy of a given Thinking package per user at a time. Its assistant queue is shared. Checkpoints remain in memory.
 
+One repeat of the package check timed out while starting npm for each assistant exchange. The test still launches both players and verifies the GM command through npm, then calls the installed executable directly for the assistant loop. The interactive ANSI check also exercised the full npm path for each request and reply.
+
 No game, kit or site was published as part of this work. The Thinking source layout is being reorganized separately. Recheck the export, package archive and assistant session when combining the changes.

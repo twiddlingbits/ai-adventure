@@ -29,7 +29,8 @@ async function exerciseTerminal(cwd, play, gm, env) {
     {...options,cwd,env,input,stdio:"pipe"}));
   const child = spawn(process.execPath,play,
     {cwd,env,windowsHide:true,stdio:["pipe","pipe","pipe"]});
-  const done = once(child,"exit",{signal:AbortSignal.timeout(30000)});
+  // npm may still be starting the installed command when the assistant begins waiting.
+  const done = once(child,"exit",{signal:AbortSignal.timeout(120000)});
   let output = "", warnings = "";
   child.stdout.setEncoding("utf8").on("data",data=>output+=data);
   child.stderr.setEncoding("utf8").on("data",data=>warnings+=data);
@@ -79,7 +80,10 @@ async function packagedTerminal(source) {
     {...options,cwd:player,env,stdio:"pipe"});
   assert.throws(()=>attempt("--openai"),/Unknown option/);
   assert.throws(()=>attempt("--plain","--ansi"),/Choose either/);
-  const gm=[...command,"gm"];
+  // Check the public GM command, then use its installed bin directly for the per-turn
+  // exchanges. Avoid starting a fresh npm process for every request and reply.
+  assert.equal(JSON.parse(attempt("gm","next")),null);
+  const gm=[join(player,"node_modules",game.name,game.bin["the-last-ferry"]),"gm"];
   const warnings=await exerciseTerminal(player,command,gm,env);
   assert.match(warnings,/npx @your-name\/the-last-ferry gm next --wait/);
   assert.doesNotMatch(warnings,/aak gm|AGENTS\.md/);
