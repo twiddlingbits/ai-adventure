@@ -27,6 +27,12 @@ The shared player owns playback and browser preferences. The local package compa
 - Two simulated playback denials reused one recording. A voice limit before the first bytes returned HTTP 429. A limit during a partial MP3 stream used a status-only HEAD request scoped to that attempt. Both produced a limit message without another speech request. Stop canceled the stream without checking status. A simulated stalled background track offered Retry after 30 seconds.
 - The rehearsal covered the standalone browser and mobile viewport emulation. It did not measure subjective listening quality or exercise physical mobile devices, live speech, branded layout or hosted persistence. The native preview and its package imports remain available.
 
+### Local Take a Lantern integration
+
+A host can now import [configuredGame](../../../package/APPS.md#use-a-shared-uai-player) directly from `ai-adventure-kit/engine`. The site no longer needs a path into the kit's session directory. The native preview still works independently.
+
+The follow-up AI Adventure Kit archive `9e8d8654` passed the installed import, authoring and CLI checks. With UAI `38acff80`, the 28 shared checks passed again. The site's disposable PGlite rehearsal restored all four publisher editions after a database restart. Thinking used scripted responses with the games’ packaged media. Classic ran the JSON rules. Separate guests and the two Hollow editions had independent journeys. An expired media handle could not open a fresh copy of a scene. A stale request could not restart a completed journey. The expanded rehearsal also restored the six installed historical editions. Their local source links are for testing only. A release still needs reviewed immutable builds.
+
 ### Walkthrough coverage
 
 [The comparison](../../../tests/uai/walk.mjs) ran every scenario below through the native session and the shared walkthrough runner. It compared the private input frame for each Game Master request and selected public fields and reply text. It used scripted replies, including mock labels for exits and objects and a separate staged low-oil fixture. It checks delivery of a player's command and continuity across branches. It cannot judge the puzzle solution, prose, model choices or full audiovisual experience.

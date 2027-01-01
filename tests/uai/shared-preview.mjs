@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { testGM } from "../electron/test-gm.mjs";
 import { readThinkingFolder } from "../../adventure/read-folder.mjs";
-import { configuredGame } from "../../session/configured.mjs";
+import { configuredGame } from "../../api/engine.ts";
 import { hasCatalog } from "../../scripts/dev/catalog.mjs";
 import { openDragon } from "./dragon-preview.mjs";
 import { startPreviewServer } from "../../cli/shared-preview.mjs";

@@ -100,7 +100,23 @@ export async function openThinking(source, services) {
 
 Display `opening.parts` and read `const view = controls.session.getPlayerView()`. When `view.input.kind` is `line`, pass the player’s words to `await controls.submit({ kind: 'line', text })`. Read the current session from `controls.session` after a restart. The controls manage undo, redo and named saves. A host managing its own history can call `await session.submit({ kind: 'line', text })` directly. Route each move through one path only.
 
-Keep the source, notebook, model requests and checkpoints private. Isolate saves by player, game, build and edition. Use the current session’s `openMedia(ref, signal)` for an illustration the player has discovered. Refresh references after each change. Close the session when play ends. The UAI implementation supports text and illustrations. For model tools, narration or sound, use the native integration.
+Keep the source, notebook, model requests and checkpoints private. Isolate saves by player, game, build and edition. Use the current session’s `openMedia(ref, signal)` for an illustration the player has discovered. Refresh references after each change. Close the session when play ends. The portable factory supports text and illustrations.
+
+For model tools, recorded narration and sound effects, use `configuredGame` in a trusted process. Load the game once. Pass the same provider options as for the native session. Add `speech` only when the host can provide live narration.
+
+```js
+import { readThinkingFolder } from "ai-adventure-kit"
+import { configuredGame } from "ai-adventure-kit/engine"
+import { createGameHandler } from "universal-adventure-interface/server"
+
+export function handler(folder, provider, { store, owner, namespace }) {
+  const story = readThinkingFolder(folder)
+  const game = configuredGame(story, { provider })
+  return createGameHandler({ ...game, title: story.title, store, owner, namespace })
+}
+```
+
+The host supplies a transactional store, a function that identifies the player from each request and a namespace for this build and edition. Mount the handler on the game and media routes for that edition. It creates a fresh session as needed, restores the private position and calls the kit’s observer once per committed action. Opening the menu does not call the Game Master.
 
 See `universal-adventure-interface/examples/terminal/README.md` in the local UAI checkout for the shared launcher. Its public release link is pending. `runTerminal` manages the controls and starts a fresh session itself. Pass it an unstarted session, the same `services` and a `createSession` factory for restart.
 

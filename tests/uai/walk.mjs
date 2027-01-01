@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { runWalkthrough } from "universal-adventure-interface/walk";
 import { readThinkingFolder } from "../../adventure/read-folder.mjs";
 import { localFolders } from "../../scripts/dev/catalog.mjs";
-import { configuredGame } from "../../session/configured.mjs";
+import { configuredGame } from "../../api/engine.ts";
 import { createSession as nativeSession } from "../../session/create-session.mjs";
 import { callLanguageModel, route } from "../../templates/the-last-ferry/tests/language-fixture.mjs";
 import { createSession as portable } from "./ferry.mjs";

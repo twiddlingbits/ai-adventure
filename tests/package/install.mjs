@@ -331,7 +331,7 @@ try {
     const pkg = ${JSON.stringify(manifest.name)};
     for (const [suffix, api] of Object.entries({
       "": ["prepare", "readThinkingFolder", "buildAdventure", "startPreviewServer", "playtestHistory", "openSpeech"],
-      "/engine": ["aboutEngine", "createSession", "start", "submit", "undo", "validScene", "validEnvelope"],
+      "/engine": ["aboutEngine", "createSession", "configuredGame", "start", "submit", "undo", "validScene", "validEnvelope"],
       "/game-server": ["createLocalGame", "createThinkingHandler", "createThinkingGameMaster",
         "createThinkingCast","createElevenLabsSpeech","createElevenLabsVoiceLibrary","createElevenLabsEffects"],
       "/pglite": ["pgliteStore"]
@@ -340,7 +340,7 @@ try {
       for (const name of api) assert.equal(typeof mod[name], "function", name);
       if (suffix === "/engine") assert.deepEqual(mod.aboutEngine(), {type: "thinking", version: ${JSON.stringify(manifest.version)}});
       if (suffix !== "/engine") {
-        for (const name of ["createSession","aboutEngine","submit","undo","start"])
+        for (const name of ["createSession","configuredGame","aboutEngine","submit","undo","start"])
           assert.ok(!(name in mod), name + " belongs to /engine");
       }
       for (const name of Object.keys(helpers)) assert.ok(!(name in mod), name + " belongs to /helpers");
