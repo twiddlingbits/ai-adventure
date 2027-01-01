@@ -11,7 +11,7 @@ const json = value => JSON.parse(JSON.stringify(value));
 test("source, service and listing preflight are free", async () => {
   const reads = [];
   const source = {entry:game.entry, async read(name) {
-    assert.equal(this.entry,name);
+    assert.equal(this.entry,game.entry);
     reads.push(name);
     return game.read(name);
   }};
@@ -19,7 +19,7 @@ test("source, service and listing preflight are free", async () => {
   await assert.rejects(engine.createSession(source),/language model/);
   assert.deepEqual(reads,[]);
   const session = await engine.createSession(source,never);
-  assert.deepEqual(reads,[source.entry]);
+  assert.deepEqual(reads,[source.entry,"images/images.json"]);
   assert.equal(session.gameId,game.listing.id);
   assert.deepEqual(session.requires,["ai"]);
   assert.deepEqual(session.getPlayerView(),{title:game.listing.title,screen:"ready",input:{kind:"none"}});
@@ -107,19 +107,26 @@ test("typed and clicked lines use the same private context, without replaying a 
 });
 
 test("bad saves cannot replace a working session",async () => {
-  const session = await createSession();
+  let calls = 0;
+  const session = await engine.createSession(game,{callLanguageModel(request) {
+    calls++;
+    return services.callLanguageModel(request);
+  }});
   await session.start();
   const first = json(session.snapshot());
   await session.submit(line("take spoon"));
   const current = session.snapshot();
   for (const edit of [s=>s.formatVersion++,s=>s.state.hash="other",s=>s.state.edition="other",
     s=>s.state.gameId="other",s=>s.state.position.history=[],s=>s.state.position.scene.exits=[null],
-    s=>s.state.position.memory=5,s=>s.state.position.turn=-1,s=>s.state.position.history[0].reply=""]) {
+    s=>s.state.position.solved=42,s=>s.state.position.memory=5,s=>s.state.position.turn=-1,s=>s.state.position.history[0].reply=""]) {
     const broken = json(current);
     edit(broken);
     assert.throws(()=>session.restore(broken),/checkpoint/);
     assert.deepEqual(session.snapshot(),current);
   }
+  assert.equal(calls,2);
+  assert.equal((await session.submit(line("strike bell"))).createsUndoPoint,true);
+  assert.equal(calls,3);
   session.restore(first);
   assert.equal(session.getPlayerView().turn,0);
 });

@@ -4,6 +4,7 @@ Each milestone preserves the plan we reviewed and, once completed, the results w
 
 | Step | Milestone | Status | Record |
 | --- | --- | --- | --- |
+| UAI 2 | Portable illustrations | Verified locally | [Plan](uai-2/PLAN.md) · [Results](uai-2/RESULTS.md) |
 | UAI 1 | Thinking session proof | Verified locally | [Plan](uai-1/PLAN.md) · [Results](uai-1/RESULTS.md) |
 | 06BB | Terminal adventures distributed on npm | Verified locally | [Plan](06bb-terminal-games/PLAN.md) · [Results](06bb-terminal-games/RESULTS.md) |
 | 06BA | Single-engine repository layout | Verified locally | [Plan](06ba-repository-layout/PLAN.md) · [Results](06ba-repository-layout/RESULTS.md) |

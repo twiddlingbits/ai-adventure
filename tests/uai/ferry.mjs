@@ -8,7 +8,7 @@ export const game = {
   listing:{id:"the-last-ferry", edition:"thinking", title:"The Last Ferry",
     engine:"ai-adventure-kit/engine", entry:"module.aak.md", requires:["ai"]},
   async read(path) {
-    if (path !== "module.aak.md") throw Error("Unknown game resource.");
+    if (path !== "module.aak.md") throw Object.assign(Error("Unknown game resource."),{code:"ENOENT"});
     return readFile(new URL("../../templates/the-last-ferry/module.md",import.meta.url));
   },
 };

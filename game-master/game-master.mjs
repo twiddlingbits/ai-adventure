@@ -1,15 +1,11 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { readResponses } from "../game-server/providers/openai.ts";
 import { TurnError } from "../game-server/failure.ts";
-import { instructions, judge } from "./proposal.mjs";
+import { instructions, illustratedInstructions, judge } from "./proposal.mjs";
 import { requestTimeout, runTool, thinkingTools, toolLimit } from "./tools.mjs";
 import { playtestInstructions, readPlaytest } from "../session/playtest.mjs";
 import { voiceInstructions, narrationInstructions } from "../session/performance.mjs";
 import { effectInstructions } from "../adventure/effects.mjs";
-
-const illustratedFields = readFileSync(new URL("./illustrated-scene.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trimEnd();
-const illustratedInstructions = instructions.replace(/^  - "exits".*\n/m, "").replace(/^  - "inventory".*$/m, illustratedFields);
 
 /**
  * @param {string} module

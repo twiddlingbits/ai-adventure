@@ -5,6 +5,9 @@ import { applyBatch } from "../engine/notebook-edits.mjs";
 
 export const instructions = readFileSync(new URL("./game-master.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trim();
 
+const illustratedFields = readFileSync(new URL("./illustrated-scene.md",import.meta.url),"utf8").replaceAll("\r\n","\n").trimEnd();
+export const illustratedInstructions = instructions.replace(/^  - "exits".*\n/m, "").replace(/^  - "inventory".*$/m, illustratedFields);
+
 // An unusable visual shortcut should not cost the player their move.
 // Preserve the label and clear both sides of a duplicate assignment.
 function checkMarkers(scene,images) {

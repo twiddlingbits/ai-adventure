@@ -38,8 +38,31 @@ export function illustrate(story, directory, candidate, reviewImages = false) {
   if (!lstatSync(directory).isDirectory()) throw Error("Expected a picture directory");
   // Author tools can check an edit against the same limits before replacing the file.
   const source = candidate ?? localFile(directory,"images.json",65536);
+  const batch = preparePictures(story,source,reviewImages);
+  for (const file of batch.files) batch.add(file,localFile(directory,file,4*1024*1024));
+  return batch.finish();
+}
+
+// The same validator and content hash apply to an in-memory bundle and a folder.
+// Only the manifest is optional. A missing listed picture is a broken adventure.
+export async function readIllustrations(story, source) {
+  const parent = source.entry.slice(0,source.entry.lastIndexOf("/") + 1);
+  const read = async name => Buffer.from(await source.read(parent+"images/"+name));
+  let manifest;
+  try { manifest = await read("images.json"); }
+  catch (error) {
+    if (error?.code === "ENOENT") return story;
+    throw error;
+  }
+  const batch = preparePictures(story,manifest);
+  for (const file of batch.files) batch.add(file,await read(file));
+  return batch.finish();
+}
+
+// Validate every relative filename before loading any image data.
+function preparePictures(story, source, reviewImages = false) {
   if (source.length > 65536) throw Error("images.json exceeds 64 KiB");
-  const manifest = JSON.parse(source.toString("utf8"));
+  const manifest = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(source));
   if (!fields(manifest, ["theme","images"]) || !["journal","storybook"].includes(manifest.theme))
     throw Error("Expected only theme (journal or storybook) and images in images.json");
   const {theme,images} = manifest;
@@ -102,7 +125,13 @@ export function illustrate(story, directory, candidate, reviewImages = false) {
       if (names.has(key)) throw Error(path+" repeats a marker on the same picture");
       names.add(key);
     }
-    const sourceBytes = localFile(directory,file,4*1024*1024);
+    assets.set(file,{caption,exitMarkers,objectTargets:image.objectTargets ?? [],loopStart,stillAt});
+  });
+  function add(file,sourceBytes) {
+    if (sourceBytes.length > 4*1024*1024) throw Error("Picture exceeds 4 MiB: "+file);
+    const asset = assets.get(file);
+    const {loopStart,stillAt} = asset;
+    const video = mediaFile(file,".webm");
     // Use the same anonymous stream in builds, play and review. Never expose
     // export notes or container attachments to a player.
     const bytes = video ? reviewWebM(sourceBytes,loopStart,stillAt) : sourceBytes;
@@ -110,11 +139,11 @@ export function illustrate(story, directory, candidate, reviewImages = false) {
     if (total > 24*1024*1024) throw Error("The picture set exceeds 24 MiB");
     if (!video && (bytes.length < 20 || bytes.toString("latin1",0,4) !== "RIFF" ||
         bytes.readUInt32LE(4) !== bytes.length-8 || bytes.toString("latin1",8,12) !== "WEBP"))
-      throw Error(here+".file is not a WebP file: "+file);
+      throw Error("Picture is not a WebP file: "+file);
     // Review expires even on metadata edits. Saves depend only on playable data.
     hash.update(createHash("sha256").update(reviewImages ? sourceBytes : bytes).digest());
-    assets.set(file,{caption,bytes,exitMarkers,objectTargets:image.objectTargets ?? [],loopStart,stillAt});
-  });
+    asset.bytes = bytes;
+  }
   // Give the model the names it can attach to exits at each location. The
   // coordinates and which views carry those markers are presentation details.
   for (const image of catalog) {
@@ -129,7 +158,8 @@ export function illustrate(story, directory, candidate, reviewImages = false) {
     if (names.size) image.markers = [...names];
   }
   if (Buffer.byteLength(JSON.stringify(catalog)) > 12000) throw Error("Image briefing exceeds 12,000 bytes");
-  return {...story,hash:hash.digest("hex"),art:{theme,images:catalog,assets,reverseViews,manifest}};
+  const finish = () => ({...story,hash:hash.digest("hex"),art:{theme,images:catalog,assets,reverseViews,manifest}});
+  return {files:assets.keys(), add, finish};
 }
 
 function resolveMarkers(markers,scene,handout) {

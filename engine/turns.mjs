@@ -210,6 +210,7 @@ export async function submit(session, request, respond, images = undefined) {
 
 // Both session owners apply the same move. The caller decides how much history
 // to retain and where to store undo points. Only two exchanges reach the GM.
+/** @param {SceneImage[]} [images] @param {string[]} [solved] */
 export async function advance(session, text, respond, images = undefined, solved = []) {
   if (!bounded(text, limits.text)) throw new Error('Invalid Thinking command.');
   const recent = session.history.slice(-2).map(({ text, reply }) => ({ text, reply }));
