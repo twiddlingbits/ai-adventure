@@ -56,7 +56,7 @@ function reports(projectDir) {
   return directory;
 }
 
-export function playtestHistory(projectDir, sourceDir = projectDir) {
+export function playtestHistory(projectDir, sourceDir = projectDir, maxOpen = Infinity) {
   const directory = reports(projectDir);
   // An installed game can sit inside an unrelated checkout owned by the player.
   const git = sourceDir === null ? {commit:null,dirty:null} : revision(sourceDir);
@@ -70,12 +70,17 @@ export function playtestHistory(projectDir, sourceDir = projectDir) {
     closeSync(run.file);
   }
 
-  /** @type {import("../game-server/handler.mjs").PlaytestObserver} */
+  /** @type {import("../session/types.js").PlaytestObserver} */
   function record(row, {session,story,storyHash,model,revision}) {
     const time = new Date().toISOString();
     let opening;
-    if (row.phase === "start" || row.phase === "restore") {
+    // Shared browser visits and restarts have no durable tab identity. Bound
+    // open files and let a returning player continue in a new private report.
+    const continuing = maxOpen !== Infinity && !runs.has(session) &&
+      (row.phase === "move" || row.phase === "undo");
+    if (row.phase === "start" || row.phase === "restore" || continuing) {
       finish(session);
+      if (runs.size >= maxOpen) finish(runs.keys().next().value);
       const id = randomUUID();
       const path = join(reports(projectDir), time.replaceAll(":","-") + "-" + id + ".jsonl");
       // Never reopen a report by pathname. A failed or redirected write must
@@ -83,13 +88,16 @@ export function playtestHistory(projectDir, sourceDir = projectDir) {
       const file = openSync(path,"wx",0o600);
       // A restored checkpoint can come from a different run or host. Keep
       // turn indices aligned without claiming to have witnessed earlier moves.
-      runs.set(session, {file, seq:0, branch:Array(row.turn).fill(null), revisions:new Map()});
+      const prior = continuing && row.phase === "undo" ? row.turn + 1 : row.turn;
+      runs.set(session, {file, seq:0, branch:Array(prior).fill(null), revisions:new Map()});
       opening = {id, story, storyHash, git, toolkit, model};
     }
     const run = runs.get(session);
     const listen = row.phase==="listen";
     if (listen && !run?.revisions.has(revision)) return;
     if (!run) throw Error("No open playtest report.");
+    runs.delete(session);
+    runs.set(session,run);
     const undo = row.phase === "undo";
     const seq = ++run.seq;
     const parent = listen ? run.revisions.get(revision) : run.branch.at(-1) ?? null;

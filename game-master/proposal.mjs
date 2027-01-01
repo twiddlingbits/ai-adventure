@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { TurnError } from "../game-server/failure.ts";
+import { TurnError } from "./failure.ts";
 import { validEnvelope, validScene } from "../engine/turns.mjs";
 import { applyBatch } from "../engine/notebook-edits.mjs";
 

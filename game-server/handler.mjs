@@ -58,11 +58,9 @@ function hostedModels(apiKey, baseUrl, reserve, onPlaytest) {
 // The function entry point verifies the public host and request origin. Guest
 // identity comes only from a random server-issued cookie in this engine's scope.
 /**
- * @typedef {{session:string,revision:string,story?:string,storyHash?:string,model?:string}} PlaytestContext
- * @typedef {(event:{phase:string,turn:number}, context:PlaytestContext) => void} PlaytestObserver
  * @param {{stories: object[], store: import("./storage/index.ts").Store<any>,
  *  speech?:import("../session/performance.mjs").Speech,
- *  onPlaytest?:PlaytestObserver,
+ *  onPlaytest?:import("../session/types.js").PlaytestObserver,
  *  newGuest?: () => Promise<boolean>, reserve: () => Promise<boolean>, apiKey: string, baseUrl?: string}} options
  * @returns {(request: Request) => Promise<Response>}
  */

@@ -1,3 +1,4 @@
+import { previewCopy } from "../cli/preview-copy.mjs";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
@@ -14,18 +15,12 @@ const types = { ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg
 // Build an exact route table once. No request path is ever opened as a file.
 function playerAssets(directory, story, assistant, embedded, voice) {
   const assets = new Map();
-  const label = embedded ? "Game Master" : assistant ? (voice ? "Your coding assistant" : "Your coding assistant · no API key") : "OpenAI · paid API";
-  const context = "the full module and private notebook";
-  const charges = "Starting or restarting a story and making moves use paid requests.";
-  const disclosure = embedded ? "Choose your next move." : assistant
-    ? `Keep your assistant running. It receives your moves and ${context}. Progress lasts until you stop this preview.`
-    : `OpenAI receives your moves and ${context}. ${charges} Progress lasts until you stop this preview.`;
+  const {label,disclosure} = previewCopy(assistant,voice,embedded);
   const html = readFileSync(join(directory, "index.html"), "utf8")
     .replaceAll("__PLAYER_TITLE__", embedded ? "Local game" : "Local preview")
     .replace("__GM__", assistant ? "assistant" : "openai")
     .replace("__GM_LABEL__", label)
-    .replace("__DISCLOSURE__", disclosure + (voice
-      ? " Listening sends spoken text and acting cues to ElevenLabs. New recordings use credits." : ""));
+    .replace("__DISCLOSURE__", disclosure);
   assets.set("/index.html", ["text/html; charset=utf-8", html]);
   assets.set("/", assets.get("/index.html"));
   for (const file of JSON.parse(readFileSync(join(directory, "assets.json"), "utf8"))) {

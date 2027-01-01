@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-type Asset = {bytes:Uint8Array, caption?:string};
-type Illustration = {kind:"image"|"video", ref:string, caption?:string};
+type Asset = {bytes:Uint8Array, caption?:string, loopStart?:number, stillAt?:number};
+type Illustration = {kind:"image"|"video", ref:string, caption?:string, loopStart?:number, stillAt?:number};
 
 // One capability set per accepted position. The checkpoint records selections,
 // never references that would let a different player use a previous session.
@@ -15,6 +15,8 @@ export function illustrationAccess(assets?:Map<string,Asset>) {
     if (!asset) throw Error("Missing illustration.");
     if (!issued.has(file)) issued.set(file,{
       kind:file.endsWith(".webm") ? "video" : "image", ref:randomUUID(),
+      ...(asset.loopStart !== undefined && {loopStart:asset.loopStart}),
+      ...(asset.stillAt !== undefined && {stillAt:asset.stillAt}),
       ...(asset.caption && {caption:asset.caption}),
     });
     return {...issued.get(file)!};

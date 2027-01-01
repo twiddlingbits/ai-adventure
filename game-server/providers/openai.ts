@@ -1,4 +1,4 @@
-import { TurnError } from "../failure.ts";
+import { TurnError } from "../../game-master/failure.ts";
 
 export const openAIModels = ["gpt-5.4-mini", "gpt-6-luna", "gpt-6.1-terra"] as const;
 export type Model = typeof openAIModels[number];

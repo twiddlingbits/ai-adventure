@@ -21,7 +21,7 @@ const help = `AI Adventure Kit
   aak test [folder]
   aak build [folder] [--out <output-root>]
   aak play [folder] [--plain | --ansi] [--images | --ansiart] [--recorded] [--voice] [--sfx] [--ambience] [--audio] [--assistant | --openai] [--playtest]
-  aak serve [folder] [--port <number>] [--assistant | --openai] [--playtest] [--voice]
+  aak serve [folder] [--uai] [--port <number>] [--assistant | --openai] [--playtest] [--voice]
   aak prepare-voice [folder] [--file file.mp3] [--generate] [--export]
   aak prepare-effect [folder] --file <file.mp3> --kind <ambience|event> --text <prompt> --duration <seconds> [--music] [--generate]
   aak voices [folder] --search <words> [--shared] [--page <token>]
@@ -109,7 +109,9 @@ async function play(dir, options, browser) {
       const { runTerminal } = await import("../player/terminal/host.mjs");
       return await runTerminal(dir,{...options,tools,speech},send,bridge);
     }
-    const { startPreviewServer } = await import("../game-server/preview-server.mjs");
+    const { startPreviewServer } = options.uai
+      ? await import("./shared-preview.mjs")
+      : await import("../game-server/preview-server.mjs");
     server = await startPreviewServer(dir, { send, port, assistant: !options.openai, playtest:options.playtest, speech });
     if (server.playtestDirectory) console.error("Private playtest history (one file per game):", server.playtestDirectory);
   } catch (error) {
@@ -145,7 +147,7 @@ async function main([command, ...args]) {
     "prepare-voice":{generate:boolean,file:string,export:boolean},
     "prepare-effect":{music:boolean,file:string,kind:string,text:string,duration:string,generate:boolean},
     play:{...gm,plain:boolean,ansi:boolean,images:boolean,ansiart:boolean,
-      recorded:boolean,sfx:boolean,ambience:boolean,audio:boolean}, serve:{...gm,port:string} };
+      recorded:boolean,sfx:boolean,ambience:boolean,audio:boolean}, serve:{...gm,port:string,uai:boolean} };
   if (!Object.hasOwn(flags,command)) throw Error(help);
   const {values,positionals} = parseArgs({ args, options:flags[command], allowPositionals:command !== "guide" });
   if (positionals.length > 1 || (values.assistant && values.openai)) throw Error(help);

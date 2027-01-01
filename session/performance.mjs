@@ -245,7 +245,7 @@ function observeStream(result,observe) {
   }),{headers:result.headers,status:result.status});
 }
 
-export async function speechResponse(provider,stories,owner,row,p) {
+export async function speechResponse(provider,stories,owner,row,p,signal) {
   const error = status => Response.json({error:status===429 ? "budget" : "unavailable"},
     {status,headers:{"Cache-Control":"private, no-store"}});
   if (!row?.game || p?.action!=="speak" || Object.keys(p).length!==3) return error(404);
@@ -275,7 +275,7 @@ export async function speechResponse(provider,stories,owner,row,p) {
       const detail = speechFailure(failure);
       if (detail) voices.failure = detail;
       const log = effect ? {effects:{[p.target.effect]:effect.file,...timing}} : {voices:{...voices,...timing}};
-      provider.onListen({phase:"listen",turn:saved.state.history.length,...log},
+      provider.onListen({phase:"listen",turn:saved.state.turn ?? saved.state.history.length,...log},
         {session:owner,revision:row.revision});
     } catch { console.warn("Could not record private playback observation."); }
   }
@@ -295,6 +295,8 @@ export async function speechResponse(provider,stories,owner,row,p) {
     voices.parts = voices.parts.map((part,i)=>({...part,...(records[i] ?
       {clip:shortId(records[i].bytes)} : {performer:shortId(segments[i].voice)})}));
     const mixed = records.some(Boolean);
+    // Casting may have yielded while the listener left this position.
+    signal?.throwIfAborted();
     const result = await speech.speak(scope,segments,source=>{
       voices.source = mixed && source==="live" ? "mixed" : source;
     });
@@ -309,6 +311,7 @@ export async function speechResponse(provider,stories,owner,row,p) {
     }
     return provider.onListen ? observeStream(result,observe) : result;
   } catch (failure) {
+    if (signal?.aborted) { observe("cancelled"); signal.throwIfAborted(); }
     observe(failure?.status===429 ? "budget" : "failed",failure);
     return error(failure?.status===429 ? 429 : 503);
   }

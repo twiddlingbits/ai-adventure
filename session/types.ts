@@ -1,6 +1,11 @@
 import type { readThinkingFolder } from "../adventure/read-folder.mjs"
 import type { Speech } from "./performance.mjs"
-import type { PlaytestObserver } from "../game-server/handler.mjs"
+
+// Private observation after a committed action, independent of any transport.
+export type PlaytestContext = {
+  session:string, revision:string, story?:string, storyHash?:string, model?:string
+}
+export type PlaytestObserver = (event:{phase:string, turn:number}, context:PlaytestContext) => void
 
 /** A single accepted revision authorizes each reference. No disk paths or credentials. */
 export type Illustration = {

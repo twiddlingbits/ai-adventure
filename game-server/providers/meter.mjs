@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { TurnError } from "../failure.ts";
+import { TurnError } from "../../game-master/failure.ts";
 
 const trials = {"04A":1, "04B":2, "04C":3, "04C-play":4, "04D":5, "04G":6};
 

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readResponses } from "../game-server/providers/openai.ts";
-import { TurnError } from "../game-server/failure.ts";
+import { TurnError } from "./failure.ts";
 import { instructions, illustratedInstructions, judge } from "./proposal.mjs";
 import { requestTimeout, runTool, thinkingTools, toolLimit } from "./tools.mjs";
 import { playtestInstructions, readPlaytest } from "../session/playtest.mjs";

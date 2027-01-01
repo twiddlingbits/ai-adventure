@@ -102,15 +102,20 @@ test("a standalone card needs no listing and a cover alone does not mean illustr
   const card = storyCard(item, false, null);
   const copy = card.children.find(el => el.className === "card-copy");
   assert.deepEqual(copy.children.map(el => el.textContent), ["A Thinking adventure", "Cave"]);
+  const exact = Object.freeze({...item, updated:"2026-12-31"});
+  assert.equal(storyCard(exact,false,null).children.find(el=>el.className==="card-copy").children[1].textContent,"Cave (2026)");
+  assert.equal(exact.updated,"2026-12-31");
   const dated = storyCard({...item, description:"Go.", updated:"1977"}, false, null);
   const info = dated.children.find(el=>el.className === "card-copy").children;
-  assert.equal(info.find(el=>el.className === "card-estimates").textContent,"Updated 1977 · Text only");
+  assert.equal(info[1].textContent,"Cave (1977)");
+  assert.equal(info.find(el=>el.className === "card-estimates").textContent,"Text only");
   const listed = storyCard({...item, description:"Find the cave.", cover:"thinking-cave.webp",
     difficulty:"Hard",duration:"20 min", updated:"2026-12", illustrated:false}, false, null);
   assert.equal(listed.children[0].src, "/covers/thinking-cave.webp");
   const details = listed.children.find(el => el.className === "card-copy").children;
+  assert.equal(details[1].textContent,"Cave (2026)");
   assert.equal(details.find(el => el.className === "card-description").textContent, "Find the cave.");
-  assert.equal(details.find(el => el.className === "card-estimates").textContent, "Hard · 20 min · Updated 2026-12 · Text only");
+  assert.equal(details.find(el => el.className === "card-estimates").textContent, "Hard · 20 min · Text only");
 });
 
 test("offline cards show only public listings and cannot replace a successful retry", async t => {

@@ -63,7 +63,7 @@ export function sessionActions(stories, provider) {
       story:story.id, opening:state.opening,
       scene:story.art ? {...state.scene,exits:state.scene.exits.map(exit=>exit.label)} : state.scene,
       history:state.history, outcome:state.outcome,
-      canUndo:state.checkpoints.length > 0, paused:!!saved.paused,
+      canUndo:!!state.checkpoints?.length, paused:!!saved.paused,
     } : null;
   }
 
@@ -98,9 +98,8 @@ export function sessionActions(stories, provider) {
     return {model,fast,starting,playerName,story,state,cast,ambience};
   }
 
-  function play(p, command, audit) {
-    const {state,story,model,fast,playerName} = command;
-    if (p.action === "undo") return undo(state);
+  function responder(command, audit) {
+    const {story,model,fast,playerName} = command;
     const narration = story.narration?.choices;
     const capture = provider.speech || narration?.length || story.effects ? (directions,effects) => {
       if (provider.speech || narration?.length) command.performance = directions;
@@ -115,7 +114,13 @@ export function sessionActions(stories, provider) {
       capture.cast = command.cast;
       command.casting = provider.speech?.casting;
     }
-    const respond = provider.respond(story,audit,model,fast,playerName,capture);
+    return provider.respond(story,audit,model,fast,playerName,capture);
+  }
+
+  function play(p, command, audit) {
+    const {state,story} = command;
+    if (p.action === "undo") return undo(state);
+    const respond = responder(command,audit);
     if (p.action === "start") return start(respond,story.art?.images);
     return submit(state, {id:p.id, text:p.text}, respond,story.art?.images);
   }
@@ -132,8 +137,8 @@ export function sessionActions(stories, provider) {
     if (!provider.onPlaytest) return;
     try {
       const changed = command.starting ? null : command.state.scene.objective !== saved.state.scene.objective;
-      await provider.onPlaytest({phase, turn:game.history.length, outcome:game.outcome,
-        state:playtestState(game,changed), ...playtestImages(game),
+      await provider.onPlaytest({phase, turn:saved.state.turn ?? game.history.length, outcome:game.outcome,
+        state:playtestState(game,changed,saved.state.solved?.length), ...playtestImages(game),
         ...playtestVoices(command.story,saved,!!provider.speech), ...effectNotes(saved), playtest:notes},
         {session:owner,story:saved.id,storyHash:saved.hash,model:command.model,revision});
     } catch {
@@ -141,5 +146,5 @@ export function sessionActions(stories, provider) {
     }
   }
 
-  return {publicGame,view,picture,prepare,play,save,observe};
+  return {publicGame,view,picture,prepare,responder,play,save,observe};
 }

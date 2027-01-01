@@ -19,13 +19,13 @@ Omit player names, commands, transcripts, hidden answers, notebook text and priv
 
 // State facts for comparison, never the wording of a task, item or puzzle.
 // Positions start at one so a tester can match them to the lists on screen.
-export function playtestState({theme, scene, history}, objectiveChanged) {
+export function playtestState({theme, scene, history}, objectiveChanged, solved) {
   const state = {objectiveChanged, optionalObjectives:scene.optionalObjectives.length,
     exits:scene.exits.length, inventory:scene.inventory.length};
   if (!theme) return state;
   const unpictured = items => items.flatMap((item, index) => item.image === null ? [index + 1] : []);
   return {...state, nearby:scene.visibleObjects.length,
-    puzzlesSolved:history.reduce((count, turn) => count + (turn.newlySolved?.length ?? 0), 0),
+    puzzlesSolved:solved ?? history.reduce((count, turn) => count + (turn.newlySolved?.length ?? 0), 0),
     unpictured:{nearby:unpictured(scene.visibleObjects), inventory:unpictured(scene.inventory)}};
 }
 

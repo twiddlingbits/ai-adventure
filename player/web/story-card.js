@@ -66,10 +66,11 @@ export function storyCard(item,resume,open) {
     } else card.append(image);
   }
   const copy = el('div','card-copy');
-  copy.append(el('p','card-kicker','A Thinking adventure'),el('h3','',item.title));
+  const title = item.updated ? item.title + ' (' + item.updated.slice(0,4) + ')' : item.title;
+  copy.append(el('p','card-kicker','A Thinking adventure'),el('h3','',title));
   if (item.description) {
     const media = [item.illustrated && 'Illustrations',item.video && 'Video',item.sound && 'Audio'].filter(Boolean);
-    const details = [item.difficulty,item.duration,item.updated && 'Updated '+item.updated,...(media.length ? media : ['Text only'])];
+    const details = [item.difficulty,item.duration,...(media.length ? media : ['Text only'])];
     copy.append(el('p','card-estimates',details.filter(Boolean).join(' · ')),
       el('p','card-description',item.description));
   }
@@ -77,7 +78,7 @@ export function storyCard(item,resume,open) {
     const start = el('button','primary',resume ? 'Resume journey' : 'Begin the story');
     start.id = primaryId;
     start.type = 'button';
-    start.setAttribute('aria-label',(resume ? 'Resume ' : 'Begin ') + item.title + ' · Thinking');
+    start.setAttribute('aria-label',(resume ? 'Resume ' : 'Begin ') + title + ' · Thinking');
     start.addEventListener('click',open);
     copy.append(start);
   }

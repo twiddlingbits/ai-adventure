@@ -1,4 +1,4 @@
-import { TurnError } from "../game-server/failure.ts";
+import { TurnError } from "./failure.ts";
 import { instructions, illustratedInstructions, judge } from "./proposal.mjs";
 
 // A language-only host offers one JSON reply per request, without provider

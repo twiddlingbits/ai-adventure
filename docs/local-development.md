@@ -74,3 +74,18 @@ Use `npm run test:catalog` to run just the Thinking catalog suites. Use `npm run
 For every new Thinking game, maintainers add a sample scene in `tests/opening.json` beside the module before release. The offline checks open every listed game with its sample scene and simulate a move. Rehearse fictional outcomes separately with a Game Master.
 
 `npm test` includes the publisher games when present. All three commands read your local checkout without fetching or changing it. [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit#test-classic-adventure-kit) runs the same commands for the Classic games. The website is a separate project.
+
+### Rehearse the shared browser player locally
+
+Use a reviewed local build of Universal Adventure Interface that includes the browser assets and the `/server`, `/web` and `/walk` exports. Install its archive in this development checkout. Leave the package manifest and lockfile unchanged. The rehearsal is opt-in. Plain `aak serve` continues to use the native preview.
+
+```powershell
+npm install --offline --ignore-scripts --no-save --package-lock=false --no-audit --no-fund ./path-to-local-uai.tgz
+$env:AI_ADVENTURE_CATALOG = 'C:/lantern-games'
+npm run test:uai
+node tests/uai/dragon-preview.mjs
+```
+
+Open the printed loopback address. Choose **Begin**, **Listen**, **Climb** and **Undo**. This rehearsal uses the published game's media and scripted answers. It needs no keys. Stop the server with Ctrl+C.
+
+For a game with your coding assistant, use `node cli/main.mjs serve templates/the-last-ferry --uai`. Keep the assistant running in the adventure folder for the usual `aak gm` exchange. Starting the server and opening its page make no Game Master request. Begin starts play. The optional `--openai` and `--voice` flags can incur charges. Use `--playtest` for private observations. See [what the offline checks cover](build-plans/uai-8/RESULTS.md).

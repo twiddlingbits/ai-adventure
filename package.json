@@ -14,7 +14,7 @@
     "build:adventure": "node scripts/build-adventure.mjs",
     "preview": "vite preview",
     "test": "npm run build && node scripts/run-tests.mjs",
-    "test:uai": "tsc --ignoreConfig --types node --target es2023 --module nodenext --allowImportingTsExtensions --noEmit --allowJs --strict --skipLibCheck tests/uai/contract.ts && node --test tests/uai/reference.mjs tests/uai/session.test.mjs tests/uai/illustrations.test.mjs",
+    "test:uai": "tsc --ignoreConfig --types node --target es2023 --module nodenext --allowImportingTsExtensions --noEmit --allowJs --strict --skipLibCheck tests/uai/contract.ts && node --test tests/uai/reference.mjs tests/uai/session.test.mjs tests/uai/illustrations.test.mjs tests/uai/shared-preview.mjs tests/uai/walk.mjs",
     "test:catalog": "npm run build && node scripts/run-tests.mjs --catalog-only",
     "test:all": "npm run build && node scripts/run-tests.mjs --require-catalog"
   },

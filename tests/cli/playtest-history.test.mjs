@@ -123,3 +123,25 @@ test("private reports reject a redirected folder before opening a file", t => {
   assert.throws(()=>playtestHistory(root),/local directory/);
   assert.deepEqual(readdirSync(other),[]);
 });
+
+test("bounded preview histories keep active tabs, rotate returning ones and ignore expired listens", t=>{
+  const root = temporary(t);
+  const history = playtestHistory(root,root,2);
+  try {
+    const other = {...context,session:"other",revision:"old"};
+    history.record(event("start",0),context);
+    history.record(event("start",0),other);
+    history.record(event("move",1),context);
+    history.record(event("start",0),{...context,session:"third"});
+    history.record({phase:"listen",turn:0,voices:{status:"served"}},other);
+    history.record(event("move",2),context);
+    history.record(event("move",1),{...other,revision:"new"});
+    history.record(event("undo",0),other);
+    const rows = records(history.directory).sort((a,b)=>a.length-b.length);
+    assert.deepEqual(rows.map(file=>file.map(row=>row.phase)),
+      [["start"],["start"],["move","undo"],["start","move","move"]]);
+    assert.equal(rows[2][0].parent,null);
+    assert.equal(rows[2][1].restored,null);
+    assert.equal(new Set(rows.map(file=>file[0].run.id)).size,4);
+  } finally { history.close(); }
+});

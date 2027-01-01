@@ -85,25 +85,14 @@ async function createSession(source:Source, {callLanguageModel}:Services = {}) {
     ...(images && {openMedia:(ref:string, signal:AbortSignal) => media.openMedia(ref,signal)}),
     async start({signal}:Options = {}) {
       if (current) throw Error("This adventure has already started.");
-      return perform(signal, async gm => {
-        const {scene, opening, memory, outcome} = await start(gm,images);
-        const next = {scene, opening, memory, outcome, turn:0, history:[], ...(images && {solved:[]})};
-        return {next, extra:{}};
-      });
+      return perform(signal, gm => playPosition(undefined, undefined, gm, images));
     },
     async submit(input:{kind:string, text?:string}, {signal}:Options = {}) {
       const before = current;
       if (before?.outcome !== "playing" || input?.kind !== "line") throw Error("Expected a line during play.");
       const text = input.text;
-      if (!validMoveText(text)) throw Error("Invalid Thinking command.");
-      return perform(signal, async gm => {
-        const {position, turn, createsUndoPoint} = await advance(before, text, gm, images, before.solved);
-        // Host history, transcripts and receipts do not belong in the checkpoint.
-        const next = {...position, turn:before.turn+1, history:[...before.history, turn].slice(-2),
-          ...(images && {solved:[...before.solved!, ...(turn.newlySolved ?? [])]}),
-          ...(before.turn === 0 && {opening:before.opening})};
-        return {next, extra:{createsUndoPoint}};
-      });
+      if (typeof text !== "string" || !validMoveText(text)) throw Error("Invalid Thinking command.");
+      return perform(signal, gm => playPosition(before, text, gm, images));
     },
     snapshot() {
       available();
@@ -122,7 +111,29 @@ async function createSession(source:Source, {callLanguageModel}:Services = {}) {
   };
 }
 
-function validPosition(position:Position, images?:SceneImage[]) {
+// The portable service and the configured author preview share one position model.
+// Undo history, command receipts and rendering belong to their host.
+type Responder = Parameters<typeof advance>[2];
+export function playPosition(before:undefined, text:undefined, gm:Responder, images?:SceneImage[]):
+  Promise<{next:Position, extra:{}}>;
+export function playPosition(before:Position, text:string, gm:Responder, images?:SceneImage[]):
+  Promise<{next:Position, extra:{createsUndoPoint:boolean}}>;
+export async function playPosition(before:Position|undefined, text:string|undefined,
+    gm:Responder, images?:SceneImage[]) {
+  if (!before) {
+    const {scene, opening, memory, outcome} = await start(gm,images);
+    const next = {scene, opening, memory, outcome, turn:0, history:[], ...(images && {solved:[]})};
+    return {next, extra:{}};
+  }
+  const {position, turn, createsUndoPoint} = await advance(before, text!, gm, images, before.solved);
+  // Host history, transcripts and receipts do not belong in the checkpoint.
+  const next = {...position, turn:before.turn+1, history:[...before.history, turn].slice(-2),
+    ...(images && {solved:[...before.solved!, ...(turn.newlySolved ?? [])]}),
+    ...(before.turn === 0 && {opening:before.opening})};
+  return {next, extra:{createsUndoPoint}};
+}
+
+export function validPosition(position:Position, images?:SceneImage[]) {
   const {turn, history, scene, outcome, memory, opening} = position ?? {};
   const text = (s:unknown, max:number) => typeof s === "string" && !!s.trim() && s.length <= max;
   const known = (file:string, kind:string) => images?.some(item => item.kind === kind && item.file === file);
@@ -153,7 +164,7 @@ function reply({outcome, history, opening}:Position, picture:Picture) {
   return {status:outcome === "playing" ? "ok" as const : "ended" as const, ...ending(outcome), parts};
 }
 
-function view(title:string, picture:Picture, current?:Position) {
+export function view(title:string, picture:Picture, current?:Position) {
   if (!current) return {title, screen:"ready" as const, input:{kind:"none" as const}};
   const {scene, turn, outcome} = current;
   const playing = outcome === "playing";
