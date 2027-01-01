@@ -1,6 +1,6 @@
 # Describing AI Adventure Kit
 
-Choose one description for a README, listing or announcement. Each stands on its own. Use the sections below for additional context when it helps your readers.
+Use this copy for the UAI release. Choose one description for a README, listing or announcement. Each stands on its own. Use the sections below for additional context when it helps your readers.
 
 ## One-sentence description
 
@@ -18,9 +18,11 @@ You decide how much design help you want from a desktop AI assistant. You can ma
 
 If you want creative help, ask the assistant to develop a character, suggest a puzzle or playtest an unexpected solution. With the right tools, it can also generate illustrations, video, voices and sound effects under your direction.
 
-During play, the harness gives the Game Master a private notebook, a note editor and a calculator. The kit handles saves, undo and media playback, including narration and background music.
+During play, the harness gives the Game Master a private notebook, a note editor and a calculator.
 
-The kit includes a sample adventure, author guides, command-line tools, a browser player and a game server. Run your game locally, embed it in your app or website, or submit it for free publication on [Take a Lantern](https://www.takealantern.com/) by opening a pull request in the [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog#submit-an-adventure).
+AI Adventure Kit supports the [Universal Adventure Interface (UAI)](https://github.com/twiddlingbits/universal-adventure-interface). You can list your game in the [Universal Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog) and bring the same adventure to a terminal, your own app or [Take a Lantern](https://www.takealantern.com/) without rewriting it.
+
+The kit includes a sample adventure, author guides and command-line tools. It uses UAI’s terminal, browser player and game server. UAI handles saves and undo. The browser player handles media playback, including narration and background music.
 
 ## How the AI Game Master uses your module
 
@@ -34,7 +36,24 @@ Players can type commands throughout the game. In illustrated scenes they can al
 
 ## Take a Lantern
 
-[Take a Lantern](https://www.takealantern.com/) covers the cost of running the AI Game Master. Players need only a browser, with no AI subscription or API key. The [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog) lists games built with both [AI Adventure Kit](https://github.com/twiddlingbits/ai-adventure-kit) and [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit).
+[Take a Lantern](https://www.takealantern.com/) covers the cost of running the AI Game Master. Players need only a browser, with no AI subscription or API key. The [Universal Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog) lists games built with both [AI Adventure Kit](https://github.com/twiddlingbits/ai-adventure-kit) and [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit).
+
+To submit your adventure for free publication on Take a Lantern, open a [pull request in the Universal Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog#submit-an-adventure).
+
+## Try AI Adventure Kit
+
+[Play for free on Take a Lantern](https://www.takealantern.com/#adventures). Choose a Thinking adventure and the site supplies the AI Game Master.
+
+To play locally with your own AI service, follow these two steps.
+
+1. Make sure [Node.js](https://nodejs.org/en/download) is installed. If you need it, choose the LTS version.
+2. Open your terminal and run this command.
+
+   ```sh
+   npx universal-adventure-interface serve --engine ai-adventure-kit
+   ```
+
+UAI opens a browser showing games written with AI Adventure Kit. You can browse without a model. Starting a game requires a configured AI service and may incur charges.
 
 ## Project history
 
@@ -55,7 +74,8 @@ Anthony Wood wrote and published text adventures for the TRS-80 and Commodore 64
 | Authoring guides | [Write your own adventure](https://www.takealantern.com/authoring/index.html) |
 | Source code | [AI Adventure Kit on GitHub](https://github.com/twiddlingbits/ai-adventure-kit) |
 | npm package | [ai-adventure-kit](https://www.npmjs.com/package/ai-adventure-kit) |
-| UAI Adventure Catalog | [universal-adventure-catalog](https://github.com/twiddlingbits/universal-adventure-catalog) |
+| Universal Adventure Interface (UAI) | [universal-adventure-interface](https://github.com/twiddlingbits/universal-adventure-interface) |
+| Universal Adventure Catalog | [universal-adventure-catalog](https://github.com/twiddlingbits/universal-adventure-catalog) |
 | Releases | [GitHub Releases](https://github.com/twiddlingbits/ai-adventure-kit/releases) |
 | Project background | [About Take a Lantern](https://www.takealantern.com/about.html) |
 | Adventure game history | [History of Adventure](https://www.takealantern.com/history.html) |
