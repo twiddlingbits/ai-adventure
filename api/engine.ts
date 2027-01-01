@@ -1,3 +1,4 @@
+export { engine } from "../session/uai.ts";
 // The trusted host owns the session. Its UI receives only public views and replies.
 export { aboutEngine, createSession } from "../session/create-session.mjs";
 export type * from "../session/types.ts";

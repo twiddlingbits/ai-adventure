@@ -9,6 +9,7 @@
   "homepage": "https://github.com/twiddlingbits/ai-adventure-kit#readme",
   "type": "module",
   "engines": {"node": ">=24"},
+  "uai": {"engine":"./engine","extensions":[".aak.md"]},
   "bin": {"aak": "./cli/main.mjs"},
   "exports": {
     ".": "./api/index.mjs",

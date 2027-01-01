@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { publicStoryCard } from "../adventure/story-card.ts";
 import { pictureExitMarkers, pictureObjectTargets, pictureText, reverseView } from "../adventure/illustrations.mjs";
-import { start, submit, undo } from "../engine/turns.mjs";
+import { start, submit, undo, validMoveText } from "../engine/turns.mjs";
 import { audioView, publicCaptions, savedPerformance, playtestVoices } from "./performance.mjs";
 import { castBrief } from "./voice-selection.mjs";
 import { playtestImages, playtestState } from "./playtest.mjs";
@@ -21,8 +21,7 @@ export function valid(p, models) {
       (p.playerName === undefined || (typeof p.playerName === "string" &&
         p.playerName.length <= 32 && p.playerName.isWellFormed() && !/[\x00-\x1f\x7f]/.test(p.playerName))))
     || (p.action === "move" && n === fields &&
-      typeof p.text === "string" &&
-      p.text.length <= 1000 && p.text.trim().length > 0 && p.text.isWellFormed() && !p.text.includes("\0"));
+      validMoveText(p.text));
 }
 
 export function fingerprint(p) {

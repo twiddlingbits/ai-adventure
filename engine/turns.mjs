@@ -16,6 +16,10 @@ function bounded(value, limit) {
   return typeof value === 'string' && value.length <= limit && !!value.trim();
 }
 
+export function validMoveText(text) {
+  return bounded(text, limits.text) && text.isWellFormed() && !text.includes("\0");
+}
+
 function sceneText(value, limit) {
   return bounded(value, limit) && value.isWellFormed() && !/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(value);
 }
@@ -191,9 +195,25 @@ export async function submit(session, request, respond, images = undefined) {
   }
   if (session.outcome !== 'playing') throw new Error('Thinking session has ended.');
 
+  const solved = images === undefined ? [] : session.history.flatMap(turn => turn.newlySolved ?? []);
+  const {position, turn, createsUndoPoint} = await advance(session, text, respond, images, solved);
+  const next = {...structuredClone(session), ...position};
+  if (createsUndoPoint) {
+    next.checkpoints.push({
+      memory: session.memory, outcome: session.outcome, scene: structuredClone(session.scene), length: session.history.length,
+    });
+  }
+  next.history.push(turn);
+  next.ids.push(id);
+  return next;
+}
+
+// Both session owners apply the same move. The caller decides how much history
+// to retain and where to store undo points. Only two exchanges reach the GM.
+export async function advance(session, text, respond, images = undefined, solved = []) {
+  if (!bounded(text, limits.text)) throw new Error('Invalid Thinking command.');
   const recent = session.history.slice(-2).map(({ text, reply }) => ({ text, reply }));
   const previousScene = session.scene;
-  const solved = images === undefined ? [] : session.history.flatMap(turn => turn.newlySolved ?? []);
   // Keep long campaigns bounded in the model request. History retains every label.
   const progress = images === undefined ? {} : { puzzlesSolved: solved.slice(-32) };
   const context = recent.length < 2 ? { opening: session.opening } : {};
@@ -213,21 +233,13 @@ export async function submit(session, request, respond, images = undefined) {
   if (memory !== null && !bounded(memory, limits.memory))
     throw new Error('Invalid Thinking reply.');
 
-  const next = structuredClone(session);
-  next.memory = memory?.trim() ?? session.memory;
-  next.outcome = outcome;
-  next.scene = structuredClone(scene ?? previousScene);
-  if (next.memory !== session.memory || outcome !== session.outcome || handout !== null || newlySolved.length ||
-      !sameScene(next.scene, previousScene)) {
-    next.checkpoints.push({
-      memory: session.memory, outcome: session.outcome, scene: structuredClone(previousScene), length: session.history.length,
-    });
-  }
-  const examined = images !== undefined && !handout && examinedItem(response.examined, previousScene, next.scene);
-  next.history.push({ text, reply, ...(images !== undefined && { handout }),
-    ...(examined && { examined }), ...(newlySolved.length && { newlySolved }) });
-  next.ids.push(id);
-  return next;
+  const position = {memory: memory?.trim() ?? session.memory, outcome, scene: structuredClone(scene ?? previousScene)};
+  const createsUndoPoint = position.memory !== session.memory || outcome !== session.outcome ||
+    handout !== null || newlySolved.length > 0 || !sameScene(position.scene, previousScene);
+  const examined = images === undefined || handout ? undefined : examinedItem(response.examined, previousScene, position.scene);
+  const turn = { text, reply, ...(images !== undefined && { handout }),
+    ...(examined && { examined }), ...(newlySolved.length && { newlySolved }) };
+  return {position, turn, createsUndoPoint};
 }
 
 /** @param {Session} session @returns {Session} */

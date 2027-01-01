@@ -47,11 +47,15 @@ export function readModule(directory) {
   return parseModule(sourceFile(directory,"module.md").toString("utf8")).module;
 }
 
+export function moduleStory(text) {
+  const {id,title,module} = parseModule(text);
+  return {id,title,module,hash:createHash("sha256").update("thinking-gm-start\0").update(module).digest("hex")};
+}
+
 export function readThinkingFolder(directory,withPictures = true,{preparingNarration=false,reviewImages=false} = {}) {
   requireModule(directory);
-  const {id,title,module} = parseModule(sourceFile(directory,"module.md").toString("utf8"));
-  const story = {id,title, ...listingFor(directory), ...coverFor(directory,"thinking",id),
-    module, hash:createHash("sha256").update("thinking-gm-start\0").update(module).digest("hex")};
+  const base = moduleStory(sourceFile(directory,"module.md").toString("utf8"));
+  const story = {...base, ...listingFor(directory), ...coverFor(directory,"thinking",base.id)};
   const pictures = join(directory,"images");
   if (!withPictures) return story;
   const illustrated = existsSync(pictures) ? illustrate(story,pictures,undefined,reviewImages) : story;
