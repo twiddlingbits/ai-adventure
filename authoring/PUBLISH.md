@@ -46,7 +46,7 @@ Players with Node.js 24 or newer can launch your game in a modern shell. An acti
 
 ### Make the game package
 
-Start in a fresh distribution folder. Copy in `module.md` from [*The Last Ferry*](RPG.md#a-complete-module) and save this as `package.json`. Use your own npm username or organization instead of `your-name` and choose your own game name.
+Start in a fresh distribution folder. Copy in `module.aak.md` from [*The Last Ferry*](RPG.md#a-complete-module) and save this as `package.json`. Use your own npm username or organization instead of `your-name` and choose your own game name.
 
 ```json
 {
@@ -55,7 +55,7 @@ Start in a fresh distribution folder. Copy in `module.md` from [*The Last Ferry*
   "type": "module",
   "engines": { "node": ">=24" },
   "bin": { "the-last-ferry": "play.mjs" },
-  "files": ["play.mjs", "module.md"]
+  "files": ["play.mjs", "module.aak.md"]
 }
 ```
 
@@ -92,7 +92,7 @@ Sign in with `npm login` and publish the reviewed archive with `npm publish /pat
 This is the simplest way to share a link if you’re happy for your source to be public. [Take a Lantern](https://www.takealantern.com/) provides the browser player, the Game Master and the saves for published games. Neither you nor your players need to provide an API key.
 
 1. [Playtest the story](PLAY.md#test-a-change) yourself. Ask an AI assistant to play as a player without reading the module or a walkthrough.
-2. Prepare a [listing and cover](#write-a-catalog-listing). Put them in a top-level folder such as `the-last-ferry-thinking/` with `module.md` and the media your game uses. Keep the ID in the module unchanged. Leave `node_modules/`, `package.json`, `package-lock.json`, `AGENTS.md` and private files in your project.
+2. Prepare a [listing and cover](#write-a-catalog-listing). Put them in a top-level folder such as `the-last-ferry-thinking/` with `module.aak.md` and the media your game uses. Keep the ID in the module unchanged. Leave `node_modules/`, `package.json`, `package-lock.json`, `AGENTS.md` and private files in your project.
 3. Follow the [submission checklist](https://github.com/twiddlingbits/universal-adventure-catalog/blob/main/docs/contributing.md#submit-an-adventure) and open a pull request in the UAI Adventure Catalog. Describe what you and the AI tried. Include credits and permissions. Test files are optional.
 
 The maintainers review your game, add it to the menu, test it on the website and publish it in a separate release.
@@ -101,19 +101,30 @@ For generated art, check the [prompt history](ILLUSTRATIONS.md#keep-a-prompt-his
 
 ### Write a catalog listing
 
-Take a Lantern requires `listing.json` beside `module.md`. Standalone games can omit it. Without a listing, the menu has no public description.
+Standalone play needs only `module.aak.md`. For Take a Lantern, put `listing.json` beside it. A host can use this public information to display the game and choose an engine before it reads any private story text.
 
-Include exactly these three fields.
+Include all ten fields. Here’s the listing for *The Last Ferry*.
 
 ```json
 {
-  "description": "Two letters to deliver before high tide.\nThe mail boat is about to leave.",
+  "id": "the-last-ferry",
+  "edition": "thinking",
+  "title": "The Last Ferry",
+  "engine": "ai-adventure-kit/engine",
+  "entry": "module.aak.md",
+  "requires": ["ai"],
+  "description": "The last ferry is pulling away. Can you catch the captain’s attention and help the postman save his letters?",
   "difficulty": "Moderate",
-  "duration": "10–20 min"
+  "duration": "10–20 min",
+  "updated": "2026-12-30"
 }
 ```
 
-Give the player a reason to start without revealing the solution. Use `\n` inside the JSON string for a line break. Pick [Easy, Moderate, Hard or Expert](FIRST-GAME.md#how-hard-should-the-game-be) for the main route. Give a time estimate on one line, up to 40 characters. Leave the ID and title in the story file.
+Copy `id` and `title` from the [module header](MODULE.md#write-for-the-game-master). Keep `edition`, `engine`, `entry` and `requires` as shown for a Thinking game. The host supplies the AI service. Keep keys out of game files.
+
+Give the player a reason to start without revealing the solution. Use `\n` inside the JSON string for a line break. Pick [Easy, Moderate, Hard or Expert](FIRST-GAME.md#how-hard-should-the-game-be) for the main route. Give a time estimate on one line, up to 40 characters.
+
+Set `updated` to the date when this edition’s story, rules or in-game media last changed. Use a quoted string with the most precise date you know. For example, use `"2026"` if you know only the year, `"2026-12"` if you know the month or `"2026-12-30"` if you know the day. Use a valid Gregorian date in `YYYY`, `YYYY-MM` or `YYYY-MM-DD` form, with a year from `0001` through `9999`. Keep the date unchanged for packaging, file moves, reissues and metadata-only edits.
 
 Take a Lantern also requires `cover.webp` beside the story file. Choose a wide 16∶9 image of up to 4 MiB that leaves surprises for the player.
 

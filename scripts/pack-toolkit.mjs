@@ -22,7 +22,7 @@ const guides = ["README.md", "PLAY.md", "PLAYTEST.md", "PUBLISH.md",
   "FIRST-GAME.md", "MODULE.md", "PUZZLES.md", "RPG.md",
   "ILLUSTRATIONS.md", "VOICES.md", "NARRATION.md", "EFFECTS.md"];
 for (const path of ["LICENSE", "docs/project-description.md", ...guides.map(file => "authoring/" + file), "package/AUTHOR.md", "package/APPS.md", "package/UPGRADING.md",
-  ...["module.md","tests/rehearsal.md"].map(file => "templates/the-last-ferry/" + file),
+  ...["module.aak.md","tests/rehearsal.md"].map(file => "templates/the-last-ferry/" + file),
   "game-master/game-master.md", "game-master/illustrated-scene.md"]) {
   const source = join(root, path);
   if (realpathSync(source) !== source || !lstatSync(source).isFile()) throw Error("Expected a local file " + path);

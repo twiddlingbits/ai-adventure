@@ -6,7 +6,7 @@ description: Run a text adventure on your computer with AI Adventure Kit. Use yo
 
 # Play, test and share
 
-[Install the toolkit and create your adventure](./#playtest-your-own-adventure) first. In a terminal, open the folder that contains `module.md`. Use the same folder for every command on this page unless you’re developing the engine.
+[Install the toolkit and create your adventure](./#playtest-your-own-adventure) first. In a terminal, open the folder that contains `module.aak.md`. Use the same folder for every command on this page unless you’re developing the engine.
 
 ## Choose your Game Master
 
@@ -14,7 +14,7 @@ Both players use your coding assistant as Game Master by default (`--assistant`)
 
 > Be my Game Master. Read AGENTS.md and run the Game Master loop in this folder. Keep answering requests until I stop.
 
-**Prefer the OpenAI API?** Put `OPENAI_API_KEY=your-key-here` in a private `.env` beside `module.md`, replacing the placeholder yourself. Add `--openai` to your command, for example `npx aak play --openai` or `npx aak serve --openai`. OpenAI receives your moves and game context and bills your account.
+**Prefer the OpenAI API?** Put `OPENAI_API_KEY=your-key-here` in a private `.env` beside `module.aak.md`, replacing the placeholder yourself. Add `--openai` to your command, for example `npx aak play --openai` or `npx aak serve --openai`. OpenAI receives your moves and game context and bills your account.
 
 ## Choose where to play
 

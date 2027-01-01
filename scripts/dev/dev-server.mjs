@@ -31,7 +31,7 @@ export function thinkingServer(directory,provider,stories = browserStories()) {
   const audio = !!provider.speech || stories.some(s=>s.narration || s.effects);
   // Only offer the local filter when both published and test stories are present.
   const catalog = new Set(catalogFolders("thinking").map(dir=>
-    parseModule(sourceFile(dir,"module.md").toString("utf8")).id));
+    parseModule(sourceFile(dir,"module.aak.md").toString("utf8")).id));
   const published = stories.map(story=>story.id).filter(id=>catalog.has(id));
   const catalogIds = published.length && published.length < stories.length ? {thinking:published} : undefined;
   const covers = new Map();

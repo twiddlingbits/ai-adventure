@@ -14,7 +14,7 @@ Images follow the [same conventions as voices, narration and sound effects](MODU
 
 Use the included adventure, [The Last Ferry](FIRST-GAME.md#make-your-first-scene). The published games mentioned later are optional examples of more complex scenes.
 
-Make three WebP pictures and put them in `images/` beside `module.md`. These filenames are examples. You supply the art. The game chooses among finished pictures during play.
+Make three WebP pictures and put them in `images/` beside `module.aak.md`. These filenames are examples. You supply the art. The game chooses among finished pictures during play.
 
 - **`pier.webp`** shows the last ferry pulling away. Show the brass bell with an empty hook, the rope, the “RING FOR SERVICE” sign and the bench. Angle the open hamper so its contents are hidden.
 - **`bank.webp`** is the view back from the same spot. Show the near bank and the path to the pier. Keep the river behind the viewer.
@@ -50,7 +50,7 @@ To finish the scene, edit a copy of `pier.webp` to add the boat alongside. Give 
 
 ## Keep a prompt history
 
-Keep `ART-PROMPTS.md` beside `module.md`. Start it with the first generated illustration, including a cover. Use one heading per filename and **append a dated entry for every generation or edit**. Keep earlier attempts, especially the ones that taught you something. If a new file replaces an old one under the same name, identify both versions by a Git revision or a file digest. Keep large originals in your art workspace.
+Keep `ART-PROMPTS.md` beside `module.aak.md`. Start it with the first generated illustration, including a cover. Use one heading per filename and **append a dated entry for every generation or edit**. Keep earlier attempts, especially the ones that taught you something. If a new file replaces an old one under the same name, identify both versions by a Git revision or a file digest. Keep large originals in your art workspace.
 
 Record the exact prompt you sent, the tool and model if known, the reference images in order and what changed. Note the exported filename, review result and reason for keeping or rejecting it. For supplied art, credit the source and record permission to use it. Mark missing history as unknown. Never reconstruct a prompt from an illustration.
 
@@ -352,7 +352,7 @@ In a dark scene, decide which light sources still work. In *The Hollow That Answ
 
 ## Prepare the files
 
-Extend the [pier scene](MODULE.md#what-the-player-sees) to show the ferry when it returns. If you followed the earlier example, update the existing location entry in `images/images.json` and keep its filename. Add only the boat and timetable entries to the `images` array. If you’re starting here, use all three entries below. Give the captain a timetable to show on request and put its exact wording in `module.md`.
+Extend the [pier scene](MODULE.md#what-the-player-sees) to show the ferry when it returns. If you followed the earlier example, update the existing location entry in `images/images.json` and keep its filename. Add only the boat and timetable entries to the `images` array. If you’re starting here, use all three entries below. Give the captain a timetable to show on request and put its exact wording in `module.aak.md`.
 
 ```json
 {
@@ -494,7 +494,7 @@ Follow the [visual playtest checklist](PLAYTEST.md#inspect-the-pictures-on-every
 
 Use 1–64 unique filenames such as `basket-full.webp`. Before the extension, use 1–59 lowercase letters, digits or hyphens, beginning with a letter or digit. Use one line for each description (up to 320 characters) and text alternative (up to 1,000). The private list sent to the model can take up to 12,000 bytes. Keep both source and built `images.json` within 64 KiB, each WebP or WebM within 4 MiB and all pictures together within 24 MiB.
 
-Run `npx aak check` in the adventure folder. Then [playtest](PLAY.md) with the player window at both phone and laptop sizes. For an optional example of how a published game handles a changing view, explore the [pictures and scene descriptions in *Telling the Bees*](https://github.com/twiddlingbits/universal-adventure-catalog/tree/main/telling-the-bees-thinking/images).
+Run `npx aak check` in the adventure folder. Then [playtest](PLAY.md) with the player window at both phone and laptop sizes. If you have the `lantern-games` publisher source, compare the pictures and scene descriptions in `telling-the-bees-thinking/images/` to see how *Telling the Bees* handles a changing view.
 
 AI Adventure Kit finds the `images` folder automatically. After changing the pictures, restart the browser preview with `npx aak serve` and begin a fresh game. The checker verifies the list, file headers and references between pictures. Start twice to see whether the Game Master picks the right view and keeps hidden routes, items and handouts out of sight. Open each picture to see what it actually shows.
 

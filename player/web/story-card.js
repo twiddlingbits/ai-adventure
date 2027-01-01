@@ -69,7 +69,7 @@ export function storyCard(item,resume,open) {
   copy.append(el('p','card-kicker','A Thinking adventure'),el('h3','',item.title));
   if (item.description) {
     const media = [item.illustrated && 'Illustrations',item.video && 'Video',item.sound && 'Audio'].filter(Boolean);
-    const details = [item.difficulty,item.duration,...(media.length ? media : ['Text only'])];
+    const details = [item.difficulty,item.duration,item.updated && 'Updated '+item.updated,...(media.length ? media : ['Text only'])];
     copy.append(el('p','card-estimates',details.filter(Boolean).join(' · ')),
       el('p','card-description',item.description));
   }

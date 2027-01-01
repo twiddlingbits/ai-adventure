@@ -1,6 +1,6 @@
 # Play a Thinking adventure
 
-These commands assume an engine checkout. Run `npm ci` first. Examples using published games also need a [separate catalog checkout](../../docs/local-development.md#test-with-the-published-games). For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
+These commands assume an engine checkout. Run `npm ci` first. Examples using published games also need a [separate publisher checkout](../../docs/local-development.md#test-with-the-published-games). For standalone play see [the toolkit guide](../../authoring/README.md#playtest-your-own-adventure). You can use your coding assistant without an API key or choose paid OpenAI play with a private `.env` beside the story.
 
 **You can try any idea you can describe.** The Game Master reads a short adventure and remembers what you changed in a private notebook. Thinking lets the model judge the consequences and write down what changed.
 
@@ -8,7 +8,7 @@ These commands assume an engine checkout. Run `npm ci` first. Examples using pub
 
 ## Play in the browser
 
-From the project root, run `npm run dev`. Open the address printed in your terminal (normally `http://127.0.0.1:5188/`). Try the included text adventures *The Bell in the Fog* and *The Night Post*. A sibling [catalog](https://github.com/twiddlingbits/universal-adventure-catalog) adds illustrated adventures.
+From the project root, run `npm run dev`. Open the address printed in your terminal (normally `http://127.0.0.1:5188/`). Try the included text adventures *The Bell in the Fog* and *The Night Post*. A sibling `lantern-games` checkout adds the illustrated Thinking adventures listed in `uai.listings` in its `package.json`.
 
 
 During Thinking play, use **Game Master** to switch between **Astra** (low reasoning effort), **Terra High** and **Terra Low**. The choice applies to the next move and is remembered in this browser. Switching preserves the notebook and costs nothing. All three choices share the browser play budget.
@@ -24,11 +24,11 @@ A new browser starts with Astra. To change the initial choice, run `npm run dev 
 
 ### Pictures in The Dragon’s Small Lair
 
-The [module](https://github.com/twiddlingbits/universal-adventure-catalog/blob/main/the-dragons-small-lair-thinking/module.md) and [picture list](https://github.com/twiddlingbits/universal-adventure-catalog/blob/main/the-dragons-small-lair-thinking/images/images.json) contain spoilers. Try the game first. To check the timed choices with a model, run `node scripts/dev/rehearse-guide.mjs terra dragon` or replace `terra` with `astra`. Both use paid standard service and synthetic commands. Keep the output private.
+In `lantern-games/the-dragons-small-lair-thinking/`, both `module.aak.md` and `images/images.json` contain spoilers. Try the game first. To check the timed choices with a model, run `node scripts/dev/rehearse-guide.mjs terra dragon` or replace `terra` with `astra`. Both use paid standard service and synthetic commands. Keep the output private.
 
 ### Pictures in Telling the Bees
 
-The Game Master chooses the opening view, gate and orchard variants, objects and discoveries from the [picture folder](https://github.com/twiddlingbits/universal-adventure-catalog/tree/main/telling-the-bees-thinking/images/). Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
+The Game Master chooses the opening view, gate and orchard variants, objects and discoveries from the pictures in `lantern-games/telling-the-bees-thinking/images/`. Select a picture for a free close-up. **Examine**, **Pick up** and **Drop** each send a paid move. Drag to a heading or empty space to transfer an item, or onto a different object to try **Use on…**. On a phone, choose **Use on…** from the first picture. A door symbol and its text exit send the same move. Check **Puzzles solved so far** after a success and after undo.
 
 To test the other theme, change `theme` in `images.json` from `storybook` to `journal` in a disposable checkout. Restart your rehearsal server and start a fresh game. See the [picture guide](../../authoring/FIRST-GAME.md#illustrate-your-adventure). Terminal games and paired text trials ask the Game Master for a text-only scene.
 
@@ -49,7 +49,7 @@ The default story is *The Bell in the Fog*. `post` selects *The Night Post*. Eit
 
 | File | Purpose |
 | --- | --- |
-| [Modules](stories.mjs) | Select [stories](../../examples/), read the public ID and title from the [header in `module.md`](../../authoring/MODULE.md#write-for-the-game-master) and give the GM the private prose below it. A standalone game needs no [catalog listing](../../authoring/PUBLISH.md#write-a-catalog-listing). |
+| [Modules](stories.mjs) | Select [stories](../../examples/), read the public ID and title from the [header in `module.aak.md`](../../authoring/MODULE.md#write-for-the-game-master) and give the GM the private prose below it. A standalone game needs no [catalog listing](../../authoring/PUBLISH.md#write-a-catalog-listing). |
 | [Game Master](../../game-master/game-master.mjs) | Send the current situation to the model. Validate its response and request one repair when an edit or scene fails. |
 | [Editor](../../engine/notebook-edits.mjs) and [session](../../engine/turns.mjs) | Apply text edits in order and save one complete move. Neither knows the puzzles. |
 | [Browser assets](../../player/web/) and [HTTP adapter](dev-server.mjs) | Present two explicitly selected games on loopback. Serve only named assets, including shared styling. |
@@ -66,9 +66,9 @@ Each adventure keeps synthetic moves and expected results in its own `tests/` fo
 | --- | --- |
 | [The Bell in the Fog](../../examples/bell-in-the-fog/tests/) | `normal`, `followup` and `favor` (Moss lends a hat) |
 | [The Night Post](../../examples/the-night-post/tests/) | `delivery` (the terminal `post` group) and `privacy` |
-| [Telling the Bees](https://github.com/twiddlingbits/universal-adventure-catalog/tree/main/telling-the-bees-thinking/tests/) | `smoker`, `discovery`, `pickup` and `use` |
-| [The Dragon’s Small Lair](https://github.com/twiddlingbits/universal-adventure-catalog/tree/main/the-dragons-small-lair-thinking/tests/) | `illustrations` (the `dragon` rehearsal) |
-| [The Hollow That Answers](https://github.com/twiddlingbits/universal-adventure-catalog/tree/main/the-hollow-that-answers-thinking/tests/) | `identity` and `illustrations` (the `hollow` rehearsal) |
+| `lantern-games/telling-the-bees-thinking/tests/` | `smoker`, `discovery`, `pickup` and `use` |
+| `lantern-games/the-dragons-small-lair-thinking/tests/` | `illustrations` (the `dragon` rehearsal) |
+| `lantern-games/the-hollow-that-answers-thinking/tests/` | `identity` and `illustrations` (the `hollow` rehearsal) |
 
 In `illustrations.json`, each step begins `from` the opening (`start`) or a position named earlier with `save`. Use `text` for a typed move, `exit` to follow a marker or `use` to combine two objects by their current public names. Fork a saved position to test another outcome. The generated notebook stress test and the ferry examples for the guides stay in [shared fixtures](../../tests/fixtures/).
 

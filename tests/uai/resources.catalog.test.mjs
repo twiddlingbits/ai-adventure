@@ -10,7 +10,8 @@ import { engine } from "../../api/engine.ts";
 // No game-specific puzzle data. Compare the two readers on real reviewed bytes
 // and exercise a generic scripted opening for each illustrated adventure.
 for (const directory of catalogFolders("thinking")) {
-  const source = {entry:"module.md", read:file=>readFile(join(directory,file))};
+  const listing = JSON.parse(await readFile(join(directory,"listing.json")));
+  const source = {entry:listing.entry, listing, read:file=>readFile(join(directory,file))};
   const story = moduleStory(await readFile(join(directory,source.entry),"utf8"));
   test(story.title+" portable art and folder builds agree", async () => {
     const portable = await readIllustrations(story,source);

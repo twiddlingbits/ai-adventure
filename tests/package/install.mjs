@@ -65,12 +65,12 @@ async function packagedTerminal(source) {
   const npm=(cwd,...args)=>execFileSync(process.execPath,[process.env.npm_execpath,...args],{...options,cwd});
   writeFileSync(join(edition,"package.json"),JSON.stringify(game));
   writeFileSync(join(edition,"play.mjs"),launch);
-  copyFileSync(join(source,"module.md"),join(edition,"module.md"));
+  copyFileSync(join(source,"module.aak.md"),join(edition,"module.aak.md"));
   writeFileSync(join(edition,".env"),"NOT_FOR_PUBLICATION=1");
   writeFileSync(join(edition,"private.log"),"private");
   npm(edition,"install","--save-exact","--no-audit","--no-fund",manifest.name);
   const [packed]=JSON.parse(npm(edition,"pack","--json","--ignore-scripts"));
-  assert.deepEqual(packed.files.map(f=>f.path).sort(),["module.md","package.json","play.mjs"]);
+  assert.deepEqual(packed.files.map(f=>f.path).sort(),["module.aak.md","package.json","play.mjs"]);
   writeFileSync(join(player,"package.json"),'{"private":true}');
   npm(player,"install","--ignore-scripts","--no-audit","--no-fund",join(edition,packed.filename));
   const before=readdirSync(player,{recursive:true});
@@ -206,8 +206,8 @@ try {
   const template = "templates/the-last-ferry";
   const files = readdirSync(pkg, { recursive: true }).join("\n").replaceAll("\\","/");
   const storyFiles = files.split("\n").filter(file =>
-    (file.startsWith("templates/") || /(^|\/)module\.md$/.test(file)) && statSync(join(pkg, file)).isFile());
-  assert.deepEqual(storyFiles.sort(), [template + "/module.md", template + "/tests/rehearsal.md"]);
+    (file.startsWith("templates/") || /(^|\/)module\.aak\.md$/.test(file)) && statSync(join(pkg, file)).isFile());
+  assert.deepEqual(storyFiles.sort(), [template + "/module.aak.md", template + "/tests/rehearsal.md"]);
   for (const file of storyFiles)
     assert.equal(readGuide(join(pkg, file)), readGuide(new URL("../../" + file, import.meta.url)));
   await packagedTerminal(join(pkg,template));
@@ -221,8 +221,8 @@ try {
     assert.equal(new URL(installed.resolved).origin, origin);
     assert.ok(existsSync(join(folder, "node_modules/.bin/aak")));
     assert.deepEqual(readFileSync(join(folder, "node_modules", manifest.name, manifest.bin.aak)), readFileSync(bin));
-    assert.equal(readGuide(join(folder, "module.md")),
-      readGuide(join(pkg, template, "module.md")).replace(/^id: .+$/m, "id: " + id));
+    assert.equal(readGuide(join(folder, "module.aak.md")),
+      readGuide(join(pkg, template, "module.aak.md")).replace(/^id: .+$/m, "id: " + id));
     assert.equal(readGuide(join(folder, "tests/rehearsal.md")), readGuide(join(pkg, template, "tests/rehearsal.md")));
     const guide = readGuide(join(folder, "AGENTS.md"));
     assert.doesNotMatch(guide, /--thinking\b/);
@@ -402,14 +402,19 @@ try {
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /Run npm install/);
   assert.doesNotMatch(failed.stdout, /npx aak play/);
-  assert.ok(existsSync(join(root, "incomplete", "module.md")));
+  assert.ok(existsSync(join(root, "incomplete", "module.aak.md")));
   assert.ok(!existsSync(join(root, "unsupported")));
   const legacy = join(root, "unsupported");
   mkdirSync(legacy);
   writeFileSync(join(legacy, "adventure.json"), "{}");
-  rejected(legacy, ["check"], /module\.md/);
-  rejected(legacy, ["play", "--assistant"], /module\.md/);
+  rejected(legacy, ["check"], /module\.aak\.md/);
+  rejected(legacy, ["play", "--assistant"], /module\.aak\.md/);
   assert.deepEqual(readdirSync(legacy), ["adventure.json"]);
+  const older = join(root, "old-file");
+  mkdirSync(older);
+  copyFileSync(join(pkg,template,"module.aak.md"),join(older,"module.md"));
+  for (const command of ["check","build","play"]) rejected(older,[command],/Rename module\.md to module\.aak\.md/);
+  assert.deepEqual(readdirSync(older),["module.md"]);
   const local = execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--",
     "aak", "create", "other-draft"], options);
   assert.ok(local.includes("npx aak play"));
@@ -418,7 +423,7 @@ try {
   const mixed = join(root, "other-draft");
   writeFileSync(join(mixed, "adventure.json"), "{}");
   for (const args of [["check"], ["test"], ["build"], ["play", "--assistant"], ["describe-images"],
-    ["prepare-effect"], ["prepare-voice"], ["voices"]]) rejected(mixed, args, /module\.md/);
+    ["prepare-effect"], ["prepare-voice"], ["voices"]]) rejected(mixed, args, /module\.aak\.md/);
   assert.ok(!existsSync(join(mixed, ".ai-adventure")));
   assert.ok(!existsSync(join(root, "dist")));
 
@@ -427,7 +432,7 @@ try {
   assert.match(run(root, "create", story), /\n  npx aak check\b/);
   rejected(root, ["create", story], /already exists/);
   checkDraft(cwd, story);
-  const starter = readGuide(join(cwd, "module.md")).trimEnd();
+  const starter = readGuide(join(cwd, "module.aak.md")).trimEnd();
   assert.match(starter, /^id: the-last-ferry$/m);
   assert.match(starter, /^title: "The Last Ferry"$/m);
   assert.match(readGuide(join(cwd, "tests/rehearsal.md")), /^# Playtest The Last Ferry\s/);
@@ -496,7 +501,7 @@ try {
   writeFileSync(join(cwd,"ART-PROMPTS.md"),"Private author history.");
   run(cwd, "build");
   const output = join(root, "dist", "thinking", story);
-  assert.ok(existsSync(join(output, "module.md")));
+  assert.ok(existsSync(join(output, "module.aak.md")));
   assert.doesNotMatch(readdirSync(output).join(" "), /node_modules|package(-lock)?\.json|tests|AGENTS|ART-PROMPTS|\.env|\.ai-adventure/);
   const dir = join(cwd, "images");
   mkdirSync(dir);

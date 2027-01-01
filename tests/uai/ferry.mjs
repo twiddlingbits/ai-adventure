@@ -9,7 +9,7 @@ export const game = {
     engine:"ai-adventure-kit/engine", entry:"module.aak.md", requires:["ai"]},
   async read(path) {
     if (path !== "module.aak.md") throw Object.assign(Error("Unknown game resource."),{code:"ENOENT"});
-    return readFile(new URL("../../templates/the-last-ferry/module.md",import.meta.url));
+    return readFile(new URL("../../templates/the-last-ferry/" + path,import.meta.url));
   },
 };
 

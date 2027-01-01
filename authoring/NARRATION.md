@@ -49,7 +49,7 @@ For a picture with `caption` set to “I kept your seat.”, the whole recording
 
 ## How the GM chooses
 
-The GM sees the available passages and dialogue in its usual briefing. It can use the exact words in the reply and select the matching `file` in `performance.reply`. Here is part of a GM response. Keep this JSON out of `module.md`.
+The GM sees the available passages and dialogue in its usual briefing. It can use the exact words in the reply and select the matching `file` in `performance.reply`. Here is part of a GM response. Keep this JSON out of `module.aak.md`.
 
 ```json
 {

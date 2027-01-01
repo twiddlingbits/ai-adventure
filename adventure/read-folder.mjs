@@ -1,3 +1,4 @@
+import { moduleFile } from "./listing.ts";
 import { join } from "node:path";
 import { illustrate } from "./illustrations.mjs";
 import { withCast } from "./voice-manifest.mjs";
@@ -17,7 +18,7 @@ export function validateModule(text) {
 // A deliberately small YAML subset. Nothing below the closing delimiter is metadata.
 export function parseModule(text) {
   const header = /^\uFEFF?---\n([^\n]+)\n([^\n]+)\n---\n/.exec(text.replaceAll("\r\n","\n"));
-  const bad = () => { throw Error("Expected module.md front matter with id and single-line title between --- lines"); };
+  const bad = () => { throw Error("Expected module.aak.md front matter with id and single-line title between --- lines"); };
   if (!header) bad();
   const fields = new Map();
   for (const line of header.slice(1)) {
@@ -37,14 +38,18 @@ export function parseModule(text) {
 }
 
 export function requireModule(directory) {
-  if (!existsSync(join(directory,"module.md")) ||
-      ["adventure.json","starter.json"].some(file=>existsSync(join(directory,file))))
-    throw Error("Expected one Thinking adventure with module.md in "+directory);
+  if (existsSync(join(directory,"module.md"))) {
+    if (existsSync(join(directory,moduleFile))) throw Error("Keep only "+moduleFile+" in "+directory+". Move the old module.md out of this folder.");
+    throw Error("Rename module.md to "+moduleFile+" in "+directory);
+  }
+  if (!existsSync(join(directory,moduleFile)) ||
+      ["adventure.cak.json","game.cak.ts","adventure.json","starter.json"].some(file=>existsSync(join(directory,file))))
+    throw Error("Expected one Thinking adventure with module.aak.md in "+directory);
 }
 
 export function readModule(directory) {
   requireModule(directory);
-  return parseModule(sourceFile(directory,"module.md").toString("utf8")).module;
+  return parseModule(sourceFile(directory,moduleFile).toString("utf8")).module;
 }
 
 export function moduleStory(text) {
@@ -54,8 +59,8 @@ export function moduleStory(text) {
 
 export function readThinkingFolder(directory,withPictures = true,{preparingNarration=false,reviewImages=false} = {}) {
   requireModule(directory);
-  const base = moduleStory(sourceFile(directory,"module.md").toString("utf8"));
-  const story = {...base, ...listingFor(directory), ...coverFor(directory,"thinking",base.id)};
+  const base = moduleStory(sourceFile(directory,moduleFile).toString("utf8"));
+  const story = {...base, ...listingFor(directory,base), ...coverFor(directory,"thinking",base.id)};
   const pictures = join(directory,"images");
   if (!withPictures) return story;
   const illustrated = existsSync(pictures) ? illustrate(story,pictures,undefined,reviewImages) : story;

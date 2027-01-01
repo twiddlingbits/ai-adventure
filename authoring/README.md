@@ -19,7 +19,7 @@ With Node.js 24 or newer installed, open an empty folder in an assistant with te
 
 [**Write a Thinking adventure**](FIRST-GAME.md). Write in plain English, much like a tabletop RPG module. The AI plays the Game Master, using your module to decide how the ferry captain responds when the player signals from the pier. You can add illustrations, video, narration, music and sound effects.
 
-Save your adventure in `module.md`. Its [short header](MODULE.md#write-for-the-game-master) gives the public ID and title. Players can type, drag objects or click a marked exit in a room illustration. [Start with text](FIRST-GAME.md#start-simple), then illustrate your world.
+Save your adventure in `module.aak.md`. Its [short header](MODULE.md#write-for-the-game-master) gives the public ID and title. Players can type, drag objects or click a marked exit in a room illustration. [Start with text](FIRST-GAME.md#start-simple), then illustrate your world.
 
 **Getting started**
 
@@ -46,11 +46,11 @@ npx aak check
 npx aak test
 ```
 
-The new folder contains `module.md`, `tests/`, `AGENTS.md` and a private npm project. It installs the version of AI Adventure Kit that created it. If installation fails, run `npm install` inside the new folder to retry. After cloning the project, use `npm ci` to restore the same versions.
+The new folder contains `module.aak.md`, `tests/`, `AGENTS.md` and a private npm project. It installs the version of AI Adventure Kit that created it. If installation fails, run `npm install` inside the new folder to retry. After cloning the project, use `npm ci` to restore the same versions.
 
 The starter is [*The Last Ferry*](RPG.md#a-complete-module). Catch the last ferry and decide whether to help a postman save his mail. [Choose a Game Master and play](PLAY.md) before replacing the sample with your own story.
 
-**One file is enough to play.** Write your story in `module.md`. The toolkit uses your folder name to set the story ID once. Keep that ID even if you rename the folder or change the title. When you’re ready to [submit to Take a Lantern](PUBLISH.md#submit-to-take-a-lantern), include `listing.json` and `cover.webp` for the catalog.
+**One file is enough to play.** Write your story in `module.aak.md`. The toolkit uses your folder name to set the story ID once. Keep that ID even if you rename the folder or change the title. When you’re ready to [submit to Take a Lantern](PUBLISH.md#submit-to-take-a-lantern), include `cover.webp` and a [complete listing](PUBLISH.md#write-a-catalog-listing) in `listing.json` with the game’s `updated` date.
 
 ## Test your adventure
 
@@ -64,4 +64,4 @@ Keep a `tests/` folder beside your story file. Write down a solution, a failed a
 
 ## For your AI assistant
 
-Start in the adventure folder. Read its `AGENTS.md`, then run `npx aak guide` for `module.md`. Read the file at the printed path and follow its relative links. Preserve the author’s work. Agree on the first playable change, check it and report what you actually tried. Keep solutions out of the player’s opening and test answers out of the Game Master’s instructions.
+Start in the adventure folder. Read its `AGENTS.md`, then run `npx aak guide` for `module.aak.md`. Read the file at the printed path and follow its relative links. Preserve the author’s work. Agree on the first playable change, check it and report what you actually tried. Keep solutions out of the player’s opening and test answers out of the Game Master’s instructions.

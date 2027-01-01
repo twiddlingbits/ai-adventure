@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
 import { buildAdventure, prepare, sourceEngine } from "../adventure/build.mjs";
 import { openAITransport } from "../game-server/providers/openai.ts";
+import { moduleFile } from "../adventure/listing.ts";
 import { sourceFile } from "../adventure/files.mjs";
 import { aboutEngine } from "../session/create-session.mjs";
 
@@ -37,21 +38,21 @@ For paid play, put OPENAI_API_KEY in the adventure's .env and use --openai.
 For play, --audio combines --recorded, --sfx and --ambience.
 For optional paid Thinking speech, supply ELEVENLABS_API_KEY and use --voice.
 Use the same private key for authoring. Add --allow-voice-design with --voice only to authorize up to two paid designs and saves.
-Use a new lowercase folder name for create. Write your Thinking adventure in module.md.`;
+Use a new lowercase folder name for create. Write your Thinking adventure in module.aak.md.`;
 
 function create(dir) {
   const id = basename(dir);
   if (!/^[a-z][a-z0-9-]{0,39}$/.test(id) || /^(constructor|con|prn|aux|nul|com\d|lpt\d)$/.test(id))
     throw Error("Choose a short lowercase folder name such as lost-city.");
   const template = join(root, "templates/the-last-ferry");
-  const module = sourceFile(template, "module.md").toString("utf8");
+  const module = sourceFile(template, moduleFile).toString("utf8");
   try {
     mkdirSync(dir);
   } catch (error) {
     if (error.code === "EEXIST") throw Error("Choose a new folder. " + dir + " already exists.");
     throw error;
   }
-  writeFileSync(join(dir, "module.md"), module.replace(/^id: .+$/m, "id: " + id));
+  writeFileSync(join(dir, moduleFile), module.replace(/^id: .+$/m, "id: " + id));
   cpSync(join(template, "tests"), join(dir, "tests"), { recursive: true });
   writeFileSync(join(dir, ".gitignore"), ".env*\n.ai-adventure/\n*.operation.json\nnode_modules/\ndist/\n");
   cpSync(join(root, "package/AUTHOR.md"), join(dir, "AGENTS.md"));

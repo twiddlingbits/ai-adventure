@@ -10,7 +10,7 @@ Write the adventure you’d hand to a friend to run as a Game Master. Describe t
 
 ## Start simple
 
-All you need is one file, `module.md`. Give it a [short header](MODULE.md#write-for-the-game-master) with the adventure’s ID and title, then write the adventure in plain English. The AI Game Master reads it, introduces the story and judges each move. You can play the whole adventure in text.
+All you need is one file, `module.aak.md`. Give it a [short header](MODULE.md#write-for-the-game-master) with the adventure’s ID and title, then write the adventure in plain English. The AI Game Master reads it, introduces the story and judges each move. You can play the whole adventure in text.
 
 **Adding illustrations is a good first step.** Try [illustrating the opening scene](ILLUSTRATIONS.md#illustrate-your-first-location) so players can see where they are and click things to explore. Include handout and object illustrations. Add [video](ILLUSTRATIONS.md#make-a-video-with-the-toolkit), [spoken narration](#speaking-the-story), [sound effects or background music](EFFECTS.md) in any combination, whenever you like.
 
@@ -19,7 +19,7 @@ All you need is one file, `module.md`. Give it a [short header](MODULE.md#write-
 The last ferry is pulling away. The sign says “RING FOR SERVICE” but the bell has no clapper. How would you get the captain’s attention?
 
 1. [Create the starter](./#playtest-your-own-adventure) and [play it](PLAY.md). In *The Last Ferry*, try pulling the rope. What happens when you try something else?
-2. Read [the module](RPG.md#a-complete-module). Change one fact in `module.md`, such as how much the captain can see. Restart the preview and start a new game. Does she respond differently?
+2. Read [the module](RPG.md#a-complete-module). Change one fact in `module.aak.md`, such as how much the captain can see. Restart the preview and start a new game. Does she respond differently?
 3. [Illustrate the pier](ILLUSTRATIONS.md). [Record each prompt](ILLUSTRATIONS.md#keep-a-prompt-history) in `ART-PROMPTS.md` and [check the finished pictures](ILLUSTRATIONS.md#describe-the-finished-illustrations). What changes when the ferry returns?
 4. Compare a typed move with the same action using the pictures. What could a player tell from the art that the opening never said?
 
@@ -29,7 +29,7 @@ You can also play with text alone. Leave out the `images/` folder and make sure 
 
 In *The Last Ferry*, the last ferry is pulling away. The player needs to get the captain’s attention. A young postman needs a hand keeping his letters out of the water. The player can catch the ferry without helping him. What changes if they stop to help?
 
-1. [Create characters and give them reasons to act](RPG.md). Follow along in the `module.md` that came with *The Last Ferry*.
+1. [Create characters and give them reasons to act](RPG.md). Follow along in the `module.aak.md` that came with *The Last Ferry*.
 2. [Design a puzzle for an AI Game Master](PUZZLES.md). Give the player clues and describe what the captain can hear. Try a solution you never named in the module.
 3. [Playtest the scene](RPG.md#try-three-different-players). Compare how Kit and the captain respond to different choices.
 
@@ -112,9 +112,9 @@ If you give the ferry a three-step deadline, what can the player do before it sa
 
 Run `npx aak check` in your adventure folder. The free check verifies the header, prose length and any listing or picture files. [Playtest the module](PLAY.md) to check what the Game Master actually reveals. If you work in the engine repository, see [the checkout commands](PLAY.md#in-an-engine-checkout).
 
-For [Take a Lantern](PUBLISH.md#write-a-catalog-listing), add `listing.json` beside `module.md` with exactly `description`, `difficulty` and `duration`. Keep the ID and title in the header. A standalone game without a listing has no menu description. When a listing includes a description, the menu labels **Illustrations**, **Video** and **Audio** based on playable media and live narration. Cover art alone counts as **Text only**.
+For Take a Lantern, follow the [listing example](PUBLISH.md#write-a-catalog-listing). Put `listing.json` beside `module.aak.md` and copy the ID and title from the header. Set `updated` to the last change to the story, rules or in-game media. A standalone game without a listing has no menu description. When a listing includes a description, the menu labels **Illustrations**, **Video** and **Audio** based on playable media and live narration. Cover art alone counts as **Text only**.
 
-Take a Lantern requires a cover. Choose one that feels like the adventure. Save it as `cover.webp` next to `module.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. Local play still works without a cover.
+Take a Lantern requires a cover. Choose one that feels like the adventure. Save it as `cover.webp` next to `module.aak.md` in a wide 16∶9 frame, up to 4 MiB. Everyone can see the cover before playing. Leave surprise discoveries for the game. Local play still works without a cover.
 
 [Updating an older draft?](MODULE.md#update-an-older-draft) Check the header, opening and picture list before starting a new game.
 
@@ -122,7 +122,7 @@ Take a Lantern requires a cover. Choose one that feels like the adventure. Save 
 
 When you change what the player can see, [review the affected scenes](ILLUSTRATIONS.md#check-the-story-against-each-view) even if the art files didn’t change. Check the main illustration and the object close-ups separately.
 
-Open `tests/rehearsal.md` beside `module.md` in your starter. Try the bell with two different objects. Does the captain respond differently? Add your own trials as you change the story. For an illustrated adventure, include which picture should appear and which secrets should stay hidden.
+Open `tests/rehearsal.md` beside `module.aak.md` in your starter. Try the bell with two different objects. Does the captain respond differently? Add your own trials as you change the story. For an illustrated adventure, include which picture should appear and which secrets should stay hidden.
 
 Use Markdown for a walkthrough or JSON for a scripted rehearsal. Keep only fictional examples here. Leave executable checks in the shared test tools and keep real transcripts and saves private. The build leaves `tests/` out of the playable copy, and the Game Master never sees the walkthrough. Adding a file alone does not run it.
 

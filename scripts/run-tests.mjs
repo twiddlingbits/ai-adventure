@@ -9,7 +9,7 @@ if (group && !requireCatalog && !/^[a-z]+(?:-[a-z]+)*$/.test(group))
   throw Error("Unknown test group " + group);
 const catalog = hasCatalog();
 if (!catalog && requireCatalog)
-  throw Error("Catalog tests need universal-adventure-catalog beside the engine or AI_ADVENTURE_CATALOG set to its path.");
+  throw Error("Catalog tests need lantern-games beside the engine or AI_ADVENTURE_CATALOG set to its path.");
 
 const root = !group || requireCatalog ? "tests" : "tests/" + group;
 const suites = globSync(root + "/**/*.test.{mjs,ts}").sort();

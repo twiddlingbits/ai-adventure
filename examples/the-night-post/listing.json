@@ -1,5 +1,14 @@
 {
+  "id": "post",
+  "edition": "thinking",
+  "title": "The Night Post",
+  "engine": "ai-adventure-kit/engine",
+  "entry": "module.aak.md",
+  "requires": [
+    "ai"
+  ],
   "description": "Deliver a blue parcel to the hill observatory and bring back proof.",
   "difficulty": "Moderate",
-  "duration": "10–20 min"
+  "duration": "10–20 min",
+  "updated": "2026-12-27"
 }

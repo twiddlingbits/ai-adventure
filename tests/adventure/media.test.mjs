@@ -16,7 +16,7 @@ function fixture(t) {
   const dir=join(root,"draft"), out=join(root,"out");
   mkdirSync(dir);
   const write=(name,data)=>writeFileSync(join(dir,name),typeof data==="string" ? data : JSON.stringify(data));
-  write("module.md",'---\nid: landing\ntitle: "The landing"\n---\nCall the boat.');
+  write("module.aak.md",'---\nid: landing\ntitle: "The landing"\n---\nCall the boat.');
   write("assets.json",[]);
   write("index.html","Test __DISCLOSURE__");
   const lists={};

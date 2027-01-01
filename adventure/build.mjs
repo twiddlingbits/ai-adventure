@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { projectRoot, sourceFile } from "./files.mjs";
+import { moduleFile } from "./listing.ts";
+import { projectRoot, sourceFile, buildListing } from "./files.mjs";
 import { readThinkingFolder, requireModule } from "./read-folder.mjs";
 
 export const output = join(projectRoot,"dist/adventures");
@@ -20,10 +21,9 @@ export function prepare(directory,expected) {
   const {id} = story;
   if (story.coverBytes) files.set("cover.webp",story.coverBytes);
   if (story.description) {
-    const {description,difficulty,duration} = story;
-    files.set("listing.json",JSON.stringify({description,difficulty,duration},null,2)+"\n");
+    files.set("listing.json",JSON.stringify(buildListing(story),null,2)+"\n");
   }
-  files.set("module.md",sourceFile(directory,"module.md"));
+  files.set(moduleFile,sourceFile(directory,moduleFile));
   if (story.cast?.manifest)
     files.set("voices/voices.json",JSON.stringify(story.cast.manifest));
   if (story.narration) {

@@ -1,27 +1,27 @@
 # Adventures
 
-**Edit one folder per adventure.** Keep the story, cover, pictures, notes, walkthroughs and test cases together. You can move the folder without changing the game. The [catalog](https://github.com/twiddlingbits/universal-adventure-catalog/blob/main/catalog.json) lists approved top-level folders ending in `-thinking`. The [local menu](local-menu.json) adds test games using paths relative to the repository root. Each list controls display order. Add drafts only to the local menu.
+**Edit one folder per adventure.** Keep the story, cover, pictures, notes, walkthroughs and test cases together. You can move the folder without changing the game. The `lantern-games` publisher maps each edition’s selector to a relative `listing.json` path in `package.json` under `uai.listings`. The [local menu](local-menu.json) adds test games using paths relative to the repository root. Each list controls display order. Add drafts only to the local menu.
 
 ## What goes in the folder
 
 | File | Purpose |
 | --- | --- |
-| `module.md` | Thinking story. The [YAML header](../authoring/MODULE.md#write-for-the-game-master) supplies the public ID and title. The Game Master reads the private prose below it and creates the opening scene. See [Thinking Dragon](https://github.com/twiddlingbits/universal-adventure-catalog/tree/main/the-dragons-small-lair-thinking/). |
-| `listing.json` | Required for [Take a Lantern submissions](../authoring/PUBLISH.md#write-a-catalog-listing). Include exactly `description`, `difficulty` and `duration`. |
+| `module.aak.md` | Thinking story. The [YAML header](../authoring/MODULE.md#write-for-the-game-master) supplies the public ID and title. The Game Master reads the private prose below it and creates the opening scene. |
+| `listing.json` | Required for [Take a Lantern submissions](../authoring/PUBLISH.md#write-a-catalog-listing). Match the ID and title in the header. Follow the guide’s ten-field example. Record the last change to the game in `updated`. |
 | `cover.webp` | Required for Take a Lantern. Choose a wide 16∶9 image that gives away no secrets. Optional for local play. |
 | `images/` | Optional Thinking artwork. Keep the image list and all the pictures it names together. |
 
-Standalone games need only `module.md`. Keep the ID stable when moving the folder. Without a listing, the menu has no public description. With one, use `Easy`, `Moderate`, `Hard` or `Expert` and a short estimate such as `10–20 min`. The menu detects whether the game uses illustrations. The cover does not affect that label.
+Standalone games need only `module.aak.md`. Keep the ID stable when moving the folder. Without a listing, the menu has no public description. With one, use `Easy`, `Moderate`, `Hard` or `Expert` and a short estimate such as `10–20 min`. The menu detects whether the game uses illustrations. The cover does not affect that label.
 
 ## Test an adventure
 
-Keep development games under `examples/`. Each game owns its `tests/` directory, including games in the public catalog. Move it with the source when you promote or share the adventure. The build omits it.
+Keep development games under `examples/`. Each game owns its `tests/` directory, including games in the publisher checkout. Move it with the source when you promote or share the adventure. The build omits it.
 
 Keep the scenarios and expected consequences next to the module and follow the [rehearsal guide](../authoring/FIRST-GAME.md). Shared tools live in [scripts](../scripts/). Keep executable checks and reusable fixtures in the [repository test suite](../tests/).
 
 ## Build and play
 
-Run `npm run dev` for the paid local preview. Open the address printed in the terminal (normally `http://127.0.0.1:5188/`). The menu includes the local examples and any installed Thinking catalog. Restart the preview after editing a story. See the [setup instructions](../docs/local-development.md#build-and-play-locally).
+Run `npm run dev` for the paid local preview. Open the address printed in the terminal (normally `http://127.0.0.1:5188/`). The menu includes the local examples and any Thinking games listed in the publisher checkout. Restart the preview after editing a story. See the [setup instructions](../docs/local-development.md#build-and-play-locally).
 
 For a free file check, run `npm run build:adventure` to build the whole menu or pass one source folder, even if it is absent from the menu.
 
@@ -35,7 +35,7 @@ You can share a copy of a built folder with another author. It runs with the sam
 
 ## What each game tests
 
-The npm package includes [*The Last Ferry*](../templates/the-last-ferry/module.md). Its [rehearsal](../templates/the-last-ferry/tests/rehearsal.md) checks what the captain can see and hear, whether the Game Master lets the player choose a signal and how rescuing the mail changes the ending.
+The npm package includes [*The Last Ferry*](../templates/the-last-ferry/module.aak.md). Its [rehearsal](../templates/the-last-ferry/tests/rehearsal.md) checks what the captain can see and hear, whether the Game Master lets the player choose a signal and how rescuing the mail changes the ending.
 
 These two games stay in the repository for [Thinking rehearsals](../scripts/dev/). You can follow the author guides without playing them.
 
@@ -49,9 +49,9 @@ These two games stay in the repository for [Thinking rehearsals](../scripts/dev/
 | Folder | Purpose | Where it can run |
 | --- | --- | --- |
 | [examples/](./) | [The Bell in the Fog](bell-in-the-fog/) and [The Night Post](the-night-post/) | Local play and [Thinking rehearsals](../scripts/dev/) |
-| [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog) | [The Dragon’s Small Lair](https://github.com/twiddlingbits/universal-adventure-catalog/tree/main/the-dragons-small-lair-thinking/), [Telling the Bees](https://github.com/twiddlingbits/universal-adventure-catalog/tree/main/telling-the-bees-thinking/) and [The Hollow That Answers](https://github.com/twiddlingbits/universal-adventure-catalog/tree/main/the-hollow-that-answers-thinking/) | Local play and public listings |
+| `lantern-games/` | The Dragon’s Small Lair, Telling the Bees and the Thinking edition of The Hollow That Answers | Local play and publisher tests |
 
-The separate Take a Lantern website builds a reviewed catalog revision. The engine can also read a compatible sibling `universal-adventure-catalog` clone for local testing. See [how to test with published games](../docs/local-development.md#test-with-the-published-games). Submit changes to published games as pull requests against the catalog. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
+See [how to test with published games](../docs/local-development.md#test-with-the-published-games) for checkout setup. The [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog) provides discovery and submission guidance. Keep keys, local notes and generated files out. The site sends only listings, covers and public assets to browsers and keeps solutions on the server.
 
 Keep tiny mechanic fixtures with the tests that use them, the starter in [the Thinking template](../templates/the-last-ferry/) and private imports and saves outside Git.
 

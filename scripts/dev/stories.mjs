@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { projectRoot } from "../../adventure/files.mjs";
-import { catalogRoot, localFolders } from "./catalog.mjs";
+import { catalogFolder, localFolders } from "./catalog.mjs";
 import { readThinkingFolder, readModule } from "../../adventure/read-folder.mjs";
 export { readThinkingFolder, validateModule } from "../../adventure/read-folder.mjs";
 
@@ -10,7 +10,7 @@ function folderFor(id) {
     hollow:"the-hollow-that-answers",dragon:"the-dragons-small-lair"};
   if (!Object.hasOwn(fixtures,id)) throw Error("Unknown story");
   return id==="bell" || id==="post" ? join(projectRoot,"examples",fixtures[id])
-    : join(catalogRoot,fixtures[id]+"-thinking");
+    : catalogFolder(fixtures[id]+"-thinking");
 }
 
 export function loadModule(id) {

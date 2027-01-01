@@ -6,9 +6,13 @@ Back up your source folder and try the upgrade on a copy. Follow the sections th
 
 ## Check compatibility first
 
+### Rename the module once
+
+Rename `module.md` to `module.aak.md` in each adventure folder. The folder commands read only the new filename. Preserve the header, prose, ID and companion folders. Update references in your scripts, instructions, npm `files` list and any [catalog listing](../authoring/PUBLISH.md#write-a-catalog-listing). A rename alone leaves the game’s `updated` date unchanged. Rebuild from source into a fresh directory. See [Update a Thinking adventure](#update-a-thinking-adventure) for earlier formats and checks.
+
 ### Update host imports for 0.9
 
-If you use the CLI, your game files and commands stay the same as in 0.8. If you built your own player, update these imports.
+If you built your own player before 0.9, update these imports.
 
 | Import | New path |
 | --- | --- |
@@ -26,7 +30,7 @@ Upgrading the package leaves your adventure’s `AGENTS.md` in place. If you hav
 
 Remove `--thinking` from scripts and older drafts’ `AGENTS.md` files. Use `npx -y ai-adventure-kit create <folder>` and `npx aak guide`. Both commands now reject the old flag.
 
-This release runs Thinking adventures written in `module.md`. If your app uses a different story format, keep it on its compatible toolkit version while you plan the move. There is no automatic conversion of stories or saves. For a site with several games, verify every game, link and saved journey on a private copy before changing the production dependency.
+This release runs Thinking adventures written in `module.aak.md`. If your app uses a different story format, keep it on its compatible toolkit version while you plan the move. There is no automatic conversion of stories or saves. For a site with several games, verify every game, link and saved journey on a private copy before changing the production dependency.
 
 **Check a save before publishing.** The game looks up a saved journey by story ID and a fingerprint of the adventure. Changing the prose, cast, playable media or their manifests can make a save incompatible. Changing only the title, listing or cover preserves the fingerprint.
 
@@ -42,7 +46,7 @@ In apps, replace the old dependency and import prefix with `ai-adventure-kit`, c
 
 ## Update a Thinking adventure
 
-Start `module.md` with a YAML header like this one. Keep your own ID and title.
+Start `module.aak.md` with a YAML header like this one. Keep your own ID and title.
 
 ```markdown
 ---
@@ -53,7 +57,7 @@ title: "The Last Ferry"
 
 Use only those two fields, one per line in either order. Leave the ID unquoted. Write the single-line title as simple text or in double quotes. Leave out nested YAML. The prose below the header is private during play.
 
-1. Move the existing `id` and `title` from `listing.json` into the header. Keep a [complete three-field listing](../authoring/PUBLISH.md#write-a-catalog-listing) if you want menu details. Otherwise move the old listing outside the adventure folder.
+1. If the ID and title were only in `listing.json`, copy them into the header. For a published edition, match the header in the [complete ten-field listing](../authoring/PUBLISH.md#write-a-catalog-listing). Use the latest known story, rules or in-game media change for `updated`. For a standalone game you can move the old listing outside the adventure folder.
 2. Preserve the existing prose. If you still have a JSON scene block, replace it with prose. Explain where the player starts, what they carry, the known exits, their goal and which clues they can see. Only the body counts toward the 12,000-character limit. Headings are optional. The Game Master uses the prose to write the introduction and fill in the panel.
 3. For illustrated play, remove `opening` from `images/images.json`. Keep `theme` and `images`. Describe when to show each picture. Rename `alt` to `caption`. Keep captions for handouts, reverse views and recorded objects. Omit them for other pictures if redundant. On object and handout recordings use `image` and remove `text` and `description`. Check the MP3 against the caption. Reply recordings still require both fields.
 4. Move your cast to `voices/voices.json` and provide the `voices` array. Give effects a top-level `effects` array with a full MP3 `file`, `kind` (`event` or `ambience`) and `description` for each entry. Replace a video’s old `loop` flag with `"loopStart": 0` for a full loop or omit it for one play. Use a new save for revised media.

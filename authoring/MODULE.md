@@ -1,12 +1,12 @@
 ---
 title: Thinking module reference
 order: 18
-description: Look up the module.md format for AI Adventure Kit. Set the public ID and title, write private Game Master instructions and add optional media.
+description: Look up the module.aak.md format for AI Adventure Kit. Set the public ID and title, write private Game Master instructions and add optional media.
 ---
 
 # Thinking module reference
 
-A Thinking adventure needs one file, `module.md`. The toolkit reads the ID and title. The AI Game Master reads the rest as directions for running your world. Start with [your first adventure module](FIRST-GAME.md) for a playable example.
+A Thinking adventure needs one file, `module.aak.md`. The toolkit reads the ID and title. The AI Game Master reads the rest as directions for running your world. Start with [your first adventure module](FIRST-GAME.md) for a playable example.
 
 ## Write for the Game Master
 
@@ -64,7 +64,7 @@ For a timed puzzle, describe **when the danger begins, what the player notices a
 
 ## Images, voices, narration and sound effects
 
-Give the Game Master choices that express the intent of `module.md`. Use any combination of these four collections or none. The author supplies the choices. The GM decides what fits the current moment as it writes the turn. A description helps it choose. The module and what happened in play decide what is true.
+Give the Game Master choices that express the intent of `module.aak.md`. Use any combination of these four collections or none. The author supplies the choices. The GM decides what fits the current moment as it writes the turn. A description helps it choose. The module and what happened in play decide what is true.
 
 | Collection and file | Required list | What goes in each entry | What the GM chooses |
 | --- | --- | --- | --- |
@@ -83,4 +83,6 @@ Run `npx aak check` and build into a fresh folder. Play through the moment and U
 
 ## Update an older draft
 
-Move the existing `id` and `title` from `listing.json` to the [header](#write-for-the-game-master) in `module.md`. Keep a complete three-field listing if you want menu details. Otherwise set the old listing aside outside the adventure folder. Leave existing prose intact. If the draft still has a starting scene block, turn it into prose, keeping the clues, carried items and exits. Remove any `opening` from `images/images.json` and describe when each picture belongs. Check the files and rebuild into a fresh output folder. Test any changes to the prose or pictures in a new game.
+Rename `module.md` to `module.aak.md` once. The kit reads only the new filename. Keep the existing [header](#write-for-the-game-master), story and media in place. If the ID and title were only in `listing.json`, copy them into the header. For publication, complete the [listing](PUBLISH.md#write-a-catalog-listing). Preserve the game’s `updated` date through the rename. For standalone play you can set the listing aside outside the folder.
+
+If the draft still has a starting scene block, turn it into prose, keeping the clues, carried items and exits. Remove any `opening` from `images/images.json` and describe when each picture belongs. Check the files and rebuild into a fresh output folder. Test any changes to the prose or pictures in a new game.

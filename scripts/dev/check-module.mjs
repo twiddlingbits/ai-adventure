@@ -3,7 +3,7 @@ import { illustrate } from "../../adventure/illustrations.mjs";
 import { parseModule } from "../../adventure/read-folder.mjs";
 
 if (![3,4].includes(process.argv.length)) {
-  console.error("Usage: node scripts/dev/check-module.mjs path/to/module.md [path/to/pictures]");
+  console.error("Usage: node scripts/dev/check-module.mjs path/to/module.aak.md [path/to/pictures]");
   process.exitCode = 1;
 } else {
   try {

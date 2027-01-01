@@ -10,7 +10,7 @@ You know where the key is. A new player may spend ten minutes trying to lift the
 
 ## Get a fresh reading of a Thinking module
 
-Before play, save the draft you’re testing. Give a fresh reader just `module.md` and this brief. Leave the walkthrough, your explanation and earlier reviews closed. Keep this reader separate from the GM, blind player and [blind art reviewer](ILLUSTRATIONS.md#describe-the-finished-illustrations).
+Before play, save the draft you’re testing. Give a fresh reader just `module.aak.md` and this brief. Leave the walkthrough, your explanation and earlier reviews closed. Keep this reader separate from the GM, blind player and [blind art reviewer](ILLUSTRATIONS.md#describe-the-finished-illustrations).
 
 > Read this as a GM about to run it. What task would you give the player? What actually ends play? Pick a decision and trace the clues available before it. What can the player reach? If two passages conflict or a missing fact forces you to invent a consequence, cite the passage and explain how two plausible rulings would differ. Respect intentional freedom to improvise. Point out a case that works. Give me a short list of things to try. Don’t edit the draft.
 

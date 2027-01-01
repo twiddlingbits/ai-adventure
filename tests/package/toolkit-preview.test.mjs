@@ -64,7 +64,7 @@ const output = item => Response.json({ status: "completed", output: [item] });
 const reply = text => output({ type: "message", role: "assistant", content: [{ type: "output_text", text }] });
 
 test("Thinking callback receives only the observation and disk history is opt-in", async t => {
-  const folder = project({"module.md":'---\nid: snow\ntitle: "Snow"\n---\nStart in a snowy field.'});
+  const folder = project({"module.aak.md":'---\nid: snow\ntitle: "Snow"\n---\nStart in a snowy field.'});
   for (const playtest of [false,true]) {
     const events = [];
     const send = async () => reply(JSON.stringify({
@@ -93,7 +93,7 @@ test("Thinking callback receives only the observation and disk history is opt-in
 test("private state distinguishes two endings across Undo without copying player words or judging missing art", async t => {
   const canary = "echo-" + randomUUID().slice(0,8);
   const folder = project({
-    "module.md":'---\nid: boat\ntitle: "On the pier"\n---\nSignal the boat. The buoy is scenery. ' + secret,
+    "module.aak.md":'---\nid: boat\ntitle: "On the pier"\n---\nSignal the boat. The buoy is scenery. ' + secret,
     "images/images.json":JSON.stringify({theme:"journal",images:[
       {kind:"object",file:"bell.webp",caption:"A bell",description:secret},
     ]}),
@@ -148,7 +148,7 @@ test("private state distinguishes two endings across Undo without copying player
 });
 
 test("paid preview serves only public assets and retries never repeat a model call", async t => {
-  const folder = project({ "module.md": '---\nid: private-draft\ntitle: "Draft"\n---\n' + secret, "cover.webp": cover });
+  const folder = project({ "module.aak.md": '---\nid: private-draft\ntitle: "Draft"\n---\n' + secret, "cover.webp": cover });
   const calls = [];
   const send = async body => {
     calls.push(JSON.parse(JSON.parse(body).input[2].content).phase);
@@ -169,7 +169,7 @@ test("paid preview serves only public assets and retries never repeat a model ca
       assert.doesNotMatch(code, /Take a Lantern|take-a-lantern|adventure\.webp|catalog\.json|private-draft/);
     }
   }
-  for (const path of ["/.env", "/.ai-adventure/request.json", "/tests/rehearsal.md", "/module.md",
+  for (const path of ["/.env", "/.ai-adventure/request.json", "/tests/rehearsal.md", "/module.aak.md",
     "/assets.json", "/assets/%2e%2e/.env", "/%2e%2e%2f.env", "/player/index.html", "/catalog.json"])
     await visit(path, undefined, 404);
   await visit("/api/game", { action: "catalog" }, 404);
@@ -191,7 +191,7 @@ test("paid preview serves only public assets and retries never repeat a model ca
 });
 
 test("web play continues beyond the retry window without replaying old requests", async t => {
-  const folder = project({"module.md":'---\nid: boat\ntitle: "Boat"\n---\nStart at the pier.'});
+  const folder = project({"module.aak.md":'---\nid: boat\ntitle: "Boat"\n---\nStart at the pier.'});
   let calls = 0;
   const server = await startPreviewServer(folder,{playerDir,send:body=>{ calls++; return testGM(body); }});
   t.after(server.close);
@@ -218,7 +218,7 @@ test("Thinking preview protects the module, notebook and discoveries across sess
   const module = "Start at a foggy pier. A horn sounds. " + secret;
   const art = { theme: "journal",
     images: [{ kind: "handout", file: "map.webp", caption: "A chart", description: secret }] };
-  const folder = project({ "module.md": '---\nid: boat\ntitle: "Cast Off"\n---\n' + module,
+  const folder = project({ "module.aak.md": '---\nid: boat\ntitle: "Cast Off"\n---\n' + module,
     "images/images.json": JSON.stringify(art), "images/map.webp": cover });
   const requests = [];
   const send = async raw => {
@@ -235,7 +235,7 @@ test("Thinking preview protects the module, notebook and discoveries across sess
   const visit = browser(url), other = browser(url);
   const api = "/api/thinking", map = api + "?story=boat&file=map.webp";
   assert.match(await visit("/"), /Your coding assistant · no API key/);
-  await visit("/module.md", undefined, 404);
+  await visit("/module.aak.md", undefined, 404);
   await visit("/images/map.webp", undefined, 404);
   const menu = await visit(api);
   assert.equal(menu.stories.find(story => story.id === "boat").title, "Cast Off");
@@ -272,9 +272,9 @@ test("Thinking preview protects the module, notebook and discoveries across sess
 
 test("desktop play uses the private protocol, keeps saves separate and survives restart", async () => {
   const db = join(directory, "desktop saves");
-  const template = readFileSync(new URL("../../templates/the-last-ferry/module.md", import.meta.url), "utf8");
-  const games = [project({ "module.md": template }),
-    project({ "module.md": template.replace("id: the-last-ferry", "id: second-boat") })];
+  const template = readFileSync(new URL("../../templates/the-last-ferry/module.aak.md", import.meta.url), "utf8");
+  const games = [project({ "module.aak.md": template }),
+    project({ "module.aak.md": template.replace("id: the-last-ferry", "id: second-boat") })];
   const origin = "adventure://game";
   const handles = store => games.map(folder => {
     const handle = createLocalGame(folder, { playerDir, send: testGM, assistant: false, store });
@@ -295,7 +295,7 @@ test("desktop play uses the private protocol, keeps saves separate and survives 
     const html = await thinking(undefined, "/");
     assert.match(html, /Local game/);
     assert.doesNotMatch(html, /Progress lasts|Local preview|__GM/);
-    await thinking(undefined, "/module.md", 404);
+    await thinking(undefined, "/module.aak.md", 404);
     const handle = createLocalGame(games[0], { playerDir, send: testGM });
     for (const req of [new Request("https://game/"), new Request(origin + "/", {headers: {origin: "https://elsewhere.test"}})])
       assert.equal((await handle(req)).status, 403);
@@ -325,7 +325,7 @@ test("desktop play uses the private protocol, keeps saves separate and survives 
 });
 
 test("embedded media policy enables audio blobs only for games with audio", async () => {
-  const folder = project({"module.md":'---\nid: lights\ntitle: "Lights"\n---\nStart on the pier.'});
+  const folder = project({"module.aak.md":'---\nid: lights\ntitle: "Lights"\n---\nStart on the pier.'});
   for (const speech of [undefined, {}]) {
     const handle = createLocalGame(folder, { playerDir, send:testGM, speech });
     const response = await handle(new Request("adventure://game/"));

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { thinkingServer } from "../../scripts/dev/dev-server.mjs";
 import { browserStories, pairedStories, readThinkingFolder } from "../../scripts/dev/stories.mjs";
@@ -24,7 +24,7 @@ const request = (s,action,fields={}) => ({revision:s.revision,id:randomUUID(),ac
 // Every published game supplies a sample scene, including games without artwork.
 for (const folder of catalogFolders("thinking")) {
   const {id} = readThinkingFolder(folder, false);
-  const scene = catalogJSON(basename(folder)+"/tests/opening.json");
+  const scene = JSON.parse(readFileSync(join(folder,"tests/opening.json"),"utf8"));
   sample[id] = scene;
   test(id + " loads its listing, opens and accepts a move with a simulated GM", async () => {
     const story = stories.find(s=>s.id===id);
@@ -79,14 +79,14 @@ test("illustrated web adventures leave the paired text comparisons unchanged",()
   assert.equal(bees.module,text.module);
   assert.notEqual(bees.hash,text.hash);
   assert.equal(sample.bees.image,"kitchen.webp");
-  const cave = stories.find(s=>s.id==="hollow");
-  const plainCave = pairedStories().find(s=>s.id==="hollow");
+  const cave = stories.find(s=>s.id==="the-hollow-that-answers");
+  const plainCave = pairedStories().find(s=>s.id==="the-hollow-that-answers");
   assert.equal(plainCave.art,undefined);
   assert.equal(cave.module,plainCave.module);
   assert.notEqual(cave.hash,plainCave.hash);
-  assert.equal(sample.hollow.image,"hut.webp");
-  assert.deepEqual(pictureExitMarkers(cave,sample.hollow).map(m=>m.exit),sample.hollow.exits.map(e=>e.label));
-  assert.equal(pictureObjectTargets(cave,sample.hollow).length,3);
+  assert.equal(sample["the-hollow-that-answers"].image,"hut.webp");
+  assert.deepEqual(pictureExitMarkers(cave,sample["the-hollow-that-answers"]).map(m=>m.exit),sample["the-hollow-that-answers"].exits.map(e=>e.label));
+  assert.equal(pictureObjectTargets(cave,sample["the-hollow-that-answers"]).length,3);
   assert.ok(bees.module.includes(bees.art.assets.get(page).caption.match(/“.*”/u)[0]));
   for (const file of ["orchard.webp","orchard-swarm.webp"]) {
     assert.ok(bees.art.images.some(i=>i.file===file && i.kind==="location"));
@@ -318,20 +318,20 @@ test("an object's image survives departure with its examination and is withdrawn
 });
 
 test("Hollow keeps the page private until discovered and removes the discovery on undo",async t=>{
-  const cave = stories.find(s=>s.id==="hollow");
+  const cave = stories.find(s=>s.id==="the-hollow-that-answers");
   const clue = "backlit-page.webp";
   const provider = mock(()=>async()=>({reply:"Marks appear.",memory:"Read through the paper.",outcome:"playing",handout:clue,scene:null}));
   const games = localGames(folder(t,()=>games.close()),[cave],provider);
   const {token,data} = games.open();
-  const start = await games.act(token,request(data,"start",{story:"hollow"}));
-  assert.ok(games.picture(token,"hollow","hut.webp"));
+  const start = await games.act(token,request(data,"start",{story:"the-hollow-that-answers"}));
+  assert.ok(games.picture(token,"the-hollow-that-answers","hut.webp"));
   for (const file of [clue,"hut-open.webp","homecoming.webp"])
-    assert.equal(games.picture(token,"hollow",file),undefined);
+    assert.equal(games.picture(token,"the-hollow-that-answers",file),undefined);
   const reading = await games.act(token,request(start,"move",{text:"Hold the page to the light."}));
-  assert.ok(games.picture(token,"hollow",clue));
+  assert.ok(games.picture(token,"the-hollow-that-answers",clue));
   const undone = await games.act(token,request(reading,"undo"));
   assert.deepEqual(undone.game,start.game);
-  assert.equal(games.picture(token,"hollow",clue),undefined);
+  assert.equal(games.picture(token,"the-hollow-that-answers",clue),undefined);
 });
 
 test("the dragon's first climb changes the visible artwork and undo restores the sleeping view",async t=>{
@@ -629,7 +629,7 @@ for(const theme of ["journal","storybook"]) {
     assert.equal(start.game.exitMarkers[0].exit,"South to the bee yard");
     await picture("kitchen.webp",200);
     await picture("kitchen.webp",404,other);
-    await picture("kitchen.webp",404,cookie,"hollow");
+    await picture("kitchen.webp",404,cookie,"the-hollow-that-answers");
     for (const file of [page,"images.json","%2e%2e%2flast-entry.webp","yard.webp","unknown.webp"]) await picture(file,404);
     const moved=await post(request(start,"move",{text:"take"}));
     assert.deepEqual(moved.game.scene.inventory.map(o=>o.image),["key.webp"]);

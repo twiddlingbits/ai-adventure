@@ -13,13 +13,13 @@ The Game Master runs a [prose module](../../authoring/MODULE.md), judges what ha
 
 Access to the model and paid services belongs outside the engine. Keep test scenarios, scoring and the module outside the player bundle.
 
-The engine has no fixed move count. Saves retain the full history and undo points, so their size grows with play. The Game Master still gets only the two most recent exchanges alongside the notebook and scene. The local CLI [limits paid requests](../../authoring/PLAY.md#how-many-requests-does-a-game-use) independently of the number of moves.
+The engine has no fixed move count. Native saves retain the full history and undo points, so their size grows with play. In [UAI](../../package/APPS.md#use-a-shared-uai-player), the host owns this history. A checkpoint holds one position with the context needed to resume. The Game Master still gets only the two most recent exchanges alongside the notebook and scene. The local CLI [limits paid requests](../../authoring/PLAY.md#how-many-requests-does-a-game-use) independently of the number of moves.
 
 ## Before the first command
 
-The loader reads a stable ID and public title from the two-line YAML header in [module.md](../../authoring/FIRST-GAME.md). Only the normalized prose below it reaches the GM and contributes to the module hash. No heading in the prose is required. A Lantern submission supplies a separate public `listing.json`. Standalone play requires no listing.
+The loader reads a stable ID and public title from the two-line YAML header in [module.aak.md](../../authoring/FIRST-GAME.md). Only the normalized prose below it reaches the GM and contributes to the module hash. No heading in the prose is required. Standalone play requires no listing. For publication, the [public listing](../../authoring/PUBLISH.md#write-a-catalog-listing) matches the header and identifies the edition, engine, entry and required service. The listing’s `updated` date records the last change to the story, rules or in-game media. The host can show a listing and cover before it opens the module.
 
-A new game calls [start](../../engine/turns.mjs) with the same GM used for play. Only the server can select the start phase. The GM sees an empty notebook, no current scene, no recent exchanges and no command. The GM may adapt the introduction and add private notes. The response must include a complete scene and a playing outcome. Illustrated games also start with no handout or solved puzzles.
+A new game calls [start](../../engine/turns.mjs) with the same GM used for play. Only the trusted host can initiate the opening. The GM sees an empty notebook, no current scene, no recent exchanges and no command. The GM may adapt the introduction and add private notes. The response must include a complete scene and a playing outcome. Illustrated games also start with no handout or solved puzzles.
 
 Store the introduction, scene and notes as one snapshot. No player action, time, undo point or puzzle credit is consumed. The first two commands include the introduction for continuity. Long-lived facts belong in the notebook. An accepted retry or a resume reuses the stored snapshot. A new game costs a GM request, with the same reservation and one correction limit as a move. Failure leaves any prior game in place. See [decision 057](../decisions/057-thinking-opening.md).
 

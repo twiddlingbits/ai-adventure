@@ -36,7 +36,7 @@ Start with the choice the player faces. Then ask what the other people would do 
 
 ## A complete module
 
-[Create the starter](./#playtest-your-own-adventure) to get this adventure in `the-last-ferry/module.md`. If you choose a different folder name, the kit uses it as the [ID](MODULE.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
+[Create the starter](./#playtest-your-own-adventure) to get this adventure in `the-last-ferry/module.aak.md`. If you choose a different folder name, the kit uses it as the [ID](MODULE.md#write-for-the-game-master). Notice how much of the prose describes what people can do for one another. The sign has exact wording. Kit and the captain can speak for themselves.
 
 ````markdown
 ---

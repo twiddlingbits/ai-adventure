@@ -7,7 +7,7 @@ function guideModule(page) {
   const guide = readFileSync(url, "utf8").replaceAll("\r\n", "\n");
   const blocks = [...guide.matchAll(/^````markdown\n([\s\S]*?)\n````$/gm)];
   if (blocks.length !== 1) throw Error("Expected one complete module in " + page + ".md");
-  const starter = new URL("../../templates/the-last-ferry/module.md", import.meta.url);
+  const starter = new URL("../../templates/the-last-ferry/module.aak.md", import.meta.url);
   const source = readFileSync(starter, "utf8").replaceAll("\r\n", "\n").trimEnd();
   if (blocks[0][1] !== source) throw Error("Copy the updated starter module into the RPG guide.");
   return parseModule(source).module;

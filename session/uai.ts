@@ -1,3 +1,4 @@
+import { engineId as id, needs as requires } from "../adventure/listing.ts";
 import { readIllustrations } from "../adventure/illustrations.mjs";
 import { illustrationAccess } from "./illustration-access.ts";
 import { moduleStory } from "../adventure/read-folder.mjs";
@@ -12,7 +13,7 @@ import type { Outcome, Scene, SceneImage, Turn } from "../engine/turns.mjs";
 // The integration test checks the export against UAI's public GameEngine type.
 type Source = {
   entry:string;
-  listing?:{id:string, edition:string, entry:string, engine:string, requires?:string[]};
+  listing?:{id:string, title?:string, edition:string, entry:string, engine:string, requires?:string[]};
   read(path:string):Promise<Uint8Array>;
 };
 type Services = {
@@ -30,20 +31,20 @@ type Position = {
 };
 type Save = {gameId:string, hash:string, edition:string|null, position:Position};
 
-const id = "ai-adventure-kit/engine";
 const formatVersion = 1;
-const requires = Object.freeze(["ai"]);
 
 export const engine = Object.freeze({id, version:aboutEngine().version, apiVersion:1, createSession});
 
 // The host owns resource access. The engine decodes the adventure and checks its build.
 async function createSession(source:Source, {callLanguageModel}:Services = {}) {
   const {entry, listing} = source;
+  if (!entry.endsWith(".aak.md")) throw Error("Expected a .aak.md entry. Rename module.md to module.aak.md.");
   if (typeof callLanguageModel !== "function") throw Error("Thinking requires a language model service.");
   const bytes = await source.read(entry);
   const base = moduleStory(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
-  if (listing && (listing.id !== base.id || listing.entry !== entry || listing.engine !== id ||
-      !listing.edition?.trim() || (listing.requires && (listing.requires.length !== 1 || listing.requires[0] !== "ai"))))
+  if (listing && (listing.id !== base.id || (listing.title !== undefined && listing.title !== base.title) ||
+      listing.entry !== entry || listing.engine !== id ||
+      !listing.edition?.trim() || (listing.requires && (listing.requires.length !== 1 || listing.requires[0] !== requires[0]))))
     throw Error("Listing does not match this Thinking adventure.");
   const edition = listing?.edition ?? null;
   const story = await readIllustrations(base,source);

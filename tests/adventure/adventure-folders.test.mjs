@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { once } from "node:events";
@@ -8,9 +8,9 @@ import { thinkingServer } from "../../scripts/dev/dev-server.mjs";
 import { buildAdventure } from "../../adventure/build.mjs";
 import { buildMenu } from "../../scripts/build-adventure.mjs";
 import { projectRoot } from "../../adventure/files.mjs";
-import { catalogRoot, hasCatalog, catalogFolders, localFolders } from "../../scripts/dev/catalog.mjs";
+import { catalogFolder, thinkingFolders, hasCatalog, catalogFolders, localFolders } from "../../scripts/dev/catalog.mjs";
 import { readThinkingFolder } from "../../scripts/dev/stories.mjs";
-import { difficulties } from "../../adventure/listing.ts";
+import { checkUpdated, difficulties } from "../../adventure/listing.ts";
 
 test("the publishing guide documents every shared listing difficulty",()=>{
   const guide = readFileSync("authoring/PUBLISH.md","utf8");
@@ -23,16 +23,42 @@ function workspace(t) {
   return root;
 }
 
+test("source dates preserve partial precision and reject invalid calendar dates",()=>{
+  for (const date of ["0001","1977-03","1982-11-18","2000-02-29","9999-12-31"])
+    assert.doesNotThrow(()=>checkUpdated(date));
+  for (const date of [undefined,null,2026,"0000","2026-00","2026-13","1977-3","1900-02-29",
+    "2026-02-29","2027-04-31","2027-01-00","2027-01-01T01:02:03Z"," 2027","2027\n"])
+    assert.throws(()=>checkUpdated(date),/updated/);
+});
+
+test("the author file is unique and its public listing must agree before building",t=>{
+  const folder = workspace(t);
+  const module = readFileSync("examples/bell-in-the-fog/module.aak.md");
+  const card = JSON.parse(readFileSync("examples/bell-in-the-fog/listing.json"));
+  const old = join(folder,"module.md");
+  writeFileSync(old,module);
+  assert.throws(()=>readThinkingFolder(folder),/Rename module\.md to module\.aak\.md/);
+  writeFileSync(join(folder,"module.aak.md"),module);
+  assert.throws(()=>readThinkingFolder(folder),/Keep only module\.aak\.md/);
+  rmSync(old);
+  assert.equal(readThinkingFolder(folder).id,card.id);
+  for (const extra of [{entry:"module.md"},{edition:"classic"},{title:"Different"},{id:"other"},
+    {engine:"other/engine"},{requires:[]},{updated:undefined},{updated:"2023-02-29"},{hidden:"secret"}]) {
+    writeFileSync(join(folder,"listing.json"),JSON.stringify({...card,...extra}));
+    assert.throws(()=>readThinkingFolder(folder),/listing\.json/);
+  }
+});
+
 test("a partially checked out catalog is an error even for local use", t => {
   const dir = workspace(t);
-  assert.throws(() => hasCatalog(dir), /catalog.json/);
-  writeFileSync(join(dir, "catalog.json"), "{}");
+  assert.throws(() => hasCatalog(dir), /package.json/);
+  writeFileSync(join(dir, "package.json"), "{}");
   assert.equal(hasCatalog(dir), true);
 });
 
 test("the development server serves the shared player modules but keeps game source private", async t => {
   const dir = workspace(t);
-  writeFileSync(join(dir, "module.md"), "Private test data");
+  writeFileSync(join(dir, "module.aak.md"), "Private test data");
   const server = thinkingServer(dir, {name:"offline"}, []);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -44,7 +70,7 @@ test("the development server serves the shared player modules but keeps game sou
       assert.match(response.headers.get("content-type"), /^text\/javascript\b/);
       assert.ok((await response.text()).length > 0);
     }
-    assert.equal((await fetch(origin + "/module.md")).status, 404);
+    assert.equal((await fetch(origin + "/module.aak.md")).status, 404);
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
@@ -66,15 +92,22 @@ test("a local menu with only drafts cannot be hidden by an old catalog filter", 
   }
 });
 
-test("the release list only accepts folder names under the corresponding catalog",()=>{
-  for (const engine of ["thinking"]) {
-    for (const name of ["../test", "..\\test", "test/draft", "draft/module.md", "../draft-thinking", "draft-classic", "draft", ".", "", null]) {
-      assert.throws(()=>catalogFolders(engine,{[engine]:[name]}),/Invalid catalog folder name/);
-    }
-    const catalog = catalogFolders(engine);
-    assert.equal(catalog.length > 0, hasCatalog());
-    assert.deepEqual(localFolders(engine).slice(0,catalog.length),catalog);
+test("the publisher maps arbitrary selectors to safe listing paths",t=>{
+  const root = workspace(t);
+  const setup = path=>writeFileSync(join(root,"package.json"),JSON.stringify({uai:{listings:{demo:path}}}));
+  for (const path of ["../test", "..\\test", "/test", "draft/module.aak.md", "./../listing.json",
+    "./games/../../listing.json", "./draft/module.aak.md", ".", "", null]) {
+    setup(path);
+    assert.throws(()=>thinkingFolders(root),/Invalid publisher listing path/);
   }
+  const dir = join(root,"shelf","harbor");
+  mkdirSync(dir,{recursive:true});
+  writeFileSync(join(dir,"listing.json"),JSON.stringify({engine:"ai-adventure-kit/engine",id:"bell"}));
+  setup("./shelf/harbor/listing.json");
+  assert.equal(thinkingFolders(root).get("demo"),dir);
+  const catalog = catalogFolders("thinking");
+  assert.equal(catalog.length > 0, hasCatalog());
+  assert.deepEqual(localFolders("thinking").slice(0,catalog.length),catalog);
 });
 
 test("source folders keep walkthroughs and commands under tests, including off-menu examples",()=>{
@@ -100,7 +133,7 @@ test("every private menu entry runs from its own build with identical rules, pic
       const source = load(originals[index]);
       const built = load(path);
       assert.deepEqual(built,source);
-      const expected = ["module.md"];
+      const expected = ["module.aak.md"];
       if (source.description) expected.push("listing.json");
       if (source.art) expected.push("images");
       if (source.cast?.manifest) expected.push("voices");
@@ -114,7 +147,12 @@ test("every private menu entry runs from its own build with identical rules, pic
   assert.deepEqual(buildMenu(root),builds);
   assert.throws(()=>buildAdventure(builds.thinking[0],root),/overlaps source/);
   const first = builds.thinking[0];
-  writeFileSync(join(first,"module.md"),readFileSync(join(first,"module.md"),"utf8").replace(/^id: .+$/m,"id: other"));
+  writeFileSync(join(first,"module.aak.md"),readFileSync(join(first,"module.aak.md"),"utf8").replace(/^id: .+$/m,"id: other"));
+  const card = join(first,"listing.json");
+  if (existsSync(card)) {
+    assert.throws(()=>readThinkingFolder(first),/listing.json/);
+    writeFileSync(card,JSON.stringify({...JSON.parse(readFileSync(card)),id:"other"}));
+  }
   assert.throws(()=>buildMenu(root,mode=>mode==="thinking" ? [localFolders(mode)[0],first] : []),/overlaps source/);
   assert.equal(readThinkingFolder(first).id,"other");
 });
@@ -122,7 +160,7 @@ test("every private menu entry runs from its own build with identical rules, pic
 test("Thinking reads only the identity header and keeps its prose private without a listing",t=>{
   const draft = workspace(t);
   const prose = "# A secret revealed later\n\n---\nKeep the name hidden.";
-  const save = header=>writeFileSync(join(draft,"module.md"),"---\r\n"+header+"\r\n---\r\n"+prose);
+  const save = header=>writeFileSync(join(draft,"module.aak.md"),"---\r\n"+header+"\r\n---\r\n"+prose);
   for(const header of ["id: bell","id: bell\nid: foo","title: Test\ntitle: Again",
     "id: ../escape\ntitle: Test","id: bell\ntitle: \" \"","id: bell\ntitle: \"two\\nlines\"",
     "id: bell\ntitle: Test\nsecret: x","id: bell\ntitle: [array]",
@@ -149,7 +187,7 @@ test("a change of difficulty or play time updates the listing without changing a
   const draft = join(root,"sample");
   cpSync("examples/bell-in-the-fog",draft,{recursive:true});
   const previous = readThinkingFolder(draft);
-  const listing = {description:previous.description,difficulty:"Easy",duration:"5 min"};
+  const listing = JSON.parse(readFileSync(join(draft,"listing.json")));
   const write = extra=>writeFileSync(join(draft,"listing.json"),JSON.stringify({...listing,...extra}));
   write({difficulty:"Expert",duration:"1 hour"});
   const copy = readThinkingFolder(buildAdventure(draft,join(root,"out")));
@@ -166,13 +204,13 @@ test("a folder can travel without the menu, unused art, test cases or author not
   const root = workspace(t);
   const draft = join(root,"scratch");
   const out = join(root,"out");
-  cpSync(join(catalogRoot,"the-dragons-small-lair-thinking"),draft,{recursive:true});
+  cpSync(catalogFolder("the-dragons-small-lair-thinking"),draft,{recursive:true});
   for(const dir of ["effects","voices","narration"]) rmSync(join(draft,dir),{recursive:true,force:true});
   const expectedArt = JSON.parse(readFileSync(join(draft,"images","images.json"),"utf8")).images.map(i=>i.file).sort();
   mkdirSync(join(draft,"tests"),{recursive:true});
   for (const file of ["walkthrough.md","tests/win.case.json","tests/commands.json","images/secret.webp",".env"])
     writeFileSync(join(draft,file),"private planning");
-  const card={description:"The cave",difficulty:"Easy",duration:"10 min"};
+  const card={...JSON.parse(readFileSync(join(draft,"listing.json"))),description:"The cave",difficulty:"Easy",duration:"10 min"};
   writeFileSync(join(draft,"listing.json"),JSON.stringify({...card,notes:"spoiler"}));
   assert.throws(()=>buildAdventure(draft,out),/listing.json/);
   writeFileSync(join(draft,"listing.json"),JSON.stringify(card));
@@ -184,13 +222,13 @@ test("a folder can travel without the menu, unused art, test cases or author not
   rmSync(draft,{recursive:true});
   assert.deepEqual([...readThinkingFolder(game).art.assets.keys()].sort(),expectedArt);
   assert.deepEqual(JSON.parse(readFileSync(join(game,"listing.json"))),card);
-  assert.deepEqual(readdirSync(game).sort(),["cover.webp","images","listing.json","module.md"]);
+  assert.deepEqual(readdirSync(game).sort(),["cover.webp","images","listing.json","module.aak.md"]);
   assert.ok(!readdirSync(join(game,"images")).includes("secret.webp"));
   cpSync(game,draft,{recursive:true});
   rmSync(join(draft,"images"),{recursive:true});
   rmSync(join(draft,"cover.webp"));
   buildAdventure(draft,out);
-  assert.deepEqual(readdirSync(game).sort(),["listing.json","module.md"]);
+  assert.deepEqual(readdirSync(game).sort(),["listing.json","module.aak.md"]);
   writeFileSync(join(game,"notes.md"),"keep");
   assert.throws(()=>buildAdventure(draft,out),/Unexpected file/);
   assert.equal(readFileSync(join(game,"notes.md"),"utf8"),"keep");
@@ -202,7 +240,7 @@ test("a stray draft at a build destination survives a rebuild",t=>{
   const out = workspace(t);
   const destination = join(out,"thinking","bell");
   mkdirSync(destination,{recursive:true});
-  const file = join(destination,"module.md");
+  const file = join(destination,"module.aak.md");
   writeFileSync(file,"unfinished story");
   assert.throws(()=>buildAdventure("examples/bell-in-the-fog",out),/fresh output folder/);
   assert.equal(readFileSync(file,"utf8"),"unfinished story");

@@ -15,7 +15,7 @@ function draft(t) {
   t.after(() => rmSync(root,{recursive:true,force:true}));
   const dir = join(root,"images");
   mkdirSync(dir);
-  const module = join(root,"module.md");
+  const module = join(root,"module.aak.md");
   writeFileSync(module,frontMatter + "Private adventure solution.");
   const file = join(dir,"images.json");
   const images = [
@@ -185,7 +185,7 @@ test("invalid partial edits and oversized input leave the original untouched", a
   const old = readFileSync(file);
   const valid = {file:"raft.webp",description:"When tied up. Three logs."};
   for (const invalid of [valid,null,{...valid,caption:"spoiler"},{...valid,file:"bank.webp"},
-    {...valid,file:"../module.md"},{...valid,description:"x".repeat(321)},{...valid,description:"two\nlines"}]) {
+    {...valid,file:"../module.aak.md"},{...valid,description:"x".repeat(321)},{...valid,description:"two\nlines"}]) {
     await assert.rejects(apply([valid,invalid]));
     assert.deepEqual(readFileSync(file),old);
   }

@@ -5,7 +5,7 @@ Use this guide with the [project instructions](../AGENTS.md) and [game requireme
 ## Keep the architecture and history intact
 
 - Keep `engine/` usable without the website, Turn Zero, a network connection or a live model. The game server connects the engine to external services. Pass adventure definitions into the engine. Never hard-code a built-in story in it.
-- Use the [source map](architecture/README.md#where-code-belongs) to group code and tests by responsibility. Keep test games under `examples/` and published games in top-level `*-thinking/` folders in `../universal-adventure-catalog/`. Run `npm run test:all` with that checkout before a release. Name suites that require it `*.catalog.test.mjs` or `*.catalog.test.ts`. Keep other tests runnable with the engine alone. Submit game changes to the separate catalog repository. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
+- Use the [source map](architecture/README.md#where-code-belongs) to group code and tests by responsibility. Keep test games under `examples/`. Use the [lantern-games publisher source](local-development.md#test-with-the-published-games) for published games. Run `npm run test:all` with that checkout before a release. Name suites that require it `*.catalog.test.mjs` or `*.catalog.test.ts`. Keep other tests runnable with the engine alone. Keep game changes with the publisher. Use the [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog) for discovery and submission guidance. Select adventures explicitly on the server. Never publish test games or auto-publish drafts by scanning folders.
 - A story’s walkthroughs, test commands and expected results travel in its source folder under `tests/`. Move them with the game when promoting it. Keep reusable runners under `scripts/` and repository checks and tiny synthetic fixtures under the top-level `tests/`. Use the [authoring toolkit](../authoring/README.md#test-your-adventure) to replay a draft without adding it to a menu. Never load executable test code from an adventure folder.
 - Keep player-facing code in `player/`, reusable service adapters in `game-server/` and production handlers in the website repository. Keep hidden rules and secrets out of the client bundle. Edit source files, never generated deployment output.
 - Keep the player-facing HTTP protocol in `game-server/` and the host contract in `session/`. A future `mobile/` client must be able to use the same backend and turn semantics. Keep browser-specific identity checks at the HTTP boundary.
@@ -17,7 +17,7 @@ When reviewing a local playtest, keep the running save database under the sole c
 
 ## Local development and pushes
 
-See [Run AI Adventure Kit from a checkout](local-development.md) for the development server, example builds and catalog tests. Run `npm run test:catalog` for the published Thinking games. The release workflow runs `npm run test:all` against a reviewed catalog revision before preparing the package. Check that revision against the games you intend to support and update it when the catalog changes.
+See [Run AI Adventure Kit from a checkout](local-development.md) for the development server, example builds and catalog tests. Run `npm run test:catalog` for the published Thinking games. The existing release workflow pins an earlier catalog revision. Before releasing the filename change, point the full regression run at a reviewed publisher revision containing the root package.json with uai.listings, every mapped listing (including Classic), and the Thinking games with their media and tests. Change the repository, sparse paths and revision together.
 
 Commit and merge tested work locally. Keep test games and cases in this repository. Do not bump the package for each merge. Push only on the owner's instruction, then verify the intended commits on GitHub. A push runs checks. It never publishes. When unpushed work accumulates, remind the owner at a handoff and report the count.
 
@@ -25,7 +25,7 @@ Use the [package boundary](architecture/README.md#where-code-belongs) to decide 
 
 ## One teaching adventure
 
-Use the [Thinking starter](../templates/the-last-ferry/module.md) for the README, first play, authoring lessons and rehearsal. Start with `npx -y ai-adventure-kit create the-last-ferry`. Use `npx aak` from the new folder throughout the guides. Keep one complete worked module in the [RPG guide](../authoring/RPG.md#a-complete-module). The installed package test checks it against the draft. Use excerpts from that same story elsewhere.
+Use the [Thinking starter](../templates/the-last-ferry/module.aak.md) for the README, first play, authoring lessons and rehearsal. Start with `npx -y ai-adventure-kit create the-last-ferry`. Use `npx aak` from the new folder throughout the guides. Keep one complete worked module in the [RPG guide](../authoring/RPG.md#a-complete-module). The installed package test checks it against the draft. Use excerpts from that same story elsewhere.
 
 Keep the starter prompt in the authoring guide in sync with the README. Take a Lantern reads that prompt and the manual setup from the installed guide. Verify the packed CLI against the temporary registry in `npm run toolkit:test` so the draft installs the candidate itself before publication.
 

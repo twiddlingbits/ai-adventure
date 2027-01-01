@@ -8,7 +8,7 @@ description: Prepare sound effects and instrumental music for the Game Master to
 
 What can the player hear on the pier in [The Last Ferry](FIRST-GAME.md#make-your-first-scene)? Water lapping against the pilings is **ambience**, a sound that repeats. A single strike of the bell is an **event**, a sound that plays once. The Game Master uses the module to decide whether the strike is loud enough. A clip in the collection never makes it ring by itself.
 
-Use the same [media conventions](MODULE.md#images-voices-narration-and-sound-effects) as for images, voices and narration. Let the Game Master choose what fits the moment. You can suggest a mood in `module.md` or leave it to the GM. Silence is fine.
+Use the same [media conventions](MODULE.md#images-voices-narration-and-sound-effects) as for images, voices and narration. Let the Game Master choose what fits the moment. You can suggest a mood in `module.aak.md` or leave it to the GM. Silence is fine.
 
 ## Prepare a clip
 
@@ -53,7 +53,7 @@ A finished illustration WebM has no audio track. If the approved master contains
 npx aak video prepare --video .ai-adventure/video/wake-master.mp4 --output images/wake.webm --audio effects/wake.mp3
 ```
 
-Listen to the exported MP3 and check that its duration and timing match the edited action. If the source has no audio, supply or create a separate sound. Add an `event` entry to `effects/effects.json`, such as `{"file":"wake.mp3","kind":"event","description":"On the first climb, a pebble wakes the dragon with a scrape and a breath."}`. In `module.md`, describe the same first-climb condition for `wake.mp3` and the waking illustration. The filenames and descriptions help the GM choose both on the appropriate turn. Validate the files and sizes above.
+Listen to the exported MP3 and check that its duration and timing match the edited action. If the source has no audio, supply or create a separate sound. Add an `event` entry to `effects/effects.json`, such as `{"file":"wake.mp3","kind":"event","description":"On the first climb, a pebble wakes the dragon with a scrape and a breath."}`. In `module.aak.md`, describe the same first-climb condition for `wake.mp3` and the waking illustration. The filenames and descriptions help the GM choose both on the appropriate turn. Validate the files and sizes above.
 
 Sound and picture are **separate choices**. There is no automatic binding or frame-accurate synchronization between the MP3 and WebM. Playback can be delayed or blocked, narration can soften the effect, and the player can disable sound. Test the scene in the player, including the first visit, a return, Undo, replay and sound off. With Narration/SFX on, Replay on the main location restarts the current turn’s event, even if the GM chose a different sound from the one in the original video. Automatic loops and other illustrations never repeat it. Music and narration keep their place. If the picture loops, avoid an event that implies a repeated sound is synchronized to every visual cycle. Use a suitable `ambience` loop for continuous sound when needed, understanding that it is independent of the video loop. The story and clues must still make sense without sound or motion.
 
@@ -61,7 +61,7 @@ The GM can choose **one event per reply**. Try visiting a bend and a ledge in se
 
 ## Carry a loop across scenes
 
-Music and environmental sound share one background. For example, replace the river entry with `{"file":"crossing.mp3","kind":"ambience","description":"Quiet strings on the pier and aboard the boat."}`. The generator used to make it stays out of the file. You can simply tell the GM in `module.md` that the same music follows the player from the pier to the boat and fades as the story ends.
+Music and environmental sound share one background. For example, replace the river entry with `{"file":"crossing.mp3","kind":"ambience","description":"Quiet strings on the pier and aboard the boat."}`. The generator used to make it stays out of the file. You can simply tell the GM in `module.aak.md` that the same music follows the player from the pier to the boat and fades as the story ends.
 
 The GM selects the same `ambience` filename at both locations. The player keeps the loop running at its current position. Staying in one location needs no repeat choice. A new filename switches tracks. Entering a different location without a selection stops the loop. The GM can also set `ambience` to `null` for immediate silence. There is no scene group to maintain.
 

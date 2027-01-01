@@ -1,5 +1,14 @@
 {
+  "id": "bell",
+  "edition": "thinking",
+  "title": "The Bell in the Fog",
+  "engine": "ai-adventure-kit/engine",
+  "entry": "module.aak.md",
+  "requires": [
+    "ai"
+  ],
   "description": "Help Moss bring a novice bell-ringer home across a fogbound bridge.",
   "difficulty": "Easy",
-  "duration": "5–10 min"
+  "duration": "5–10 min",
+  "updated": "2026-12-24"
 }

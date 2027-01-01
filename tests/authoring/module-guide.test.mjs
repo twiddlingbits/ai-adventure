@@ -49,7 +49,7 @@ test("a module is private prose regardless of its headings or formatting", () =>
 test("the free module check accepts unstructured text and rejects an empty module", t => {
   const directory = mkdtempSync(join(tmpdir(), "thinking-check-"));
   t.after(() => rmSync(directory, {recursive:true}));
-  const file = join(directory, "module.md");
+  const file = join(directory, "module.aak.md");
   const check = () => spawnSync(process.execPath, ["scripts/dev/check-module.mjs", file], {encoding:"utf8"});
   writeFileSync(file, '---\nid: piers\ntitle: "Piers"\n---\nKeep the hidden key private.');
   const result = check();

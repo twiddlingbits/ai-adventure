@@ -222,7 +222,7 @@ test("browser sessions commit one paid move, recover across restart and do not r
   const pendingSince = Date.now();
   t.mock.method(Date,"now",()=>pendingSince+156_000);
   assert.deepEqual(await games.act(token,action),{error:"busy"});
-  assert.deepEqual(await games.act(token,request(ready,"start",{story:"hollow"})),{error:"busy"});
+  assert.deepEqual(await games.act(token,request(ready,"start",{story:"the-hollow-that-answers"})),{error:"busy"});
   release();
   const win=await waiting;
   assert.equal(win.game.outcome,"won");
@@ -239,8 +239,8 @@ test("browser sessions commit one paid move, recover across restart and do not r
   assert.deepEqual(await games.act(token,action),restored);
   assert.deepEqual(await games.act(token,undo),restored);
   assert.equal((await games.act(token,request(ready,"move",{text:"Stale"}))).error,"stale");
-  const other=await games.act(token,request(restored,"start",{story:"hollow"}));
-  assert.equal(other.game.story,"hollow");
+  const other=await games.act(token,request(restored,"start",{story:"the-hollow-that-answers"}));
+  assert.equal(other.game.story,"the-hollow-that-answers");
   assert.deepEqual(await games.act(token,start),other);
   assert.equal(calls,1);
   games.close();
@@ -270,7 +270,7 @@ test("a pending replacement holds the revision without exposing a draft or chang
   const {token,data} = games.open();
   const first = await games.act(token,request(data,"start",{story:"bees"}));
   const old = await games.act(token,request(first,"move",{text:"Walk"}));
-  const restart = request(old,"start",{story:"hollow"});
+  const restart = request(old,"start",{story:"the-hollow-that-answers"});
   const waiting = games.act(token,restart);
   assert.deepEqual(games.open(token).data,old);
   assert.deepEqual(await games.act(token,restart),{error:"busy"});
@@ -333,7 +333,7 @@ test("an uncertain charge pauses that game, including after reopening and undo",
   assert.equal(back.game.paused,true);
   assert.equal((await games.act(token,request(back,"move",{text:"try again"}))).error,"unverified");
   assert.equal(calls,2);
-  const restart=await games.act(token,request(back,"start",{story:"hollow"}));
+  const restart=await games.act(token,request(back,"start",{story:"the-hollow-that-answers"}));
   assert.equal(restart.game.paused,false);
   games.close();
 });
@@ -349,10 +349,14 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   const cookie=initial.headers.get("set-cookie");
   assert.match(cookie,/HttpOnly; SameSite=Strict/);
   const data=await initial.json();
-  const id = folder => parseModule(readFileSync(join(folder, "module.md"), "utf8")).id;
+  const id = folder => parseModule(readFileSync(join(folder, "module.aak.md"), "utf8")).id;
   assert.deepEqual(data.stories.map(s => s.id), localFolders("thinking").map(id));
   assert.deepEqual(data.catalogIds, {thinking:catalogFolders("thinking").map(id)});
-  const examples = ["dragon","bees","hollow","bell","post"].map(id => data.stories.find(s => s.id === id));
+  const examples = ["dragon","bees","the-hollow-that-answers","bell","post"].map(id => data.stories.find(s => s.id === id));
+  for (const folder of localFolders("thinking")) {
+    const card = JSON.parse(readFileSync(join(folder,"listing.json"),"utf8"));
+    assert.equal(data.stories.find(s=>s.id===card.id).updated,card.updated);
+  }
   assert.deepEqual(examples.map(s=>[s.difficulty,s.duration,s.illustrated]),[
     ["Easy","5–10 min",true],["Moderate","10–20 min",true],["Hard","20–35 min",true],
     ["Easy","5–10 min",false],["Moderate","10–20 min",false],
@@ -360,7 +364,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.equal(data.game,null);
   const post=(p,site=origin)=>fetch(path,{method:"POST",body:JSON.stringify(p),
     headers:{cookie:cookie.split(";")[0],origin:site,"content-type":"application/json"}}).then(r=>r.json());
-  const start=request(data,"start",{story:"hollow"});
+  const start=request(data,"start",{story:"the-hollow-that-answers"});
   assert.equal((await post(start,"https://example.net")).error,"invalid");
   assert.equal((await post({...start,story:"unlisted"})).error,"invalid");
   const first=await post(start);
@@ -379,7 +383,7 @@ test("web manifest, cookie and same-origin boundary protect the notebook",async 
   assert.doesNotMatch(menu,/classic-shelf|data-engine/i);
   assert.doesNotMatch(await (await fetch(origin+"/main.mjs")).text(),/\/api\/classic|classic-replay/);
   assert.doesNotMatch(menu,/HOW TO PLAY|↗|history\.html|about\.html|analytics\.js/i);
-  for(const file of ["/history.html","/about.html","/game-server/.env","/session/create-session.mjs","/module.md","/scripts/dev/session-store.mjs","/game-master/game-master.md","/game-master.md","/shared/../game-master/game-master.md","/api/classic","/classic.html","/play.sqlite","/catalog/telling-the-bees-thinking/module.md","/dist/adventures/thinking/dragon/module.md"])
+  for(const file of ["/history.html","/about.html","/game-server/.env","/session/create-session.mjs","/module.aak.md","/scripts/dev/session-store.mjs","/game-master/game-master.md","/game-master.md","/shared/../game-master/game-master.md","/api/classic","/classic.html","/play.sqlite","/catalog/telling-the-bees-thinking/module.aak.md","/dist/adventures/thinking/dragon/module.aak.md"])
     assert.equal((await fetch(origin+file)).status,404);
 });
 

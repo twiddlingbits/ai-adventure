@@ -17,6 +17,7 @@ test("source, service and listing preflight are free", async () => {
   }};
   const never = {callLanguageModel() { assert.fail("unexpected paid call"); }};
   await assert.rejects(engine.createSession(source),/language model/);
+  await assert.rejects(engine.createSession({...source,entry:"module.md"},never),/Rename module\.md/);
   assert.deepEqual(reads,[]);
   const session = await engine.createSession(source,never);
   assert.deepEqual(reads,[source.entry,"images/images.json"]);
@@ -25,7 +26,7 @@ test("source, service and listing preflight are free", async () => {
   assert.deepEqual(session.getPlayerView(),{title:game.listing.title,screen:"ready",input:{kind:"none"}});
   assert.throws(()=>session.snapshot(),/Start/);
   await assert.rejects(session.submit(line("wait")),/line during play/);
-  for (const change of [{id:"wrong"},{edition:""},{entry:"other"},{engine:"other"},{requires:[]},{requires:["ai","key"]}])
+  for (const change of [{id:"wrong"},{title:"Wrong"},{edition:""},{entry:"other"},{engine:"other"},{requires:[]},{requires:["ai","key"]}])
     await assert.rejects(engine.createSession({...game,listing:{...game.listing,...change}},never),/Listing/);
 });
 

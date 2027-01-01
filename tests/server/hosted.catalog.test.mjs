@@ -72,7 +72,7 @@ test("hosted Thinking exposes only public facts and each guest's own current dis
   assert.match(kitchen.headers.get("cache-control"),/no-store/);
   assert.deepEqual(Buffer.from(await kitchen.arrayBuffer()),bees.art.assets.get("kitchen.webp").bytes);
   assert.equal((await get(other.cookie,file+"kitchen.webp")).status,404);
-  for (const query of [file+page,file+"../module.md",file+"kitchen.webp&story=bees","?story=other&file=kitchen.webp"])
+  for (const query of [file+page,file+"../module.aak.md",file+"kitchen.webp&story=bees","?story=other&file=kitchen.webp"])
     assert.equal((await get(cookie,query)).status,404);
   assert.equal(calls.length,2);
   assert.deepEqual(frame(calls[0].body),{phase:"start",playerName:"Pat",scene:null,notebook:"",puzzlesSolved:[],recent:[],ambience:null});

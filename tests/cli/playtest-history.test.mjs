@@ -65,7 +65,7 @@ test("captures the story checkout at load and distinguishes two drafts at the sa
   git("config","core.autocrlf","false");
   const draft = join(root,"story");
   mkdirSync(draft);
-  const module = join(draft,"module.md");
+  const module = join(draft,"module.aak.md");
   const frontMatter = '---\nid: snow\ntitle: "Snow"\n---\n';
   writeFileSync(module,frontMatter + "Snow on the track.");
   writeFileSync(join(draft,".gitignore"),"node_modules/\n");

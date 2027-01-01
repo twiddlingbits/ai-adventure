@@ -7,7 +7,7 @@ Choose the entry point that fits your project.
 | Import from | Use it for |
 | --- | --- |
 | `ai-adventure-kit` | Read or build an adventure, or start a local browser preview. |
-| `…/engine` | Identify the engine, create a session and use the optional TypeScript interfaces. |
+| `…/engine` | Use the native Thinking API or the [shared UAI session](#use-a-shared-uai-player). |
 | `…/helpers` | Turn public reply parts into plain text in a terminal or browser. |
 | `…/game-server` | Create private, single-player games with `createLocalGame` or hosted request handlers with `createThinkingHandler`. |
 | `…/pglite` and `…/postgres` | Use local PGlite or hosted PostgreSQL. Install only the driver you use, `@electric-sql/pglite` or `pg`. |
@@ -19,7 +19,7 @@ The older `/player/thinking` and `/player/thinking.html` imports resolve to the 
 
 ## Build your own player
 
-This example runs in a trusted Node.js process. It needs a game folder and a Game Master. You can use a terminal, a desktop window or a custom web interface. Only the web interface needs a way to send requests to the process.
+This native Thinking example runs in a trusted Node.js process. It needs a game folder and a Game Master. You can use a terminal, a desktop window or a custom web interface. Only the web interface needs a way to send requests to the process.
 
 ```js
 import { readThinkingFolder } from "ai-adventure-kit"
@@ -74,6 +74,35 @@ A reply contains `status` and ordered `parts`. Each part has a `type` and public
 The title can have a cover. A location can have an `illustration` and a `reverseView`. Items and replies can have illustrations too. Each has `kind` (`image` or `video`), `ref` and an optional public `caption`. A video may specify `loopStart` and `stillAt` in seconds. A host showing one picture uses the frame at `stillAt`, then falls back to `loopStart` or the final frame if neither is set. Zero selects the first frame. Video playback ignores `stillAt`. The Game Master’s selection descriptions stay private. Resolve exit and object markers by index in the current view.
 
 Refresh media references after every change. Play a reply’s optional `narration` and `soundEffect` once. For background sound, keep the current loop while `ambience.key` stays the same. Use `ambience.ref` to start it. Redrawing a scene never requires another move.
+
+## Use a shared UAI player
+
+A host that runs several engines can use the experimental Universal Adventure Interface (UAI). Import the named `engine` from `ai-adventure-kit/engine`. The native `createSession` above takes a loaded adventure and a provider. The UAI factory takes a game source and host services.
+
+- `source.entry` is `module.aak.md`. Supply `source.listing` when opening a [listing](../authoring/PUBLISH.md#write-a-catalog-listing). Hosts can display the publisher’s `updated` date. The engine checks save compatibility separately. The host confines `source.read(relativePath)` to the game folder and returns a promise for the file bytes. Reject a missing file with `code: 'ENOENT'` so a text game can omit `images/images.json`. Propagate other errors.
+- `services.callLanguageModel` takes private instructions, input and a cancellation signal and returns a promise for the model’s answer as text. Thinking requires this service even for text games. Keep credentials, model choice and spending limits in the trusted host.
+
+With a local build of UAI, a custom player can start a session and route input through the shared controls.
+
+```js
+import { engine } from 'ai-adventure-kit/engine'
+import { createHostControls } from 'universal-adventure-interface'
+
+export async function openThinking(source, services) {
+  const session = await engine.createSession(source, services)
+  const controls = createHostControls(session, {
+    createSession: () => engine.createSession(source, services)
+  })
+  const opening = await session.start()
+  return { controls, opening }
+}
+```
+
+Display `opening.parts` and read `const view = controls.session.getPlayerView()`. When `view.input.kind` is `line`, pass the player’s words to `await controls.submit({ kind: 'line', text })`. Read the current session from `controls.session` after a restart. The controls manage undo, redo and named saves. A host managing its own history can call `await session.submit({ kind: 'line', text })` directly. Route each move through one path only.
+
+Keep the source, notebook, model requests and checkpoints private. Isolate saves by player, game, build and edition. Use the current session’s `openMedia(ref, signal)` for an illustration the player has discovered. Refresh references after each change. Close the session when play ends. The UAI implementation supports text and illustrations. For model tools, narration or sound, use the native integration.
+
+See `universal-adventure-interface/examples/terminal/README.md` in the local UAI checkout for the shared launcher. Its public release link is pending. `runTerminal` manages the controls and starts a fresh session itself. Pass it an unstarted session, the same `services` and a `createSession` factory for restart.
 
 ## Build a browser player
 

@@ -60,17 +60,17 @@ Run `npm run check` and `npm test` to check the code, build the local player and
 
 ### Test with the published games
 
-Choose a [catalog](https://github.com/twiddlingbits/universal-adventure-catalog) revision that matches your engine. For example, an engine that requires YAML headers in Thinking modules cannot run an older catalog whose modules start with a heading. For the usual case where the two default branches are compatible, run these commands in the engine checkout.
+Use the `lantern-games` publisher source checkout for game files and their tests. The [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog) provides discovery and submission guidance. The publisher’s root `package.json` maps each selector to a relative listing path in `uai.listings`. The local menu and tests use the Thinking editions. The distribution archive omits the tests.
 
-```sh
-git clone https://github.com/twiddlingbits/universal-adventure-catalog.git ../universal-adventure-catalog
+Place `lantern-games` beside this checkout or point `AI_ADVENTURE_CATALOG` at the source directory before running tests or starting the local menu. For example, in PowerShell from a kit worktree, use the path to your own checkout.
+
+```powershell
+$env:AI_ADVENTURE_CATALOG = 'C:/lantern-games'
 npm run test:all
 ```
 
-For an unreleased format, use a separate checkout of the matching catalog revision. Set `AI_ADVENTURE_CATALOG` to that directory before running either test command or starting the local menu. If you have only the engine, leave the variable unset and use `npm test` without a sibling catalog.
-
-Use `npm run test:catalog` to run just the Thinking catalog suites. Use `npm run test:all` before a release to include the local games and the full engine suite. Both commands require a catalog checkout.
+Use `npm run test:catalog` to run just the Thinking catalog suites. Use `npm run test:all` before a release to include the local games and the full engine suite. Both commands require the publisher source. For engine-only checks, leave the variable unset and use `npm test` without the sibling checkout.
 
 For every new Thinking game, maintainers add a sample scene in `tests/opening.json` beside the module before release. The offline checks open every listed game with its sample scene and simulate a move. Rehearse fictional outcomes separately with a Game Master.
 
-`npm test` includes the catalog when present. All three commands read your local checkout without fetching or changing it. [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit#test-classic-adventure-kit) runs the same commands for the Classic games. The website is a separate project.
+`npm test` includes the publisher games when present. All three commands read your local checkout without fetching or changing it. [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit#test-classic-adventure-kit) runs the same commands for the Classic games. The website is a separate project.

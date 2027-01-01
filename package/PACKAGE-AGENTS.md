@@ -8,7 +8,7 @@ Before writing a public description, README introduction, listing, article or an
 
 - **Try the sample.** Follow “Create a game from the terminal” in the package README (`README.md`).
 - **Start a story.** Read `authoring/README.md`. Create a new adventure with `npx -y ai-adventure-kit create <folder>`. Change into the folder and read its generated `AGENTS.md` before continuing.
-- **Edit a story.** Use its own `AGENTS.md` if present. For `module.md`, start with Thinking (`authoring/FIRST-GAME.md`) and consult `authoring/MODULE.md` for the file format and timing. Use the complete ferry example in `authoring/RPG.md` for characters and consequences. See `authoring/PUZZLES.md` for clues and judging unexpected solutions. For artwork and turning around, use `authoring/ILLUSTRATIONS.md`. See `authoring/PLAY.md` for testing and `authoring/PUBLISH.md` for local, catalog, hosted and app distribution.
+- **Edit a story.** Use its own `AGENTS.md` if present. For `module.aak.md`, start with Thinking (`authoring/FIRST-GAME.md`) and consult `authoring/MODULE.md` for the file format and timing. Use the complete ferry example in `authoring/RPG.md` for characters and consequences. See `authoring/PUZZLES.md` for clues and judging unexpected solutions. For artwork and turning around, use `authoring/ILLUSTRATIONS.md`. See `authoring/PLAY.md` for testing and `authoring/PUBLISH.md` for local, catalog, hosted and app distribution.
 - **Play or test.** Follow the adventure’s `AGENTS.md`. If absent or from an older release, read the draft instructions (`package/AUTHOR.md`) too. Use `npx aak play` for scrolling text, `npx aak play --ansi` for a full-screen terminal or `npx aak serve` for a browser preview. Keep expected answers out of the Game Master’s context. Use assistant mode unless the user chooses paid API calls. Start the assistant loop before a new Thinking game so it can answer the opening request.
 - **Build an app.** Read `package/APPS.md`. For an upgrade, see `package/UPGRADING.md`. Check the public exports in `package.json` before importing. Keep private story data and provider keys on the server.
 
@@ -18,9 +18,9 @@ From the adventure folder, run `npx aak --version` to check the local installati
 
 ## Prepare a story
 
-Standalone games need only their story file. Keep the ID that the CLI sets from the lowercase folder name. Thinking starts `module.md` with a YAML header containing only `id` and `title`. Give the GM private prose below it. For older drafts, follow “Update a Thinking adventure” in `package/UPGRADING.md`.
+Standalone games need only their story file. Keep the ID that the CLI sets from the lowercase folder name. Thinking starts `module.aak.md` with a YAML header containing only `id` and `title`. Give the GM private prose below it. For older drafts, follow “Update a Thinking adventure” in `package/UPGRADING.md`.
 
-Take a Lantern submissions require `listing.json` beside the story file with exactly `description`, `difficulty` and `duration`. Keep `id` and `title` in the story file. Take a Lantern also requires `cover.webp`.
+For Take a Lantern, follow “Write a catalog listing” in `authoring/PUBLISH.md`. Put `listing.json` and `cover.webp` beside the module. Match its `id` and `title` and select the Thinking edition. Set `updated` to the latest change to the story, rules or in-game media.
 
 ## Playtest the story
 
