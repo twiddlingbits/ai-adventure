@@ -1,6 +1,6 @@
 # Catalog layout and submissions
 
-AI Adventure Kit commit `9a58d0e` uses the top-level Thinking folders in the Take a Lantern Catalog. The module still supplies the game ID. A submission now needs a cover. Authors can share playtest results without committing test scenarios. The maintainers place approved games on the menu. Classic source review starts in the same catalog pull request and stays separate from the data used by the site.
+AI Adventure Kit commit `9a58d0e` uses the top-level Thinking folders in the UAI Adventure Catalog. The module still supplies the game ID. A submission now needs a cover. Authors can share playtest results without committing test scenarios. The maintainers place approved games on the menu. Classic source review starts in the same catalog pull request and stays separate from the data used by the site.
 
 ## Verification
 

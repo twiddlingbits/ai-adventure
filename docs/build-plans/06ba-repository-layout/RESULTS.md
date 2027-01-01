@@ -1,6 +1,6 @@
 # 06BA · Verification
 
-Implementation `c086069` groups the source by responsibility. See the [source map](../../architecture/README.md#where-code-belongs) and [decision 067](../../decisions/067-repository-layout.md). The [catalog](https://github.com/twiddlingbits/take-a-lantern-catalog/commit/b7e8286ec6e4e2d4d0054e789df69fc3a2910a24) follows the new guide paths. The [website](https://github.com/twiddlingbits/take-a-lantern/commit/fda0c0bb3aa5d1baf9be5d8e0eccdc09fcd2183f) reads either guide layout and keeps the public URLs.
+Implementation `c086069` groups the source by responsibility. See the [source map](../../architecture/README.md#where-code-belongs) and [decision 067](../../decisions/067-repository-layout.md). The [catalog](https://github.com/twiddlingbits/universal-adventure-catalog/commit/b7e8286ec6e4e2d4d0054e789df69fc3a2910a24) follows the new guide paths. The [website](https://github.com/twiddlingbits/take-a-lantern/commit/fda0c0bb3aa5d1baf9be5d8e0eccdc09fcd2183f) reads either guide layout and keeps the public URLs.
 
 ## Checks
 

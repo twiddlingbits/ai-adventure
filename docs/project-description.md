@@ -20,7 +20,7 @@ If you want creative help, ask the assistant to develop a character, suggest a p
 
 During play, the harness gives the Game Master a private notebook, a note editor and a calculator. The kit handles saves, undo and media playback, including narration and background music.
 
-The kit includes a sample adventure, author guides, command-line tools, a browser player and a game server. Run your game locally, embed it in your app or website, or submit it for free publication on [Take a Lantern](https://www.takealantern.com/) by opening a pull request in the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog#submit-an-adventure).
+The kit includes a sample adventure, author guides, command-line tools, a browser player and a game server. Run your game locally, embed it in your app or website, or submit it for free publication on [Take a Lantern](https://www.takealantern.com/) by opening a pull request in the [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog#submit-an-adventure).
 
 ## How the AI Game Master uses your module
 
@@ -34,7 +34,7 @@ Players can type commands throughout the game. In illustrated scenes they can al
 
 ## Take a Lantern
 
-[Take a Lantern](https://www.takealantern.com/) covers the cost of running the AI Game Master. Players need only a browser, with no AI subscription or API key. The [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog) lists games built with both [AI Adventure Kit](https://github.com/twiddlingbits/ai-adventure-kit) and [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit).
+[Take a Lantern](https://www.takealantern.com/) covers the cost of running the AI Game Master. Players need only a browser, with no AI subscription or API key. The [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog) lists games built with both [AI Adventure Kit](https://github.com/twiddlingbits/ai-adventure-kit) and [Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit).
 
 ## Project history
 
@@ -55,7 +55,7 @@ Anthony Wood wrote and published text adventures for the TRS-80 and Commodore 64
 | Authoring guides | [Write your own adventure](https://www.takealantern.com/authoring/index.html) |
 | Source code | [AI Adventure Kit on GitHub](https://github.com/twiddlingbits/ai-adventure-kit) |
 | npm package | [ai-adventure-kit](https://www.npmjs.com/package/ai-adventure-kit) |
-| Take a Lantern Catalog | [take-a-lantern-catalog](https://github.com/twiddlingbits/take-a-lantern-catalog) |
+| UAI Adventure Catalog | [universal-adventure-catalog](https://github.com/twiddlingbits/universal-adventure-catalog) |
 | Releases | [GitHub Releases](https://github.com/twiddlingbits/ai-adventure-kit/releases) |
 | Project background | [About Take a Lantern](https://www.takealantern.com/about.html) |
 | Adventure game history | [History of Adventure](https://www.takealantern.com/history.html) |

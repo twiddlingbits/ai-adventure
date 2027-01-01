@@ -1,7 +1,7 @@
 ---
 title: Publishing your adventure
 order: 14
-description: Choose local play, the Take a Lantern catalog, your own website, a desktop game or a mobile app.
+description: Choose local play, the UAI Adventure Catalog, your own website, a desktop game or a mobile app.
 ---
 
 # Publishing your adventure
@@ -93,7 +93,7 @@ This is the simplest way to share a link if you’re happy for your source to be
 
 1. [Playtest the story](PLAY.md#test-a-change) yourself. Ask an AI assistant to play as a player without reading the module or a walkthrough.
 2. Prepare a [listing and cover](#write-a-catalog-listing). Put them in a top-level folder such as `the-last-ferry-thinking/` with `module.md` and the media your game uses. Keep the ID in the module unchanged. Leave `node_modules/`, `package.json`, `package-lock.json`, `AGENTS.md` and private files in your project.
-3. Follow the [submission checklist](https://github.com/twiddlingbits/take-a-lantern-catalog/blob/main/docs/contributing.md#submit-an-adventure) and open a pull request in the Take a Lantern Catalog. Describe what you and the AI tried. Include credits and permissions. Test files are optional.
+3. Follow the [submission checklist](https://github.com/twiddlingbits/universal-adventure-catalog/blob/main/docs/contributing.md#submit-an-adventure) and open a pull request in the UAI Adventure Catalog. Describe what you and the AI tried. Include credits and permissions. Test files are optional.
 
 The maintainers review your game, add it to the menu, test it on the website and publish it in a separate release.
 

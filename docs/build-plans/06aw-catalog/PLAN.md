@@ -1,4 +1,4 @@
-# Read the reorganized Take a Lantern Catalog
+# Read the reorganized UAI Adventure Catalog
 
 The catalog now puts each edition in its own top-level folder. Read the exact names under `thinking` in `catalog.json` and require the `-thinking` suffix. Keep the order of the list and use the ID inside each module for play and saves.
 

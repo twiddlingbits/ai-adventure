@@ -11,7 +11,7 @@ The [quickstart](../../../README.md#playtest-your-own-adventure) and the generat
 
 ## What ships
 
-The [public catalog](https://github.com/twiddlingbits/ai-adventure-catalog/tree/13a982133afedd3eeb082f015e42e312a9096f04) contains three Classic and three Thinking games with their tests. This repository pins that revision in the `catalog` submodule for regression testing. The website pins the same revision in its own lockfile. Drafts and engine test games stay out of production.
+The [public catalog](https://github.com/twiddlingbits/universal-adventure-catalog/tree/13a982133afedd3eeb082f015e42e312a9096f04) contains three Classic and three Thinking games with their tests. This repository pins that revision in the `catalog` submodule for regression testing. The website pins the same revision in its own lockfile. Drafts and engine test games stay out of production.
 
 The catalog accepts data by pull request. Checks run on proposals and on the merged revision. The separate website workflow checks for approved revisions daily at 06:17 UTC or on manual request. It builds and tests a candidate. The release owner reviews the pinned revision and publishes from a signed-in computer. GitHub Actions needs no production credentials. To roll back, use the previous reviewed website revision with its matching catalog and toolkit locks, check save compatibility and rebuild before publishing.
 

@@ -1,6 +1,6 @@
 # Complete games in the catalog
 
-The [catalog](https://github.com/twiddlingbits/take-a-lantern-catalog/tree/8d5ed0943e22d7510cdbd4fb336ca3a648b018b2) holds the complete source for every published adventure. Classic Hollow's three source files and 27 shared walkthroughs match the previous kit files byte for byte. Its MIT notice moved with them. Thinking Hollow, Bees and Dragon already had complete folders. The two starters and the unpublished test games stay in the kits.
+The [catalog](https://github.com/twiddlingbits/universal-adventure-catalog/tree/8d5ed0943e22d7510cdbd4fb336ca3a648b018b2) holds the complete source for every published adventure. Classic Hollow's three source files and 27 shared walkthroughs match the previous kit files byte for byte. Its MIT notice moved with them. Thinking Hollow, Bees and Dragon already had complete folders. The two starters and the unpublished test games stay in the kits.
 
 ## Regression checks
 

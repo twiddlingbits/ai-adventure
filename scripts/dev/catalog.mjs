@@ -3,18 +3,18 @@ import { join, resolve } from "node:path";
 import { projectRoot, sourceFile } from "../../adventure/files.mjs";
 
 // Local development only. A missing sibling is fine, a broken checkout is not.
-export const catalogRoot = resolve(process.env.AI_ADVENTURE_CATALOG || join(projectRoot, "..", "take-a-lantern-catalog"));
+export const catalogRoot = resolve(process.env.AI_ADVENTURE_CATALOG || join(projectRoot, "..", "universal-adventure-catalog"));
 
 export function hasCatalog(directory = catalogRoot) {
   const info = lstatSync(directory, {throwIfNoEntry:false});
   if (!info && !process.env.AI_ADVENTURE_CATALOG) return false;
   if (!info?.isDirectory() || !lstatSync(join(directory,"catalog.json"), {throwIfNoEntry:false})?.isFile())
-    throw Error("Expected a take-a-lantern-catalog checkout with catalog.json at " + directory);
+    throw Error("Expected a universal-adventure-catalog checkout with catalog.json at " + directory);
   return true;
 }
 
 export function catalogJSON(file) {
-  if (!hasCatalog()) throw Error("Clone take-a-lantern-catalog beside the engine to run this check.");
+  if (!hasCatalog()) throw Error("Clone universal-adventure-catalog beside the engine to run this check.");
   return JSON.parse(sourceFile(catalogRoot, file));
 }
 

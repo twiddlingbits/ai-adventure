@@ -1,6 +1,6 @@
 # 06AR · Release AI Adventure Kit
 
-Make the Thinking toolkit easy to distinguish from Classic Adventure Kit. Publish it as `ai-adventure-kit` with a single command, `aak`. Rename the shared catalog to `take-a-lantern-catalog`. Keep Git history and use the new names throughout current instructions, workflows and package consumers.
+Make the Thinking toolkit easy to distinguish from Classic Adventure Kit. Publish it as `ai-adventure-kit` with a single command, `aak`. Rename the shared catalog to `universal-adventure-catalog`. Keep Git history and use the new names throughout current instructions, workflows and package consumers.
 
 ## Boundaries
 

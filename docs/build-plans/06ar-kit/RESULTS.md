@@ -1,6 +1,6 @@
 # 06AR · AI Adventure Kit 0.6.0
 
-[Version 0.6.0](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.0) ships the Thinking engine as [`ai-adventure-kit`](https://www.npmjs.com/package/ai-adventure-kit). The command is `aak`. The [upgrade guide](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/toolkit/UPGRADING.md) covers existing apps, commands and drafts. The engine and [catalog](https://github.com/twiddlingbits/take-a-lantern-catalog) retained their Git history.
+[Version 0.6.0](https://github.com/twiddlingbits/ai-adventure-kit/releases/tag/v0.6.0) ships the Thinking engine as [`ai-adventure-kit`](https://www.npmjs.com/package/ai-adventure-kit). The command is `aak`. The [upgrade guide](https://github.com/twiddlingbits/ai-adventure-kit/blob/89159b12e8bddba0725c5fe8ab1fce74a3d9d22f/toolkit/UPGRADING.md) covers existing apps, commands and drafts. The engine and [catalog](https://github.com/twiddlingbits/universal-adventure-catalog) retained their Git history.
 
 ## Package verification
 

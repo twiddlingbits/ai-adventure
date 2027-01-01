@@ -60,10 +60,10 @@ Run `npm run check` and `npm test` to check the code, build the local player and
 
 ### Test with the published games
 
-Choose a [catalog](https://github.com/twiddlingbits/take-a-lantern-catalog) revision that matches your engine. For example, an engine that requires YAML headers in Thinking modules cannot run an older catalog whose modules start with a heading. For the usual case where the two default branches are compatible, run these commands in the engine checkout.
+Choose a [catalog](https://github.com/twiddlingbits/universal-adventure-catalog) revision that matches your engine. For example, an engine that requires YAML headers in Thinking modules cannot run an older catalog whose modules start with a heading. For the usual case where the two default branches are compatible, run these commands in the engine checkout.
 
 ```sh
-git clone https://github.com/twiddlingbits/take-a-lantern-catalog.git ../take-a-lantern-catalog
+git clone https://github.com/twiddlingbits/universal-adventure-catalog.git ../universal-adventure-catalog
 npm run test:all
 ```
 

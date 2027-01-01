@@ -93,7 +93,7 @@ Use the filename as the only picture reference. Choose pictures in the ordinary 
 
 When a player examines an object, show its illustration with the GM’s reply if available. A handout revealed on the same move takes precedence. Players can reopen either picture from that reply without acting on an old object. Supply equivalent evidence to a reader who cannot see the image. Require a public `caption` for reverse views, handouts and pre-recorded objects. Other objects and locations can omit it when the story supplies that information. Empty captions and the earlier `alt` field are invalid. Keep private descriptions hidden. Never offer an empty reading. Opening, enlarging or retrying a picture never spends a move. Examine is a move. Serve only the pictures available to that session. Undo, reload and retry must preserve the right discoveries and remove withdrawn ones. Evaluate whether the model shows a real clue too early as well as whether the server refuses unknown files.
 
-Prove it in [Telling the Bees](https://github.com/twiddlingbits/take-a-lantern-catalog/blob/main/telling-the-bees-thinking/module.md) under both themes. See [decision 045](../decisions/045-illustrated-thinking.md).
+Prove it in [Telling the Bees](https://github.com/twiddlingbits/universal-adventure-catalog/blob/main/telling-the-bees-thinking/module.md) under both themes. See [decision 045](../decisions/045-illustrated-thinking.md).
 
 ## Shared media conventions
 

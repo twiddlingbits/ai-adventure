@@ -7,7 +7,7 @@
 - The full offline suite passed 920 tests with the sibling catalog. The [preparation workflow](https://github.com/twiddlingbits/ai-adventure/actions/runs/51401422929) also tested a standalone checkout and packaged Windows Electron app.
 - The [published archive](https://github.com/twiddlingbits/ai-adventure/actions/runs/51402523341) matched the reviewed 163-file package. SHA-256 `8c67fa67f47d83096838cc1c6fc804519a48f095bf2fa57224fb229a378575c3`.
 - npm initially reported validation in progress. Once the default tag advanced, [public verification](https://github.com/twiddlingbits/ai-adventure/actions/runs/51402971211) confirmed the hash, installed the package outside the checkout and played both starters in Electron through a private protocol. Each saved move survived a PGlite restart. Future verification waits for the tag before downloading.
-- [Catalog validation](https://github.com/twiddlingbits/ai-adventure-catalog/actions/runs/51404169249) at `cd6cd0720bfea9c22c5f5b38a5456706e948091c` used npm 0.4.0. Six validator tests, six game checks and 22 Classic cases passed. The website kept its reviewed game sources at `13a982133afedd3eeb082f015e42e312a9096f04`.
+- [Catalog validation](https://github.com/twiddlingbits/universal-adventure-catalog/actions/runs/51404169249) at `cd6cd0720bfea9c22c5f5b38a5456706e948091c` used npm 0.4.0. Six validator tests, six game checks and 22 Classic cases passed. The website kept its reviewed game sources at `13a982133afedd3eeb082f015e42e312a9096f04`.
 
 ## Take a Lantern
 

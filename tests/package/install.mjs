@@ -249,7 +249,7 @@ try {
   } finally {
     rmSync(empty, {recursive:true, force:true, maxRetries:3});
   }
-  assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^(?:adventures|catalog|take-a-lantern-catalog)\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
+  assert.doesNotMatch(files, /\.env|\.ai-adventure|deploy\/|^(?:adventures|catalog|universal-adventure-catalog)\/|analytics\.js|\.test\.mjs|catalog\.json|\.map$/m);
   assert.doesNotMatch(files, /^(?:src|backend|web|examples|tests|scripts|toolkit)\/|(?<!\.d)\.m?ts$|analytics-us|manifest\.json/m);
   assert.doesNotMatch(files, /^authoring\/.*\.html?$/im);
   assert.ok(files.includes("authoring/README.md"));
@@ -285,7 +285,7 @@ try {
   const tag = "https://github.com/twiddlingbits/ai-adventure-kit/blob/v" + manifest.version + "/";
   const shared = readGuide(new URL("../../README.md", import.meta.url));
   assert.equal(overview.replaceAll("\r\n", "\n").replaceAll("](" + tag, "]("), shared);
-  assert.ok(overview.includes("[Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog)"));
+  assert.ok(overview.includes("[UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog)"));
   assert.ok(overview.includes("[Classic Adventure Kit](https://github.com/twiddlingbits/classic-adventure-kit)"));
   for (const doc of ["package/APPS.md", "package/UPGRADING.md", "authoring/FIRST-GAME.md"]) {
     assert.ok(overview.includes("](" + tag + doc + ")"), "Missing versioned link to " + doc);

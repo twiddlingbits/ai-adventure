@@ -32,7 +32,7 @@ Before planning or building, read the [requirements](docs/requirements/README.md
 
 - Follow [one teaching adventure](docs/development.md#one-teaching-adventure) when changing the npm package, starter, README or author guides. Check the installed example and the printed module together.
 - Create an adventure with `npx -y ai-adventure-kit create <folder>`. Run `npx aak` commands inside the new project. Use `npx aak play` for a terminal or `npx aak serve` for a browser. Both default to an active assistant following the generated AGENTS.md. For paid play, put the author’s own `OPENAI_API_KEY` in the draft’s private `.env` and add `--openai`. Never ask for a key in chat. Keep credential files out of submissions.
-- An engine checkout and the installed toolkit each work independently. Keep test games in `examples/`. For all regressions, use a sibling [take-a-lantern-catalog](https://github.com/twiddlingbits/take-a-lantern-catalog/) checkout and run `npm run test:all`. Propose changes to published games there.
+- An engine checkout and the installed toolkit each work independently. Keep test games in `examples/`. For all regressions, use a sibling [universal-adventure-catalog](https://github.com/twiddlingbits/universal-adventure-catalog/) checkout and run `npm run test:all`. Propose changes to published games there.
 - Run `npm run toolkit:test` after distribution changes. It installs the packed artifact outside the checkout.
 
 ## Working on a task

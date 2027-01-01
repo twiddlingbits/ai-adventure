@@ -6,7 +6,7 @@ You write a [plain-English adventure](authoring/FIRST-GAME.md) in `module.md`, m
 
 You decide how much design help you want from a desktop AI assistant. You can make every creative decision yourself and use the assistant like a modern compiler. It assembles your files, connects scenes to your artwork and recordings, and checks that the game runs. If you want help designing the game, ask it to suggest puzzles, develop characters or playtest your ideas.
 
-The [npm package](https://www.npmjs.com/package/ai-adventure-kit) includes the Thinking engine, terminal and browser players, a game server, command-line tools, a sample adventure and author guides. Run games locally, build them into your own app or website, or explore the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog).
+The [npm package](https://www.npmjs.com/package/ai-adventure-kit) includes the Thinking engine, terminal and browser players, a game server, command-line tools, a sample adventure and author guides. Run games locally, build them into your own app or website, or explore the [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog).
 
 You can also [publish a lightweight ANSI terminal game on npm](authoring/PUBLISH.md#publish-a-terminal-game-on-npm). Players launch it from a modern shell with one `npx` command and use their coding assistant as the AI Game Master.
 
@@ -71,7 +71,7 @@ Play through your scenarios yourself or ask another player. Add `--playtest` to 
 
 ## Publish your adventure
 
-To submit your adventure for free publication on [Take a Lantern](https://www.takealantern.com/), open a pull request in the [Take a Lantern Catalog](https://github.com/twiddlingbits/take-a-lantern-catalog#submit-an-adventure). Submissions are public, including solutions. You can also [host your own game](authoring/PUBLISH.md), package a desktop app with Electron or connect a mobile client to a hosted server.
+To submit your adventure for free publication on [Take a Lantern](https://www.takealantern.com/), open a pull request in the [UAI Adventure Catalog](https://github.com/twiddlingbits/universal-adventure-catalog#submit-an-adventure). Submissions are public, including solutions. You can also [host your own game](authoring/PUBLISH.md), package a desktop app with Electron or connect a mobile client to a hosted server.
 
 ## Use the toolkit in an existing project
 
