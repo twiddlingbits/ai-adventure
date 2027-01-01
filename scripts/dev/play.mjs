@@ -42,8 +42,8 @@ export async function playTerminal(respond, input = stdin, output = stdout) {
         show("This story has ended. Choose :undo, :restart or :quit.");
         continue;
       }
-      if (text.length > 1000 || session.history.length >= 100) {
-        show("Limit of 1,000 characters per command and 100 moves per game.");
+      if (text.length > 1000) {
+        show("Limit of 1,000 characters per command.");
         continue;
       }
       try {

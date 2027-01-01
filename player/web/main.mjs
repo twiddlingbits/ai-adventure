@@ -1001,7 +1001,7 @@ async function sendPending(autoplay = false) {
           : 'Play paused because the model charge could not be verified.';
         keepPending(null); clearGestureDraft(); busy = false; await load({message}); return;
       }
-      if (['budget','invalid','limit','failed'].includes(error)) {
+      if (['budget','invalid','failed'].includes(error)) {
         const next = gestureDraft?.id === pending.id ? 'Try the action again.' : 'Edit your move or send it again.';
         if (starting && error === 'failed') failedOpening = pending.story;
         keepPending(null);
@@ -1012,7 +1012,6 @@ async function sendPending(autoplay = false) {
           budget: hosted ? 'The Game Master is taking a break. Your progress is saved. Try again later.'
             : 'This request would exceed the local spending limit.' + (fast.checked ? ' Turning off Fast mode may help.' : ''),
           invalid:'That request could not be accepted.',
-          limit:'This journey has reached its move limit.',
         })[error];
       } else status.textContent = starting ? openingProblem(error)
         : error === 'busy' ? 'A request is still in progress. Retry the same request shortly.'

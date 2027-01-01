@@ -115,7 +115,7 @@ async function play(dir, options, browser) {
     bridge?.close();
     throw error;
   }
-  console.log(server.url, options.openai ? "OpenAI · paid · limit 100 API requests per session" :
+  console.log(server.url, options.openai ? "OpenAI · paid · limit 100 API requests per run" :
     "Assistant GM. Ask your assistant to follow AGENTS.md and run npx aak gm next --wait here.");
   const stop = async () => {
     bridge?.close();

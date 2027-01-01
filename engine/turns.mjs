@@ -1,5 +1,5 @@
 import { notebookLimit } from "./notebook-edits.mjs";
-const limits = { id: 128, text: 1000, reply: 4000, memory: notebookLimit, turns: 100 };
+const limits = { id: 128, text: 1000, reply: 4000, memory: notebookLimit };
 const outcomes = ['playing', 'won', 'lost'];
 const sceneTextLimits = { location: 100, description: 420, objective: 180 };
 const sceneLists = ['exits', 'inventory', 'optionalObjectives'];
@@ -190,7 +190,6 @@ export async function submit(session, request, respond, images = undefined) {
     return session;
   }
   if (session.outcome !== 'playing') throw new Error('Thinking session has ended.');
-  if (session.history.length >= limits.turns) throw new Error('Thinking session has reached its turn limit.');
 
   const recent = session.history.slice(-2).map(({ text, reply }) => ({ text, reply }));
   const previousScene = session.scene;

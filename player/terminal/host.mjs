@@ -62,7 +62,6 @@ export function thinkingHost(session, media, close) {
       if (!command || command.startsWith(":")) return {text:help};
       if (current.screen==="end") return {text:"The adventure has ended. "+endOptions};
       if (line.length>1000) return {text:"Please keep your move under 1,001 characters."};
-      if (current.turn>=100) return {text:"Move limit reached. Type :undo, :restart or :quit."};
       try {
         return await present(await session.execute(line),null,current);
       } catch {
@@ -95,7 +94,7 @@ export async function playTerminal(dir,options) {
   const media = await terminalMedia(session, options);
   const host = thinkingHost(session,media,options.close);
   try {
-    console.error(options.gmHint ?? (options.openai ? "OpenAI · paid · limit 100 API requests per session" :
+    console.error(options.gmHint ?? (options.openai ? "OpenAI · paid · limit 100 API requests per run" :
       "Assistant GM. Follow AGENTS.md and run npx aak gm next --wait in the adventure folder."));
     console.error(help);
     if (options.ansi && supportsAnsi()) {

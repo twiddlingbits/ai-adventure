@@ -479,6 +479,19 @@ try {
   await preview(cwd, story, false);
   await preview(cwd, story, false, true);
   writeFileSync(join(cwd, ".env"), "OPENAI_API_KEY=sample-never-sent");
+  // Two openings and 98 moves exhaust one run's allowance. The next move
+  // must stop before the transport, even though neither journey is long.
+  const fakeOpenAI = `
+    import {testGM} from "${new URL("../electron/test-gm.mjs",import.meta.url).href}";
+    let calls=0;
+    globalThis.fetch=(_url,{body})=>{ calls++; return testGM(body); };
+    process.on("exit",()=>console.log("Simulated requests:",calls));
+  `;
+  const paidRun = execFileSync(process.execPath, [
+    "--import", "data:text/javascript," + encodeURIComponent(fakeOpenAI), bin, "play", "--plain", "--openai"
+  ], {...options,cwd,stdio:"pipe",input:"look\n".repeat(49)+":restart\n"+"look\n".repeat(50)+":quit\n"});
+  assert.equal(paidRun.match(/The river glints\./g)?.length,98);
+  assert.match(paidRun,/Simulated requests: 100\b/);
   await preview(cwd, story, true);
   writeFileSync(join(cwd,"ART-PROMPTS.md"),"Private author history.");
   run(cwd, "build");

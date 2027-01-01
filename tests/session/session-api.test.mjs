@@ -63,6 +63,31 @@ test("a headless host reads the title, submits prose and formats only parts",asy
   assert.equal(calls.length,4);
 });
 
+test("the terminal can save, restore, undo and finish after move 100",async()=>{
+  const {session,calls}=scripted(adventure,answer("Welcome.",scene),
+    ...Array(100).fill(answer("The buoy rocks.")),
+    answer("A gull lands.",null,{edits:[{write:"Gull on the dock."}]}),
+    answer("You sail.",null,{outcome:"won"}));
+  const host=thinkingHost(session);
+  await host.start();
+  for (let i=0; i<100; i++) await host.input("look");
+  assert.match((await host.input("whistle")).text,/gull lands/);
+  await host.input(":save");
+  await host.input(":undo");
+  assert.equal(host.view().turn,100);
+  await host.input(":restore");
+  assert.equal(host.view().turn,101);
+  const saved=JSON.parse(JSON.stringify(session.snapshot()));
+  const other=scripted(adventure).session;
+  other.restore(saved);
+  assert.deepEqual(other.getTranscript(),session.getTranscript());
+  saved.game.state.ids.pop();
+  assert.throws(()=>other.restore(saved),/incompatible/);
+  assert.match((await host.input("sail")).text,/Victory!/);
+  assert.equal(host.view().turn,102);
+  assert.equal(calls.length,103);
+});
+
 test("a speech-enabled host can undo and save a silent game without generating audio",async()=>{
   const {session}=scripted(adventure,answer("Welcome.",scene),answer("A boat.",{...scene,location:"Boat"}));
   await session.start();

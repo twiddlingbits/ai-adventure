@@ -56,7 +56,7 @@ Acting, looking around, waiting and making a failed attempt each cost one step. 
 
 A single command can take several steps. Try “take the spoon, ring the bell with it and board.” If the wake puts a letter in danger, the player gets a chance to react before boarding. The Game Master skips the rest of the command and waits for your next move.
 
-A journey can hold 100 moves. The opening uses none. A question that the Game Master answers from known facts uses one move even though no time passes in the story. Leave room for exploration and mistakes. A local OpenAI preview also has a separate [API call budget](PLAY.md).
+The engine sets no fixed limit on the number of moves in a journey. The opening uses no moves. A question that the Game Master answers from known facts counts as one move even though no time passes in the story. If your story has a deadline, describe it in the module. Local paid play has a separate [API request limit](PLAY.md#how-many-requests-does-a-game-use).
 
 For a timed puzzle, describe **when the danger begins, what the player notices and what happens if they linger**. If Kit’s letters are loose when the ferry returns, the wake rocks the pier. A letter slides toward a gap in the planks. The player has one action to save it.
 

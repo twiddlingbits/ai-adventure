@@ -40,7 +40,7 @@ To play in your browser, run `npx aak serve` and open the address it prints. To 
 
 **Your coding assistant, no API key.** Both players use `--assistant` by default. Ask your assistant to “Be my Game Master. Follow AGENTS.md and keep answering requests until I stop.” It needs another terminal in this folder and an active session. Its usual usage limits apply. The game cannot contact your chat on its own.
 
-**OpenAI, paid API calls.** Create a private file named `.env` beside the adventure file with one line, `OPENAI_API_KEY=your-key-here`. Replace the placeholder yourself. Do not paste a key into chat. Run `npx aak play --openai` or `npx aak serve --openai`. Moves and story context go to OpenAI. Each run allows up to 100 API calls. Restarting resets the cap.
+**OpenAI, paid API calls.** Create a private file named `.env` beside the adventure file with one line, `OPENAI_API_KEY=your-key-here`. Replace the placeholder yourself. Do not paste a key into chat. Run `npx aak play --openai` or `npx aak serve --openai`. Moves and story context go to OpenAI. Each run allows up to 100 API calls across all games started in that run. A single move can use several calls. The engine itself has no fixed move limit.
 
 Starting a Thinking game asks the Game Master for an introduction before the first move. An opening or move normally takes one request. Three optional tool calls and one correction can bring the total to five paid requests with OpenAI. Resuming reuses the saved opening. Press Ctrl+C to stop. Do not share `.env` or `.ai-adventure/`.
 

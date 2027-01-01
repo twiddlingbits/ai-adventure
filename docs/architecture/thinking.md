@@ -13,6 +13,8 @@ The Game Master runs a [prose module](../../authoring/MODULE.md), judges what ha
 
 Access to the model and paid services belongs outside the engine. Keep test scenarios, scoring and the module outside the player bundle.
 
+The engine has no fixed move count. Saves retain the full history and undo points, so their size grows with play. The Game Master still gets only the two most recent exchanges alongside the notebook and scene. The local CLI [limits paid requests](../../authoring/PLAY.md#how-many-requests-does-a-game-use) independently of the number of moves.
+
 ## Before the first command
 
 The loader reads a stable ID and public title from the two-line YAML header in [module.md](../../authoring/FIRST-GAME.md). Only the normalized prose below it reaches the GM and contributes to the module hash. No heading in the prose is required. A Lantern submission supplies a separate public `listing.json`. Standalone play requires no listing.

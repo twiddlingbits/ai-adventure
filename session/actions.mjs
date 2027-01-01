@@ -93,7 +93,6 @@ export function sessionActions(stories, provider) {
     if (p.action === "move") {
       if (saved.paused) return {error:"unverified"};
       if (state.outcome !== "playing") return {error:"invalid"};
-      if (state.history.length >= 100) return {error:"limit"};
     }
     const cast = provider.speech && castBrief(story,starting ? undefined : saved.performance,provider.speech.casting);
     const ambience = story.effects ? effectBrief(starting ? undefined : saved) : undefined;

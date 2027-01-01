@@ -27,7 +27,7 @@ function readSave(value, adventure) {
     validScene(s.scene,images) && ["playing","won","lost"].includes(s.outcome);
   const asset = (file,kind) => images?.some(i=>i.file===file && i.kind===kind);
   if (version!==1 || game?.id!==adventure.id || game.hash!==adventure.hash || !snapshot(state) ||
-    !text(state.opening,4000) || !Array.isArray(state.history) || state.history.length>100 ||
+    !text(state.opening,4000) || !Array.isArray(state.history) ||
     !Array.isArray(state.ids) || state.ids.length!==state.history.length ||
     new Set(state.ids).size!==state.ids.length || !state.ids.every(uuid) ||
     !state.history.every(t=>t && text(t.text,1000) && text(t.reply,4000) &&
@@ -88,7 +88,7 @@ export function createSession(adventure, {provider, speech, onPlaytest}) {
       ...(action==="start" ? {story:adventure.id} : action==="move" ? {text} : {})};
     if (!valid(request,source.models)) throw Error("Enter a move of 1 to 1,000 characters.");
     const command = actions.prepare(current.game,request);
-    if (command.error) throw Error(command.error==="limit" ? "Move limit reached." : "Move unavailable.");
+    if (command.error) throw Error("Move unavailable.");
     return {request,command};
   }
 

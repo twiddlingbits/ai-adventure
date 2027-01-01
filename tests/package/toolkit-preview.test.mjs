@@ -190,6 +190,28 @@ test("paid preview serves only public assets and retries never repeat a model ca
   assert.equal((await browser(url)("/api/thinking")).game, null);
 });
 
+test("web play continues beyond the retry window without replaying old requests", async t => {
+  const folder = project({"module.md":'---\nid: boat\ntitle: "Boat"\n---\nStart at the pier.'});
+  let calls = 0;
+  const server = await startPreviewServer(folder,{playerDir,send:body=>{ calls++; return testGM(body); }});
+  t.after(server.close);
+  const visit = browser(server.url);
+  const route = "/api/thinking";
+  const {revision} = await visit(route);
+  let view = await visit(route,{action:"start",id:randomUUID(),story:"boat",revision});
+  let first, last;
+  for (let i=0; i<130; i++) {
+    last = {action:"move",id:randomUUID(),revision:view.revision,text:"look"};
+    first ??= last;
+    view = await visit(route,last);
+  }
+  assert.equal(view.game.history.length,130);
+  assert.deepEqual(await visit(route,first,409),{error:"stale"});
+  assert.deepEqual(await visit(route,last),view);
+  assert.deepEqual(await visit(route),view);
+  assert.equal(calls,131);
+});
+
 test("Thinking preview protects the module, notebook and discoveries across sessions, failures and undo", async t => {
   const scene = { location: "Pier", description: "Fog rolls in.", objective: "Find the boat.",
     exits: [], inventory: [], optionalObjectives: [] };

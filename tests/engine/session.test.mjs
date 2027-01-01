@@ -142,12 +142,18 @@ test('an invalid response preserves the snapshot and leaves its request retryabl
   assert.deepEqual(undo(result), original);
 });
 
-test('the session bounds retained turns while keeping committed retries available', async () => {
+test('long journeys keep early retries idempotent while sending only two recent exchanges', async () => {
   let session = await openingAt();
-  for (let i = 0; i < 100; i++) session = await write(session, String(i), 'Look.', 'The room remains quiet.');
-  assert.equal(session.history.length, 100);
+  for (let i = 0; i < 150; i++) session = await write(session, String(i), 'Look.', 'Observation ' + i);
+  session = reload(session);
   assert.equal(await submit(session, { id: '0', text: 'Look.' }, () => assert.fail('Unexpected responder')), session);
-  await assert.rejects(submit(session, { id: '100', text: 'Look.' }, () => assert.fail('Unexpected responder')), /turn limit/);
+  const won = await submit(session, {id:'150', text:'Board.'}, ({recent}) => {
+    assert.deepEqual(recent.map(t => t.reply), ['Observation 148', 'Observation 149']);
+    return answer('You sail.', null, 'won');
+  });
+  assert.equal(won.history.length, 151);
+  assert.equal(won.outcome, 'won');
+  assert.deepEqual(undo(won), session);
 });
 
 const pier = {

@@ -58,7 +58,9 @@ Press Ctrl+C to stop. When you stop the browser preview, its temporary saves dis
 
 The Game Master supplies the introduction and scene before your first move. Each opening or move normally takes one model request. Up to three optional tool calls and one correction can raise that to five. Resuming a saved game reuses the opening.
 
-When you use `--openai`, each run allows up to 100 API calls. An opening that takes one request and a move that takes two leave 97 calls. A separate [journey limit](MODULE.md#how-time-passes) counts moves. That same opening and move use just one of the journey’s 100 moves.
+The engine sets no fixed move limit. To help control spending, `npx aak play --openai` and `npx aak serve --openai` each allow up to **100 OpenAI requests per run**. If the opening takes one request and your first move takes two, you have 97 requests left. The cost depends on the tokens used.
+
+Starting a new story in the same run uses the same allowance. The player stops sending requests after the hundredth. Quitting and relaunching the command starts a fresh allowance and clears temporary saves. This request limit applies only to local `--openai` play. Your coding assistant or a website may have its own limits.
 
 ## Test a change
 
