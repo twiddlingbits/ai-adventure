@@ -1,6 +1,6 @@
 import { engineId as id, needs as requires } from "../adventure/listing.ts";
-import { readIllustrations } from "../adventure/illustrations.mjs";
-import { illustrationAccess } from "./illustration-access.ts";
+import { readIllustrations, pictureExitMarkers, pictureObjectTargets, reverseView } from "../adventure/illustrations.mjs";
+import { illustrationAccess, illustrationKey } from "./illustration-access.ts";
 import { moduleStory } from "../adventure/read-folder.mjs";
 import { advance, start, validMoveText, validScene } from "../engine/turns.mjs";
 import { notebookLimit } from "../engine/notebook-edits.mjs";
@@ -28,6 +28,7 @@ type Position = {
   outcome:Outcome;
   history:Turn[];
   solved?:string[];
+  handouts?:string[];
 };
 type Save = {gameId:string, hash:string, edition:string|null, position:Position};
 
@@ -49,7 +50,7 @@ async function createSession(source:Source, {callLanguageModel}:Services = {}) {
   const edition = listing?.edition ?? null;
   const story = await readIllustrations(base,source);
   const images:SceneImage[] | undefined = story.art?.images;
-  let media = illustrationAccess(story.art?.assets);
+  let media = illustrationAccess(story.hash,story.art?.assets);
   let current:Position | undefined;
   let pending = false;
   const lifetime = new AbortController();
@@ -59,7 +60,7 @@ async function createSession(source:Source, {callLanguageModel}:Services = {}) {
     if (pending) throw Error("A session operation is already in progress.");
   }
   function accept(next:Position) {
-    const fresh = illustrationAccess(story.art?.assets);
+    const fresh = illustrationAccess(story.hash,story.art?.assets);
     const result = reply(next,fresh.picture);
     media.close();
     media = fresh;
@@ -81,7 +82,7 @@ async function createSession(source:Source, {callLanguageModel}:Services = {}) {
 
   return {
     gameId:String(story.id), requires,
-    getPlayerView:() => view(story.title, media.picture, current),
+    getPlayerView:() => view(story.title, media.picture, current, story),
     ...(images && {openMedia:(ref:string, signal:AbortSignal) => media.openMedia(ref,signal)}),
     async start({signal}:Options = {}) {
       if (current) throw Error("This adventure has already started.");
@@ -126,10 +127,12 @@ export async function playPosition(before:Position|undefined, text:string|undefi
     return {next, extra:{}};
   }
   const {position, turn, createsUndoPoint} = await advance(before, text!, gm, images, before.solved);
+  const handouts = turn.handout ? [...new Set([...(before.handouts ?? []),turn.handout])] : before.handouts;
   // Host history, transcripts and receipts do not belong in the checkpoint.
   const next = {...position, turn:before.turn+1, history:[...before.history, turn].slice(-2),
     ...(images && {solved:[...before.solved!, ...(turn.newlySolved ?? [])]}),
-    ...(before.turn === 0 && {opening:before.opening})};
+    ...(before.turn === 0 && {opening:before.opening}),
+    ...(handouts && {handouts})};
   return {next, extra:{createsUndoPoint}};
 }
 
@@ -137,6 +140,9 @@ export function validPosition(position:Position, images?:SceneImage[]) {
   const {turn, history, scene, outcome, memory, opening} = position ?? {};
   const text = (s:unknown, max:number) => typeof s === "string" && !!s.trim() && s.length <= max;
   const known = (file:string, kind:string) => images?.some(item => item.kind === kind && item.file === file);
+  if (position?.handouts !== undefined && (!images || !Array.isArray(position.handouts) ||
+      position.handouts.length > turn || new Set(position.handouts).size !== position.handouts.length ||
+      !Array.from(position.handouts).every(file=>known(file,"handout")))) return false;
   if (!images && position?.solved !== undefined) return false;
   if (images && (!Array.isArray(position?.solved) || position.solved.length > 4*turn ||
       !Array.from(position.solved).every(name => text(name,80)))) return false;
@@ -164,19 +170,57 @@ function reply({outcome, history, opening}:Position, picture:Picture) {
   return {status:outcome === "playing" ? "ok" as const : "ended" as const, ...ending(outcome), parts};
 }
 
-export function view(title:string, picture:Picture, current?:Position) {
+type Section = "visibleObjects"|"inventory";
+function interactions(scene:Scene,playing:boolean,picture:Picture) {
+  const sections = {visibleObjects:"visibleObjects" in scene ? scene.visibleObjects : [], inventory:scene.inventory};
+  const named = (item:string|{name:string}) => typeof item === "string" ? item : item.name;
+  return (section:Section) => sections[section].map((value,index) => {
+    const name = named(value);
+    const illustration = typeof value === "object" && value.image ? picture(value.image) : undefined;
+    const item = {name,...(illustration && {illustration})};
+    if (!playing) return item;
+    const transfer = section === "visibleObjects"
+      ? {label:"Take",command:"Pick up "+JSON.stringify(name)}
+      : {label:"Drop",command:"Drop "+name};
+    const useOn = (["visibleObjects","inventory"] as const).flatMap(dest=>
+      sections[dest].flatMap((target,i)=>dest===section && index===i ? [] :
+        [{section:dest,index:i,command:"Use "+name+" on "+named(target)}]));
+    return {...item, command:"Examine "+name, transfer, ...(useOn.length && {useOn})};
+  });
+}
+
+// Only the active scene defines clickable regions. A handout may still be in
+// the host transcript long after it leaves the Game Master's two-turn window.
+export function markers(story:{hash:string}|undefined,current:Position) {
+  const {scene,handouts=[]} = current;
+  if (!story || !("image" in scene)) return {reverse:undefined};
+  const placements = (entries:{exit:string,x:number,y:number,handout?:string}[]) =>
+    entries.map(({exit,x,y,handout})=>({exitIndex:scene.exits.findIndex(e=>e.label===exit),x,y,
+      ...(handout && {handoutKey:illustrationKey(story.hash,handout)})}));
+  const targets = (items:{index:number,x:number,y:number,width:number,height:number}[]) =>
+    items.map(({index,...area})=>({visibleIndex:index,...area}));
+  const reverse = reverseView(story,scene);
+  return {
+    exitMarkers:placements(pictureExitMarkers(story,scene,handouts.map(handout=>({handout})))),
+    objectTargets:targets(pictureObjectTargets(story,scene)),
+    ...(reverse && {reverse:{file:reverse.image,exitMarkers:placements(reverse.exitMarkers),objectTargets:targets(reverse.objectTargets)}}),
+  };
+}
+
+export function view(title:string, picture:Picture, current?:Position, story?:{hash:string}) {
   if (!current) return {title, screen:"ready" as const, input:{kind:"none" as const}};
   const {scene, turn, outcome} = current;
   const playing = outcome === "playing";
-  const item = (value:string | {name:string}) => {
-    const name = typeof value === "string" ? value : value.name;
-    return {name, ...(playing && {command:"Examine " + name})};
-  };
+  const items = interactions(scene,playing,picture);
+  const {reverse,...regions} = markers(story,current);
+  const back = reverse && picture(reverse.file);
   return {title, turn, screen:playing ? "play" as const : "end" as const, ...ending(outcome),
     input:{kind:playing ? "line" as const : "none" as const},
     location:{name:scene.location, description:scene.description},
-    ...("image" in scene && {illustration:picture(scene.image), visibleObjects:scene.visibleObjects.map(item)}),
-    inventory:scene.inventory.map(item),
+    ...("image" in scene && {illustration:picture(scene.image), visibleObjects:items("visibleObjects"),
+      ...regions, ...(back && {reverseView:{...back,exitMarkers:reverse.exitMarkers,objectTargets:reverse.objectTargets}}),
+      solvedPuzzles:[...(current.solved ?? [])]}),
+    inventory:items("inventory"),
     exits:scene.exits.map(exit => {
       const label = typeof exit === "string" ? exit : exit.label;
       return {label, ...(playing && {command:"Go via " + JSON.stringify(label)})};

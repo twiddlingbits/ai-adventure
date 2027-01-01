@@ -4,8 +4,9 @@ import { validMoveText } from "../engine/turns.mjs";
 import { localProvider } from "../game-master/local-provider.mjs";
 import { sessionActions, uuid } from "./actions.mjs";
 import { speechResponse } from "./performance.mjs";
+import { illustrationKey } from "./illustration-access.ts";
 import { presentation } from "./player-view.mjs";
-import { playPosition, validPosition, view } from "./uai.ts";
+import { markers, playPosition, validPosition, view } from "./uai.ts";
 
 // The GM needs two exchanges. Keep the matching performance frames aligned
 // with that window, carrying forward established roles and authorized quotes.
@@ -73,16 +74,14 @@ function project(story,game,data) {
   const {parts,narration,soundEffect,...result} = display.result();
   const player = view(story.title,()=>undefined,game.state);
   const {illustration,reverseView} = native.location;
-  function sceneImage(image) {
-    const {exitMarkers,objectTargets,...media} = image;
-    if (image === illustration) {
-      if (exitMarkers) player.exitMarkers = exitMarkers;
-      if (objectTargets) player.objectTargets = objectTargets;
-    }
-    return media;
+  const {reverse,...regions} = markers(story,game.state);
+  Object.assign(player,regions);
+  function media(image) {
+    const {exitMarkers,objectTargets,...detail} = image;
+    return {...detail,key:illustrationKey(story.hash,targets.get(image.ref).file)};
   }
-  if (illustration) player.illustration = sceneImage(illustration);
-  if (reverseView) player.reverseView = sceneImage(reverseView);
+  if (illustration) player.illustration = media(illustration);
+  if (reverseView) player.reverseView = {...media(reverseView),exitMarkers:reverse.exitMarkers,objectTargets:reverse.objectTargets};
   if (native.ambience) player.ambience = {...audio(native.ambience.ref),key:native.ambience.key};
   for (const section of ["inventory","visibleObjects"]) {
     native[section]?.forEach((item,index) => {
@@ -95,6 +94,7 @@ function project(story,game,data) {
   if (soundEffect) parts[0].soundEffect = audio(soundEffect);
   for (const part of parts) if (part.role === "detail") delete part.role;
   for (const item of [...(player.visibleObjects ?? []),...player.inventory,...parts]) {
+    if (item.illustration) item.illustration = media(item.illustration);
     if (item.illustration?.narration) {
       item.narration = audio(item.illustration.narration);
       delete item.illustration.narration;
@@ -194,6 +194,7 @@ export function configuredGame(story, {provider,speech,onPlaytest}) {
         if (!response.ok || cancel.aborted) {
           await response.body?.cancel();
           cancel.throwIfAborted();
+          if (response.status === 429) throw Object.assign(Error("Voice limit reached."),{code:"MEDIA_RATE_LIMIT"});
           throw Error("Media unavailable.");
         }
         return {contentType:response.headers.get("content-type"),

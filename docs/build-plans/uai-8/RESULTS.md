@@ -10,11 +10,22 @@ The CLI owns credentials, assistant messages and request limits. Its optional pr
 
 ## Offline evidence
 
-- The native baseline passed 36 checks. The final standalone suite passed 333 checks with one catalog-only skip. The full suite passed all 383 checks with the reviewed publisher source. Type checks, authoring documentation checks and the installed toolkit test passed.
-- All 25 focused checks passed against the packed interface. The assistant CLI answered a real local request, used a tool and corrected a rejected notebook edit. A simulated lease clock advanced to 899 seconds while separate assistant processes read the same request. A competing start was refused. No 15-minute wall-clock wait was needed. Closing the preview invalidated the pending exchange.
+- The native baseline passed 36 checks. The final standalone suite passed 334 checks with one catalog-only skip. The full suite passed all 384 checks with the reviewed publisher source. Type checks, authoring documentation checks and the installed toolkit test passed.
+- All 28 focused checks passed against the packed interface. The assistant CLI answered a real local request, used a tool and corrected a rejected notebook edit. A simulated lease clock advanced to 899 seconds while separate assistant processes read the same request. A competing start was refused. No 15-minute wall-clock wait was needed. Closing the preview invalidated the pending exchange.
 - A simulated paid transport stopped before request 101, including tool and correction requests across restarts. Private observations stayed out of the browser and model correction. Cancelling while casting prevented synthesis. Damaged tracks were refused without changing the current position.
 - Dragon exercised recorded narration, an event sound, continuing ambience, a scene change, still images, video and authorized range and cache responses. The other visitor and stale handles after a move or undo failed. In Chrome at 360 and 1440 pixels the video loaded, Climb opened the path and Undo returned to the lair. The reference host reviewer also exercised Listen. The three interactive Thinking cards fit at 360, 768 and 1440 pixels. The title shows the year in parentheses while the listing retains its original precision.
 - A fresh offline npm consumer installed both kit candidates, the shared interface and the reviewed Orchard package. The packed Ferry reached victory on turn six. Orchard JSON and the prebound TypeScript edition each completed 18 inputs including a saved clarification, restart, restore, victory on turn eight, undo and redo. The installed AI CLI passed the assistant and simulated paid checks. Package versions stayed unchanged.
+
+### Shared browser rehearsal
+
+The kit supplies player commands for Examine, Take, Drop and Use on. It supplies percentages for exit markers and object targets in both views. An earned handout keeps its marker while the current scene still offers that route, even after the handout leaves the Game Master's two-exchange memory. The kit keeps a set of earned handout names in private state. An opaque key lets the browser recognize the same picture or video. Only the current authorized handle can open a file.
+
+The shared player owns playback and browser preferences. The local package comparison used AI Adventure Kit archive `e06f4240` and UAI archive `311b6432` (SHA-256 prefixes). All 59 installed UAI distribution files matched the build. The shared audio tests passed 7 of 7. The separate Chrome comparison in `universal-adventure-interface/examples/parity` passed 19 of 19 using offline providers.
+
+- Chrome played the Dragon clips and retained the background loop through Climb. The second narration began after seven seconds of the eight-second introduction. With narration at 1, the measured background and event gains were 0.1 and 0.275. Stopping restored the background to 0.2. Loud persisted at 0.4 after a reload. Replay reused the event sound without submitting a move.
+- Followed text in the transcript and in a long caption inside an open dialog. Manual scrolling suspended following. Resuming and stopping restored the original text nodes. A historical Listen played the earlier turn. Undo replayed no event.
+- Two simulated playback denials reused one recording. A voice limit before the first bytes returned HTTP 429. A limit during a partial MP3 stream used a status-only HEAD request scoped to that attempt. Both produced a limit message without another speech request. Stop canceled the stream without checking status. A simulated stalled background track offered Retry after 30 seconds.
+- The rehearsal covered the standalone browser and mobile viewport emulation. It did not measure subjective listening quality or exercise physical mobile devices, live speech, branded layout or hosted persistence. The native preview and its package imports remain available.
 
 ### Walkthrough coverage
 

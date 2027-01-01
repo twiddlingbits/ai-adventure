@@ -68,9 +68,9 @@ function browser(origin) {
       return accept(await fetch(endpoint,{method:"POST",headers:{origin,cookie,"content-type":"application/json"},
         body:JSON.stringify({action,requestId:crypto.randomUUID(),revision,...fields})}),ok);
     },
-    async media(media,headers={}) {
+    async media(media,headers={},method="GET") {
       assert.match(media.ref,/^\/api\/media\//);
-      return fetch(origin+media.ref,{headers:{cookie,...headers}});
+      return fetch(origin+media.ref,{method,headers:{cookie,...headers}});
     },
   };
 }
@@ -177,6 +177,11 @@ test("Dragon video seeks and audio survive cold workers, with isolation after un
   const first = await visit.act("start");
   const {illustration,ambience,exitMarkers,visibleObjects} = first.view;
   assert.equal(illustration.loopStart,0);
+  assert.ok(illustration.key);
+  assert.deepEqual(visibleObjects[0].transfer,{label:"Take",command:'Pick up "Sword"'});
+  assert.equal(visibleObjects[0].command,"Examine Sword");
+  assert.equal(visibleObjects[0].useOn,undefined);
+  assert.doesNotMatch(JSON.stringify(first),/\.(webp|webm|mp3)/);
   assert.equal(exitMarkers[0].exitIndex,0);
   const range = await visit.media(illustration,{Range:"bytes=3-9"});
   assert.equal(range.status,206);
@@ -194,6 +199,11 @@ test("Dragon video seeks and audio survive cold workers, with isolation after un
   }
   const second = await visit.act("submit",{input:line(first.view.exits[0].command)});
   assert.equal(second.view.illustration.loopStart,8);
+  assert.notEqual(second.view.illustration.key,illustration.key);
+  assert.equal(second.view.visibleObjects[0].illustration.key,visibleObjects[0].illustration.key);
+  const prior = second.transcript[0].parts[0].narration;
+  assert.equal((await visit.media(prior)).status,200);
+  assert.equal((await other.media(prior)).status,404);
   assert.equal(second.view.ambience.key,ambience.key);
   assert.equal((await visit.media(illustration,headers)).status,404);
   assert.equal((await visit.act("undo")).view.turn,0);
@@ -284,3 +294,54 @@ test("one assistant request survives repeated polls and a competing start near i
     assert.equal((await opening).revision,1);
     assert.equal(await gmCommand(dir,["next"]),null);
   });
+
+test("voice quotas reach the shared player without exposing the provider or repeating a request",async t=>{
+  const dir = draft();
+  let calls = 0;
+  const speech = {async speak() {
+    calls++;
+    throw Object.assign(Error("private-secret"),{status:429});
+  }};
+  const preview = await startPreviewServer(dir,{send:testGM,speech});
+  t.after(async()=>{await preview.close();rmSync(dir,{recursive:true,force:true,maxRetries:3});});
+  const visit = browser(preview.url);
+  await visit.get();
+  const opening = await visit.act("start");
+  const refused = await visit.media(opening.result.parts[0].narration);
+  assert.equal(refused.status,429);
+  assert.doesNotMatch(await refused.text(),/private-secret/);
+  assert.equal((await visit.get()).revision,opening.revision);
+  assert.equal(calls,1);
+});
+
+test("a later quota failure is scoped to one narration attempt without synthesizing again",{timeout:15000},async t=>{
+  const dir = draft();
+  let calls=0;
+  const interrupted = Promise.withResolvers();
+  const speech = {async speak() {
+    calls++;
+    return new Response(new ReadableStream({
+      start(out) {
+        out.enqueue(new Uint8Array([1,2,3]));
+        interrupted.promise.then(()=>out.error(Object.assign(Error("private-secret"),{status:429})));
+      },
+    }),{headers:{"Content-Type":"audio/mpeg"}});
+  }};
+  const preview = await startPreviewServer(dir,{send:testGM,speech});
+  t.after(async()=>{interrupted.resolve();await preview.close();rmSync(dir,{recursive:true,force:true,maxRetries:3});});
+  const visit = browser(preview.url);
+  await visit.get();
+  const opening = await visit.act("start");
+  const voice = opening.result.parts[0].narration;
+  const stream = await visit.media(voice);
+  const id = stream.headers.get("X-UAI-Media-Attempt");
+  assert.ok(id);
+  const reader = stream.body.getReader();
+  assert.deepEqual((await reader.read()).value,new Uint8Array([1,2,3]));
+  interrupted.resolve();
+  await assert.rejects(reader.read());
+  const check = attempt=>visit.media(voice,{"X-UAI-Media-Attempt":attempt},"HEAD");
+  assert.equal((await check(id)).status,429);
+  assert.equal((await check("wrong")).status,404);
+  assert.equal(calls,1);
+});

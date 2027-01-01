@@ -115,3 +115,59 @@ test("only absence of the optional manifest allows text-only fallback",async () 
   await assert.rejects(load({[path]:JSON.stringify(manifest).replace("chart.webp","../secret.webp")}),/filename/);
   await assert.rejects(load({"draft/images/harbor.webm":webm({audio:true})}),/WebM/);
 });
+
+test("picture commands and earned handout routes survive cold restore without sharing authority",async t=>{
+  const art = structuredClone(manifest);
+  art.images[2].exitMarkers = [{from:"harbor.webm",marker:"north",x:55,y:70}];
+  art.images.push({kind:"reverse",file:"back.webp",caption:"Behind you.",from:["harbor.webm"],
+    exitMarkers:[{marker:"north",x:20,y:25}],objectTargets:[{image:"bell.webp",x:8,y:9,width:15,height:16}]});
+  const pier = {...scene,exits:[{label:"North",marker:"north"}],inventory:[{name:"Key",image:null}]};
+  async function create() {
+    const gm = services([]);
+    const session = await engine.createSession(source({"draft/images/images.json":JSON.stringify(art),
+      "draft/images/back.webp":webp}),{async callLanguageModel(request) {
+      const value = JSON.parse(await gm.callLanguageModel(request));
+      const {phase,command} = JSON.parse(request.input);
+      if (phase==="start") value.scene = pier;
+      if (command==="sail") value.outcome = "won";
+      return JSON.stringify(value);
+    }});
+    t.after(session.close);
+    return session;
+  }
+  const session = await create();
+  await session.start();
+  const start = session.snapshot(), view = session.getPlayerView();
+  assert.deepEqual(view.exitMarkers,[]);
+  assert.deepEqual(view.reverseView.exitMarkers,[{exitIndex:0,x:20,y:25}]);
+  assert.deepEqual(view.reverseView.objectTargets,[{visibleIndex:0,x:8,y:9,width:15,height:16}]);
+  assert.equal((await session.openMedia(view.reverseView.ref,signal())).contentType,"image/webp");
+  const [key] = view.inventory, [bell] = view.visibleObjects;
+  assert.deepEqual(key.transfer,{label:"Drop",command:"Drop Key"});
+  assert.deepEqual(key.useOn,[{section:"visibleObjects",index:0,command:"Use Key on Bell"}]);
+  assert.deepEqual(bell.transfer,{label:"Take",command:'Pick up "Bell"'});
+  assert.deepEqual(bell.useOn,[{section:"inventory",index:0,command:"Use Bell on Key"}]);
+  const chart = (await session.submit(line("read chart"))).parts[1].illustration;
+  assert.ok(chart.key);
+  for (const command of ["look","wait","listen"]) await session.submit(line(command));
+  const cold = await create(), save = session.snapshot();
+  cold.restore(save);
+  const restored = cold.getPlayerView();
+  assert.deepEqual(restored.exitMarkers,[{exitIndex:0,x:55,y:70,handoutKey:chart.key}]);
+  assert.deepEqual(restored.solvedPuzzles,["Read the chart"]);
+  assert.equal(restored.illustration.key,view.illustration.key);
+  assert.notEqual(restored.illustration.ref,view.illustration.ref);
+  assert.doesNotMatch(JSON.stringify(restored),/Private|\.(webp|webm)/);
+  for (const id of [chart.key,chart.ref,view.illustration.key,view.illustration.ref])
+    await assert.rejects(cold.openMedia(id,signal()),/unavailable/);
+  save.state.position.handouts = ["bell.webp"];
+  assert.throws(()=>cold.restore(save),/checkpoint/);
+  cold.restore(start);
+  assert.deepEqual(cold.getPlayerView().exitMarkers,[]);
+  await cold.submit(line("sail"));
+  for (const item of [...cold.getPlayerView().inventory,...cold.getPlayerView().visibleObjects]) {
+    assert.equal(item.command,undefined);
+    assert.equal(item.transfer,undefined);
+    assert.equal(item.useOn,undefined);
+  }
+});
