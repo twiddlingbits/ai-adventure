@@ -1,6 +1,6 @@
 {
   "name": "ai-adventure-kit",
-  "version": "0.11.0-rc.0",
+  "version": "0.11.0-rc.1",
   "publishConfig": {"access": "public", "registry": "https://registry.npmjs.org/"},
   "description": "AI Adventure Kit is an open-source toolkit for creating text adventures and RPGs with optional illustrations, video and audio, run by an AI Game Master.",
   "keywords": ["text-adventure", "interactive-fiction", "text-adventure-engine", "interactive-fiction-engine", "text-based-game", "rpg", "rpg-engine", "ai-rpg", "ai-game-master", "game-master", "game-engine", "adventure-game", "interactive-storytelling", "game-development", "authoring-tools", "llm", "cli", "markdown", "nodejs", "point-and-click"],

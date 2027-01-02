@@ -34,6 +34,19 @@ type Save = {gameId:string, hash:string, edition:string|null, position:Position}
 
 const formatVersion = 1;
 
+// Only an explicit version or identity mismatch permits a host to offer a restart.
+// Keep missing or malformed metadata and damaged positions on the ordinary error path.
+export function checkIdentity(version:number, saved:Pick<Save,"gameId"|"hash"|"edition">,
+  story:{id:string; hash:string}, edition:string|null) {
+  if (!Number.isSafeInteger(version) || version < 1 ||
+      typeof saved?.gameId !== "string" || !saved.gameId.trim() ||
+      typeof saved.hash !== "string" || !/^[a-f0-9]{64}$/.test(saved.hash) ||
+      !(saved.edition === null || (typeof saved.edition === "string" && saved.edition.trim())))
+    throw Error("Incompatible Thinking checkpoint.");
+  if (version !== formatVersion || saved.gameId !== story.id || saved.hash !== story.hash || saved.edition !== edition)
+    throw Object.assign(Error("Incompatible Thinking checkpoint."),{code:"UAI_INCOMPATIBLE_SAVE"});
+}
+
 export const engine = Object.freeze({id, version:aboutEngine().version, apiVersion:1, createSession});
 
 // The host owns resource access. The engine decodes the adventure and checks its build.
@@ -104,8 +117,8 @@ async function createSession(source:Source, {callLanguageModel}:Services = {}) {
       available();
       const state = save?.state as Save;
       const position = structuredClone(state?.position);
-      if (save?.formatVersion !== formatVersion || state?.gameId !== story.id || state.hash !== story.hash ||
-          state.edition !== edition || !validPosition(position, images)) throw Error("Incompatible Thinking checkpoint.");
+      checkIdentity(save?.formatVersion,state,story,edition);
+      if (!validPosition(position, images)) throw Error("Incompatible Thinking checkpoint.");
       return accept(position);
     },
     close() { lifetime.abort(); media.close(); },

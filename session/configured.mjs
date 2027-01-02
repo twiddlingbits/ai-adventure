@@ -6,7 +6,7 @@ import { sessionActions, uuid } from "./actions.mjs";
 import { speechResponse } from "./performance.mjs";
 import { illustrationKey } from "./illustration-access.ts";
 import { presentation } from "./player-view.mjs";
-import { markers, playPosition, validPosition, view } from "./uai.ts";
+import { checkIdentity, markers, playPosition, validPosition, view } from "./uai.ts";
 
 // The GM needs two exchanges. Keep the matching performance frames aligned
 // with that window, carrying forward established roles and authorized quotes.
@@ -52,10 +52,10 @@ function validTracks({state,performance,soundtrack},story) {
 function checked(save,story) {
   const row = structuredClone(save?.state);
   const game = row?.game;
-  if (save?.formatVersion !== 1 || row?.edition !== "thinking" ||
-      game?.id !== story.id || game.hash !== story.hash || !uuid(row.owner) || !uuid(row.revision) ||
-      !validPosition(game.state,story.art?.images) ||
-      !validTracks(game,story))
+  if (!uuid(row?.owner) || !uuid(row?.revision) || row.edition == null)
+    throw Error("Incompatible Thinking preview checkpoint.");
+  checkIdentity(save?.formatVersion,{gameId:game?.id,hash:game?.hash,edition:row.edition},story,"thinking");
+  if (!validPosition(game.state,story.art?.images) || !validTracks(game,story))
     throw Error("Incompatible Thinking preview checkpoint.");
   return row;
 }

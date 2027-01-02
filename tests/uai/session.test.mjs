@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { engine } from "../../api/engine.ts";
+import { configuredGame, engine } from "../../api/engine.ts";
+import { readThinkingFolder } from "../../adventure/read-folder.mjs";
+import { testGM } from "../electron/test-gm.mjs";
 import { route } from "../../templates/the-last-ferry/tests/language-fixture.mjs";
 import { createSession, game, services } from "./ferry.mjs";
 
@@ -105,6 +107,31 @@ test("typed and clicked lines use the same private context, without replaying a 
   await fork.submit(line("save letter"));
   assert.match((await fork.submit(line("board"))).parts[0].text,/grins/);
   assert.equal(frames.length,5);
+});
+
+test("only confirmed Thinking identity conflicts offer a fresh start",async t=>{
+  const story = readThinkingFolder("templates/the-last-ferry");
+  const preview = configuredGame(story,{provider:{send:testGM}}).createSession();
+  for (const session of [await createSession(),preview]) {
+    t.after(()=>session.close());
+    await session.start();
+    const before = json(session.snapshot());
+    for (const field of ["version","id","hash","edition","missing","invalid","damage"]) {
+      const save = json(before), row = save.state, game = row.game ?? row;
+      if (field === "version") save.formatVersion++;
+      if (field === "id") game[row.game ? "id" : "gameId"] = "different";
+      if (field === "hash") game.hash = "0".repeat(64);
+      if (field === "edition") row.edition = "another";
+      if (field === "missing") delete game.hash;
+      if (field === "invalid") game.hash = "truncated";
+      if (field === "damage") (row.game?.state ?? row.position).turn = -1;
+      const conflict = ["version","id","hash","edition"].includes(field);
+      assert.throws(()=>session.restore(save),e=>/checkpoint/.test(e.message) &&
+        e.code === (conflict ? "UAI_INCOMPATIBLE_SAVE" : undefined),field);
+      assert.deepEqual(json(session.snapshot()),before);
+    }
+    session.restore(before);
+  }
 });
 
 test("bad saves cannot replace a working session",async () => {
